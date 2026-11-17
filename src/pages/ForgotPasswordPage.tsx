@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, CheckCircle, Mail, Key, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
-import logo from '../assets/images/elevata_logo.png';
+import logo from '../assets/images/elevata.png';
 import { apiRequest } from '../lib/api';
 
 export default function ForgotPasswordPage() {

@@ -46,6 +46,8 @@ export interface EquipmentItem {
   id: string;
   name: string;
   category: string;
+  description?: string;
+  utilisation?: string;
   value: number;
   condition: string;
 }
@@ -255,6 +257,8 @@ export default function BusinessProfilePage() {
       id: `eq_${Date.now()}`,
       name: '',
       category: equipmentCategories[0] || 'Other Assets',
+      description: '',
+      utilisation: '80%',
       value: 0,
       condition: 'Operational (Good)'
     };
@@ -503,8 +507,8 @@ export default function BusinessProfilePage() {
       item: eq.name || `Equipment #${idx + 1}`,
       value: eq.condition || 'Operational',
       amount: Number(eq.value || 0),
-      status: 'Self-declared',
-      notes: `Asset Category: ${eq.category} | Condition: ${eq.condition}`
+      status: eq.utilisation ? `Util: ${eq.utilisation}` : 'Self-declared',
+      notes: `${eq.description ? `${eq.description} · ` : ''}Category: ${eq.category} · Condition: ${eq.condition}${eq.utilisation ? ` · Utilisation: ${eq.utilisation}` : ''}`
     }))
   ];
 
@@ -527,11 +531,10 @@ export default function BusinessProfilePage() {
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-20 right-6 z-50 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border ${
-              toastMessage.type === 'error'
+            className={`fixed top-20 right-6 z-50 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border ${toastMessage.type === 'error'
                 ? 'bg-rose-700 border-rose-500'
                 : 'bg-emerald-700 border-emerald-500'
-            }`}
+              }`}
           >
             {toastMessage.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-rose-200 shrink-0" />
@@ -555,8 +558,8 @@ export default function BusinessProfilePage() {
               {isAdmin
                 ? 'Platform governance, KYC verification controls, category master, and institutional supervision.'
                 : isFI
-                ? 'Accreditation, underwriting guidelines, and regulatory profile active.'
-                : 'Keep your operational machinery, balance sheet, and workforce parameters updated for instant bank credit scoring.'}
+                  ? 'Accreditation, underwriting guidelines, and regulatory profile active.'
+                  : 'Keep your operational machinery, balance sheet, and workforce parameters updated for instant bank credit scoring.'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -876,11 +879,10 @@ export default function BusinessProfilePage() {
                 <div>
                   <label className="accounting-label">Accreditation Status</label>
                   <div
-                    className={`accounting-input w-full font-bold flex items-center gap-2 text-xs ${
-                      user?.is_approved
+                    className={`accounting-input w-full font-bold flex items-center gap-2 text-xs ${user?.is_approved
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
+                      }`}
                   >
                     {user?.is_approved ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
                     <span>{user?.is_approved ? 'Approved lending partner' : 'Awaiting admin approval'}</span>
@@ -985,11 +987,10 @@ export default function BusinessProfilePage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-[6px] text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${
-                      isActive
+                    className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-[6px] text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${isActive
                         ? 'bg-white text-slate-900 font-bold border-[#cbd5e1] border-b-white border-b-2 shadow-xs z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
                         : 'bg-[#f1f5f9] hover:bg-[#e4eaf2] text-[#475569] font-medium border-[#cbd5e1] border-b-[#cbd5e1] hover:text-[#0f172a]'
-                    }`}
+                      }`}
                   >
                     {/* Active Indicator Accent Top Strip */}
                     {isActive && (
@@ -1004,11 +1005,10 @@ export default function BusinessProfilePage() {
 
                     {/* Count Badge */}
                     <span
-                      className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${
-                        isActive
+                      className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${isActive
                           ? 'bg-[#2998d6] text-white shadow-xs'
                           : 'bg-[#cbd5e1] text-[#334155] group-hover:bg-[#94a3b8] group-hover:text-white'
-                      }`}
+                        }`}
                     >
                       {tab.count}
                     </span>
@@ -1100,11 +1100,10 @@ export default function BusinessProfilePage() {
                   <div>
                     <label className="accounting-label">Account Verification Status</label>
                     <div
-                      className={`accounting-input w-full flex items-center gap-2 text-xs font-bold ${
-                        user?.is_approved
+                      className={`accounting-input w-full flex items-center gap-2 text-xs font-bold ${user?.is_approved
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                           : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
+                        }`}
                     >
                       {user?.is_approved ? (
                         <CheckCircle className="w-4 h-4 shrink-0" />
@@ -1115,8 +1114,8 @@ export default function BusinessProfilePage() {
                         {user?.is_approved
                           ? 'Approved by Elevata admin'
                           : user?.isVerified
-                          ? 'Email verified — awaiting admin approval'
-                          : 'Not verified yet'}
+                            ? 'Email verified — awaiting admin approval'
+                            : 'Not verified yet'}
                       </span>
                     </div>
                   </div>
@@ -1393,17 +1392,19 @@ export default function BusinessProfilePage() {
                       <thead>
                         <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
                           <th className="py-2.5 px-3 w-10 text-center">#</th>
-                          <th className="py-2.5 px-3 min-w-[220px]">Machine / Equipment Name</th>
-                          <th className="py-2.5 px-3 w-48">Asset Category</th>
-                          <th className="py-2.5 px-3 w-44">Operating Condition</th>
-                          <th className="py-2.5 px-3 w-40 text-right">Estimated Value (FRW)</th>
+                          <th className="py-2.5 px-3 min-w-[200px]">Machine / Equipment Name</th>
+                          <th className="py-2.5 px-3 w-40">Asset Category</th>
+                          <th className="py-2.5 px-3 min-w-[200px]">Description &amp; Specs</th>
+                          <th className="py-2.5 px-3 w-32 text-center">Utilisation</th>
+                          <th className="py-2.5 px-3 w-40">Operating Condition</th>
+                          <th className="py-2.5 px-3 w-36 text-right">Estimated Value (FRW)</th>
                           <th className="py-2.5 px-3 w-14 text-center">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#e2e8f0] bg-white">
                         {smeForm.equipments.length === 0 ? (
                           <tr>
-                            <td colSpan={6} className="py-8 text-center text-slate-400">
+                            <td colSpan={8} className="py-8 text-center text-slate-400">
                               <Cpu className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                               <p className="font-semibold text-xs text-slate-600">No machinery or operational assets added yet</p>
                               <p className="text-[11px] mt-0.5">Click "Add Equipment Line" above to record production tools, transport units, or computers.</p>
@@ -1418,7 +1419,7 @@ export default function BusinessProfilePage() {
                                   type="text"
                                   value={eq.name}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'name', e.target.value)}
-                                  placeholder="e.g. Industrial Grain Milling Unit or Delivery Van"
+                                  placeholder="e.g. Industrial Grain Milling Unit"
                                   className="accounting-input w-full !h-8 !min-h-8 text-xs font-semibold"
                                 />
                               </td>
@@ -1437,6 +1438,25 @@ export default function BusinessProfilePage() {
                                     <option value={eq.category}>{eq.category}</option>
                                   )}
                                 </select>
+                              </td>
+                              <td className="py-2 px-2">
+                                <input
+                                  type="text"
+                                  value={eq.description || ''}
+                                  onChange={(e) => handleEquipmentChange(eq.id, 'description', e.target.value)}
+                                  placeholder="Model, capacity, specs..."
+                                  className="accounting-input w-full !h-8 !min-h-8 text-xs font-normal"
+                                />
+                              </td>
+                              <td className="py-2 px-2">
+                                <input
+                                  type="text"
+                                  value={eq.utilisation || ''}
+                                  onChange={(e) => handleEquipmentChange(eq.id, 'utilisation', e.target.value)}
+                                  placeholder="e.g. 85% or Daily"
+                                  className="accounting-input w-full !h-8 !min-h-8 text-xs font-mono text-center font-semibold"
+                                  list="equipment-utilisation-presets"
+                                />
                               </td>
                               <td className="py-2 px-2">
                                 <select
@@ -1475,6 +1495,14 @@ export default function BusinessProfilePage() {
                         )}
                       </tbody>
                     </table>
+                    <datalist id="equipment-utilisation-presets">
+                      <option value="100% (Continuous)" />
+                      <option value="85% (High Daily)" />
+                      <option value="70% (Standard)" />
+                      <option value="50% (Part-time)" />
+                      <option value="25% (Standby)" />
+                      <option value="Seasonal / Periodic" />
+                    </datalist>
                   </div>
 
                   {/* Bottom Total & Actions Bar */}
@@ -1972,11 +2000,10 @@ export default function BusinessProfilePage() {
                             <td className="py-3 px-4 text-center">
                               <span
                                 title="Entered by the business owner. Not yet checked by Elevata or a lender."
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                  item.status === 'Missing' || item.status === 'Not provided'
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${item.status === 'Missing' || item.status === 'Not provided'
                                     ? 'bg-amber-50 text-amber-700'
                                     : 'bg-slate-100 text-slate-700'
-                                }`}
+                                  }`}
                               >
                                 {item.status}
                               </span>

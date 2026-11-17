@@ -1,10 +1,8 @@
 ﻿import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
-import logo from '../images/elevata_logo.png';
+import logo from '../images/elevata.png';
 import {
-  RotateCcw,
   ShoppingBag,
   Truck,
   ArrowDownLeft,
@@ -23,7 +21,7 @@ import {
   Activity,
   Users,
   Layers,
-  Settings,
+  User,
   ChevronRight,
   ChevronLeft,
   X,
@@ -48,7 +46,6 @@ export default function Sidebar({
   onToggleCollapse
 }: SidebarProps) {
   const location = useLocation();
-  const { activeSme, resetAll } = useApp();
   const { user } = useAuth();
 
   // Close sidebar on Escape key for mobile
@@ -116,13 +113,6 @@ export default function Sidebar({
       icon: <BookOpen className="w-5 h-5" />
     },
     {
-      id: 'inventory',
-      path: '/inventory',
-      label: 'Inventory & Catalog',
-      tooltip: 'Products & Stock Management',
-      icon: <Package className="w-5 h-5" />
-    },
-    {
       id: 'opportunities',
       path: '/opportunity-hub',
       label: 'Opportunity Hub',
@@ -163,6 +153,13 @@ export default function Sidebar({
       label: 'Elevata AI Copilot',
       tooltip: 'Intelligent Advisory & AI Assistance',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Business Profile & Verification',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -215,6 +212,13 @@ export default function Sidebar({
       label: 'AI Banker Copilot',
       tooltip: 'AI Credit Risk & Underwriting Assistant',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'banker-profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Institution Profile & Settings',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -281,6 +285,13 @@ export default function Sidebar({
       label: 'Elevata AI Platform Copilot',
       tooltip: 'AI Platform & Risk Assistant',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'admin-profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Admin Profile & Settings',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -330,6 +341,9 @@ export default function Sidebar({
     }
     if (path === '/banker/trainings') {
       return location.pathname === '/banker/trainings' || location.pathname === '/banker/training-manager';
+    }
+    if (path === '/profile') {
+      return location.pathname === '/profile';
     }
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
@@ -410,56 +424,8 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Bottom Utility Controls (Settings, Reset, Collapse Toggle) */}
+        {/* Bottom Utility Controls */}
         <div className="border-t border-[#2a384c] p-2.5 space-y-1.5 bg-[#17202d]">
-          {/* Settings / Profile */}
-          <div className="relative group">
-            <Link
-              to="/profile"
-              onClick={onCollapse}
-              className={`flex items-center gap-3 rounded-[6px] text-slate-400 hover:bg-white/10 hover:text-white transition-all ${
-                isCollapsed
-                  ? 'h-10 w-11 justify-center mx-auto'
-                  : 'h-9 px-3 justify-start'
-              }`}
-            >
-              <Settings className="w-4 h-4 shrink-0" />
-              {!isCollapsed && <span className="text-xs font-semibold">Settings</span>}
-            </Link>
-            {isCollapsed && (
-              <div className="pointer-events-none fixed left-[74px] z-50 hidden -translate-y-8 whitespace-nowrap rounded-md bg-[#0f1724] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xl group-hover:block border border-[#2d3d52]">
-                Enterprise Settings
-              </div>
-            )}
-          </div>
-
-          {/* Reset Simulations (SME mode only) */}
-          {user?.role === 'BUSINESS' && (
-            <div className="relative group">
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm('Reset all financial simulation records back to demo state?')) {
-                    resetAll();
-                  }
-                }}
-                className={`flex items-center gap-3 rounded-[6px] text-slate-400 hover:bg-white/10 hover:text-white transition-all cursor-pointer ${
-                  isCollapsed
-                    ? 'h-10 w-11 justify-center mx-auto'
-                    : 'h-9 px-3 justify-start'
-                }`}
-              >
-                <RotateCcw className="w-4 h-4 shrink-0" />
-                {!isCollapsed && <span className="text-xs font-semibold">Reset Data</span>}
-              </button>
-              {isCollapsed && (
-                <div className="pointer-events-none fixed left-[74px] z-50 hidden -translate-y-8 whitespace-nowrap rounded-md bg-[#0f1724] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xl group-hover:block border border-[#2d3d52]">
-                  Reset Simulations
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Collapse / Expand Rail Toggle */}
           {onToggleCollapse && (
             <button
@@ -567,17 +533,6 @@ export default function Sidebar({
             })}
           </nav>
 
-          {/* Mobile Footer */}
-          <div className="border-t border-[#2d3b4e] p-3 space-y-2 bg-[#17202d] text-xs">
-            <Link
-              to="/profile"
-              onClick={onClose}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-slate-300 hover:bg-white/10"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Business Settings</span>
-            </Link>
-          </div>
         </aside>
       </div>
     </>

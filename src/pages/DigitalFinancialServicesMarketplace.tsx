@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import {
   financialDemoApi,
   DigitalFinancialService,
-  DemoSme
 } from '../services/financialDemoApi';
-import { formatRWF } from '../lib/mockData';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,26 +15,20 @@ import {
   AlertCircle,
   Clock,
   Sparkles,
-  ExternalLink,
   Terminal,
-  ChevronRight,
-  ArrowRight,
   Search,
-  Filter,
   Check,
-  X,
-  FileText,
-  Building2,
+ X,
+
   Lock,
   Layers,
   Send,
-  HelpCircle,
-  DollarSign
+  Link,
 } from 'lucide-react';
 
 export default function DigitalFinancialServicesMarketplace() {
   const [services, setServices] = useState<DigitalFinancialService[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedService, setSelectedService] = useState<DigitalFinancialService | null>(null);
@@ -69,7 +60,7 @@ export default function DigitalFinancialServicesMarketplace() {
     try {
       const data = await financialDemoApi.getServices();
       setServices(data || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load services:', err);
       showToast('danger', 'Unable to load digital financial services.');
     } finally {

@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
-import ElevataLogo from '../images/elevata_logo.png';
+import ElevataLogo from '../images/elevata.png';
 import { Building, LogOut } from 'lucide-react';
 
 const Navigationbar: React.FC = () => {
@@ -29,8 +29,8 @@ const Navigationbar: React.FC = () => {
                     {/* Left: Elevata Logo, Brand name & Active Business Name */}
                     <div className="flex items-center gap-3">
                         <Link to={user?.role === 'ADMIN' ? '/admin/users' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker' : '/'} className="flex items-center gap-2">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-[#0284c7] to-[#38bdf8] p-1 shadow-sm">
-                                <img src={ElevataLogo} alt="Elevata Logo" className="h-6 w-6 object-contain" />
+                            <div className="flex h-8 w-10 items-center justify-center">
+                                <img src={ElevataLogo} alt="Elevata Logo" className="h-8 w-10 object-contain" />
                             </div>
                             <div className="flex items-baseline gap-1">
                                 <span className="font-heading text-base font-extrabold tracking-wider text-white">

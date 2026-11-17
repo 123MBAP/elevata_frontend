@@ -14,7 +14,7 @@ import {
   Eye,
   EyeOff
 } from 'lucide-react';
-import logo from '../assets/images/elevata_logo.png';
+import logo from '../assets/images/elevata.png';
 import { apiRequest } from '../lib/api';
 import { useCategories } from '../lib/categoryTemplate';
 import CategoryPicker from '../assets/components/CategoryPicker';
@@ -394,8 +394,8 @@ export default function RegisterPage() {
   const villages = (formData.province && formData.district && formData.sector && formData.cell) ? RWANDA_ADDRESSES[formData.province][formData.district][formData.sector][formData.cell] || [] : [];
 
   return (
-    <div className="login-shell relative flex min-h-dvh w-screen items-start justify-center overflow-y-auto p-3 font-sans sm:items-center sm:p-5">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.35),transparent_40%)]" />
+    <div className="login-shell bg-white relative flex min-h-dvh w-screen items-start justify-center overflow-y-auto p-3 font-sans sm:items-center sm:p-5">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(2,132,199,0.06),transparent_40%)]" />
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -405,40 +405,41 @@ export default function RegisterPage() {
         {/* Logo and Brand Name */}
         <div className="flex flex-col items-center text-center">
           <Link to="/" className="flex flex-col items-center gap-2 transition-opacity hover:opacity-90">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/10 shadow-[0_0_0_5px_rgba(255,255,255,0.05)]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-xs">
               <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.38em] text-white/75">Elevata</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#0284c7]">Elevata</span>
           </Link>
-          <h1 className="mt-2 text-[1.15rem] font-light tracking-[0.2em] text-white">REGISTRATION</h1>
-          <p className="mt-1 text-[12px] text-white/65">
+          <h1 className="mt-2 text-[1.15rem] font-semibold tracking-[0.2em] text-slate-900">REGISTRATION</h1>
+          <p className="mt-1 text-[12px] text-slate-500">
             Create your professional Elevata account
           </p>
         </div>
 
         {/* Wizard Progress Header */}
-        <div className="mb-4 mt-5 border-b border-white/15 pb-3">
+        <div className="mb-4 mt-5 border-b border-slate-200 pb-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
               Step {step} of {totalSteps}
             </span>
             <div className="flex gap-1.5">
               {Array.from({ length: totalSteps }, (_, index) => index + 1).map((i) => (
                 <div
                   key={i}
-                  className={`h-1.5 w-5 rounded-full transition-all duration-300 ${i <= step ? 'bg-white' : 'bg-white/20'
-                    }`}
+                  className={`h-1.5 w-5 rounded-full transition-all duration-300 ${
+                    i <= step ? 'bg-[#0284c7]' : 'bg-slate-200'
+                  }`}
                 />
               ))}
             </div>
           </div>
-          <h2 className="text-[1rem] font-semibold text-white">
+          <h2 className="text-[1rem] font-semibold text-slate-900">
             {step === 1 && 'Create your account'}
             {step === 2 && (formData.registrationType === 'SME' ? 'Business Profile' : 'Institution Details')}
             {step === 3 && 'Administrative Address'}
             {step === 4 && 'Geolocation Mapping'}
           </h2>
-          <p className="mt-0.5 text-[12px] text-white/60">
+          <p className="mt-0.5 text-[12px] text-slate-500">
             {step === 1 && 'Choose your registration profile type and security details.'}
             {step === 2 && (formData.registrationType === 'SME' ? 'Tell us about your registered business.' : 'Fill in institution category and regulatory license.')}
             {step === 3 && 'Select your local operating headquarters inside Rwanda.'}
@@ -453,12 +454,12 @@ export default function RegisterPage() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200/35 bg-red-500/15 p-3 text-sm text-red-50"
+              className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <div>
-                <span className="font-semibold">Validation Notice</span>
-                <p className="mt-0.5 text-xs text-red-100/90">{error}</p>
+                <span className="font-semibold text-red-800">Validation Notice</span>
+                <p className="mt-0.5 text-xs text-red-600">{error}</p>
               </div>
             </motion.div>
           )}
@@ -470,7 +471,7 @@ export default function RegisterPage() {
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
               {/* Role Selection Cards */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Register as
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -479,9 +480,9 @@ export default function RegisterPage() {
                     onClick={() => setFormData(prev => ({ ...prev, registrationType: 'SME' }))}
                     className={`role-card cursor-pointer rounded-lg p-3 text-center transition-all ${formData.registrationType === 'SME' ? 'active' : ''}`}
                   >
-                    <Briefcase className="mx-auto mb-1 h-5 w-5 text-white/80" />
-                    <span className="block text-xs font-bold text-white">SME Owner</span>
-                    <span className="mt-0.5 block text-[10px] leading-tight text-white/60">Personalised Offers & Eligibility</span>
+                    <Briefcase className="mx-auto mb-1 h-5 w-5 text-slate-600" />
+                    <span className="block text-xs font-bold text-slate-900">SME Owner</span>
+                    <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">Personalised Offers & Eligibility</span>
                   </div>
 
                   {/* Financial Institution Card */}
@@ -489,16 +490,16 @@ export default function RegisterPage() {
                     onClick={() => setFormData(prev => ({ ...prev, registrationType: 'FINANCIAL_INSTITUTION' }))}
                     className={`role-card cursor-pointer rounded-lg p-3 text-center transition-all ${formData.registrationType === 'FINANCIAL_INSTITUTION' ? 'active' : ''}`}
                   >
-                    <ShieldCheck className="mx-auto mb-1 h-5 w-5 text-white/80" />
-                    <span className="block text-xs font-bold text-white">Financial Institution</span>
-                    <span className="mt-0.5 block text-[10px] leading-tight text-white/60">Publish Financial Products</span>
+                    <ShieldCheck className="mx-auto mb-1 h-5 w-5 text-slate-600" />
+                    <span className="block text-xs font-bold text-slate-900">Financial Institution</span>
+                    <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">Publish Financial Products</span>
                   </div>
                 </div>
               </div>
 
               {/* Full Name input based on role */}
               <div>
-                <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   {formData.registrationType === 'SME' ? 'Owner full name' : 'Representative full name'}
                 </label>
                 <input
@@ -513,7 +514,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Email address
                 </label>
                 <input
@@ -530,11 +531,11 @@ export default function RegisterPage() {
                     type="button"
                     onClick={handleSendVerificationCode}
                     disabled={!formData.email || verificationLoading || emailVerified}
-                    className="h-8 rounded-md border border-white/35 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-8 rounded-md border border-sky-300 px-3 text-xs font-semibold text-[#0284c7] transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
                   >
                     {emailVerified ? 'Email verified' : verificationLoading ? 'Sending...' : verificationSent ? 'Resend code' : 'Send verification code'}
                   </button>
-                  {emailVerified && <CheckCircle className="mt-1.5 h-5 w-5 text-emerald-300" />}
+                  {emailVerified && <CheckCircle className="mt-1.5 h-5 w-5 text-emerald-600" />}
                 </div>
                 {verificationSent && !emailVerified && (
                   <div className="mt-2 flex gap-2">
@@ -559,12 +560,12 @@ export default function RegisterPage() {
                   </div>
                 )}
                 {verificationSent && !emailVerified && (
-                  <p className="mt-1 text-xs text-white/55">Check your inbox for the 6-digit code.</p>
+                  <p className="mt-1 text-xs text-slate-500">Check your inbox for the 6-digit code.</p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Phone number
                 </label>
                 <input
@@ -579,7 +580,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Password (8+ characters)
                 </label>
                 <div className="relative flex items-center">
@@ -594,7 +595,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white"
+                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
                     title={showPassword ? 'Hide password' : 'Show password'}
@@ -605,7 +606,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Confirm password
                 </label>
                 <div className="relative flex items-center">
@@ -620,7 +621,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white"
+                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600"
                     aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     aria-pressed={showConfirmPassword}
                     title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
@@ -639,7 +640,7 @@ export default function RegisterPage() {
                 /* SME FIELDS */
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Business Name
                     </label>
                     <input
@@ -654,7 +655,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                       What kind of business is it?
                     </label>
                     <CategoryPicker
@@ -670,7 +671,7 @@ export default function RegisterPage() {
                 /* FINANCIAL INSTITUTION FIELDS */
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Institution Name
                     </label>
                     <input
@@ -686,7 +687,7 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                         Category
                       </label>
                       <div className="relative">
@@ -697,12 +698,12 @@ export default function RegisterPage() {
                           onChange={handleChange}
                           className="auth-select appearance-none cursor-pointer"
                         >
-                          <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                          <option value="" disabled className="text-slate-400">Select...</option>
                           {FI_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat} className="text-[#181818] bg-white">{cat}</option>
+                            <option key={cat} value={cat} className="text-slate-800 bg-white">{cat}</option>
                           ))}
                         </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                           <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                             <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                           </svg>
@@ -711,7 +712,7 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                         Scope
                       </label>
                       <div className="relative">
@@ -722,12 +723,12 @@ export default function RegisterPage() {
                           onChange={handleChange}
                           className="auth-select appearance-none cursor-pointer"
                         >
-                          <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                          <option value="" disabled className="text-slate-400">Select...</option>
                           {FI_SCOPES.map((scope) => (
-                            <option key={scope} value={scope} className="text-[#181818] bg-white">{scope}</option>
+                            <option key={scope} value={scope} className="text-slate-800 bg-white">{scope}</option>
                           ))}
                         </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                           <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                             <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                           </svg>
@@ -737,7 +738,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Regulatory License Number
                     </label>
                     <input
@@ -752,7 +753,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Official Website URL (Optional)
                     </label>
                     <input
@@ -774,7 +775,7 @@ export default function RegisterPage() {
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Province
                   </label>
                   <div className="relative">
@@ -785,12 +786,12 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       className="auth-select appearance-none cursor-pointer"
                     >
-                      <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                      <option value="" disabled className="text-slate-400">Select...</option>
                       {provinces.map((p) => (
-                        <option key={p} value={p} className="text-[#181818] bg-white">{p}</option>
+                        <option key={p} value={p} className="text-slate-800 bg-white">{p}</option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                       <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                         <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                       </svg>
@@ -799,7 +800,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     District
                   </label>
                   <div className="relative">
@@ -811,12 +812,12 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       className="auth-select appearance-none cursor-pointer disabled:opacity-40"
                     >
-                      <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                      <option value="" disabled className="text-slate-400">Select...</option>
                       {districts.map((d) => (
-                        <option key={d} value={d} className="text-[#181818] bg-white">{d}</option>
+                        <option key={d} value={d} className="text-slate-800 bg-white">{d}</option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                       <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                         <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                       </svg>
@@ -827,7 +828,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Sector
                   </label>
                   <div className="relative">
@@ -839,12 +840,12 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       className="auth-select appearance-none cursor-pointer disabled:opacity-40"
                     >
-                      <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                      <option value="" disabled className="text-slate-400">Select...</option>
                       {sectors.map((s) => (
-                        <option key={s} value={s} className="text-[#181818] bg-white">{s}</option>
+                        <option key={s} value={s} className="text-slate-800 bg-white">{s}</option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                       <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                         <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                       </svg>
@@ -853,7 +854,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Cell
                   </label>
                   <div className="relative">
@@ -865,12 +866,12 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       className="auth-select appearance-none cursor-pointer disabled:opacity-40"
                     >
-                      <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                      <option value="" disabled className="text-slate-400">Select...</option>
                       {cells.map((c) => (
-                        <option key={c} value={c} className="text-[#181818] bg-white">{c}</option>
+                        <option key={c} value={c} className="text-slate-800 bg-white">{c}</option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                       <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                         <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                       </svg>
@@ -881,7 +882,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Village
                   </label>
                   <div className="relative">
@@ -893,12 +894,12 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       className="auth-select appearance-none cursor-pointer disabled:opacity-40"
                     >
-                      <option value="" disabled className="text-[#8c8c8c]">Select...</option>
+                      <option value="" disabled className="text-slate-400">Select...</option>
                       {villages.map((v) => (
-                        <option key={v} value={v} className="text-[#181818] bg-white">{v}</option>
+                        <option key={v} value={v} className="text-slate-800 bg-white">{v}</option>
                       ))}
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/60">
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
                       <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                         <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                       </svg>
@@ -907,7 +908,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Known Place
                   </label>
                   <input
@@ -926,15 +927,15 @@ export default function RegisterPage() {
           {/* STEP 4: Geolocation Mapping */}
           {step === 4 && (
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-              <div className="rounded-xl border border-white/20 bg-white/8 p-4 text-center">
-                <Compass className="mx-auto mb-2 h-7 w-7 text-teal-200" />
-                <p className="mx-auto mb-3 max-w-xs text-[13px] leading-relaxed text-white/65">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+                <Compass className="mx-auto mb-2 h-7 w-7 text-[#0284c7]" />
+                <p className="mx-auto mb-3 max-w-xs text-[13px] leading-relaxed text-slate-600">
                   Elevata location requirements help credit institutions verify SME business nodes and operating ranges.
                 </p>
                 <button
                   type="button"
                   onClick={handleLocateMe}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/40 px-4 text-xs font-bold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-sky-300 bg-white px-4 text-xs font-bold text-[#0284c7] shadow-xs transition-colors hover:bg-sky-50"
                 >
                   Retrieve Geolocation Coords
                 </button>
@@ -942,7 +943,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Latitude
                   </label>
                   <input
@@ -957,7 +958,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Longitude
                   </label>
                   <input
@@ -984,20 +985,20 @@ export default function RegisterPage() {
                 <div
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${
                     agreedToTerms
-                      ? 'border-white bg-white text-[#1d4d57]'
-                      : 'border-white/50 bg-white/5 group-hover:border-white'
+                      ? 'border-[#0284c7] bg-[#0284c7] text-white'
+                      : 'border-slate-300 bg-white group-hover:border-slate-400'
                   }`}
                 >
                   {agreedToTerms && <Check className="h-3 w-3 stroke-[3]" />}
                 </div>
-                <span className="text-[12px] text-white/85 leading-snug">
+                <span className="text-[12px] text-slate-600 leading-snug">
                   I agree to the{' '}
                   <Link
                     to="/terms"
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-white underline hover:text-sky-300 transition-colors"
+                    className="font-semibold text-[#0284c7] underline hover:text-[#0369a1] transition-colors"
                   >
                     Terms &amp; Conditions
                   </Link>{' '}
@@ -1007,7 +1008,7 @@ export default function RegisterPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-white underline hover:text-sky-300 transition-colors"
+                    className="font-semibold text-[#0284c7] underline hover:text-[#0369a1] transition-colors"
                   >
                     Privacy Policy
                   </Link>
@@ -1024,7 +1025,7 @@ export default function RegisterPage() {
                 type="button"
                 onClick={handlePrevStep}
                 disabled={loading}
-                className="flex h-10 items-center justify-center gap-1 rounded-sm border border-white/30 bg-transparent px-4 text-[13px] font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-10 items-center justify-center gap-1 rounded-sm border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4" /> Back
               </button>
@@ -1057,24 +1058,24 @@ export default function RegisterPage() {
         </form>
 
         <div className="relative flex items-center py-3">
-          <div className="h-px flex-grow bg-white/20"></div>
-          <span className="mx-4 flex-shrink text-[12px] text-white/50">or</span>
-          <div className="h-px flex-grow bg-white/20"></div>
+          <div className="h-px flex-grow bg-slate-200"></div>
+          <span className="mx-4 flex-shrink text-[12px] text-slate-400">or</span>
+          <div className="h-px flex-grow bg-slate-200"></div>
         </div>
 
-        <div className="text-center text-[13px] text-white/70">
+        <div className="text-center text-[13px] text-slate-600">
           Already on Elevata?{' '}
-          <Link to="/login" className="font-semibold text-white hover:underline">
+          <Link to="/login" className="font-semibold text-[#0284c7] hover:underline">
             Sign in
           </Link>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-center gap-3 text-[11px] text-white/50">
-          <Link to="/terms" target="_blank" className="hover:text-white/80 transition-colors">
+        <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+          <Link to="/terms" target="_blank" className="hover:text-slate-600 transition-colors">
             Terms &amp; Conditions
           </Link>
           <span>•</span>
-          <Link to="/privacy" target="_blank" className="hover:text-white/80 transition-colors">
+          <Link to="/privacy" target="_blank" className="hover:text-slate-600 transition-colors">
             Privacy Policy
           </Link>
         </div>

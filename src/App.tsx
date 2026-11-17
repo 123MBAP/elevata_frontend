@@ -6,7 +6,6 @@ import MainLayout from './assets/components/Layout/MainLayout';
 import SmeDashboard from './pages/SmeDashboard';
 import SmeAdvisor from './pages/SmeAdvisor';
 import BankOfficerDashboard from './pages/BankOfficerDashboard';
-import Inventory from './pages/Inventory';
 import Sales from './pages/Sales';
 import Reports from './pages/ReportsWorkspace';
 import TechAdvisor from './pages/TechAdvisor';
@@ -55,7 +54,6 @@ function App() {
                 <Route path="my-repayments" element={<SmeRepayments />} />
                 <Route path="trainings" element={<SmeTrainingManager />} />
                 <Route path="training-manager" element={<SmeTrainingManager />} />
-                <Route path="inventory" element={<Inventory />} />
                 <Route path="activities" element={<BusinessActivities />} />
                 <Route path="business-activities" element={<BusinessActivities />} />
                 <Route path="sales" element={<BusinessActivities defaultTab="sales" />} />

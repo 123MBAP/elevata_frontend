@@ -125,31 +125,27 @@ textarea:disabled {
 }
 
 .login-shell {
-    background:
-        radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.38), transparent 34%),
-        linear-gradient(160deg, #7fe0df 0%, #4ec7c8 42%, #35b4ba 100%);
+    background: #f8fafc;
 }
 
 .login-glass {
-    border: 6px solid rgba(214, 247, 247, 0.68);
-    border-radius: 8px;
-    background: linear-gradient(180deg, rgba(46, 91, 102, 0.94), rgba(28, 66, 78, 0.96));
-    box-shadow: 0 18px 42px rgba(12, 70, 78, 0.26);
-    backdrop-filter: blur(14px);
-    color-scheme: dark;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    color-scheme: light;
 }
 
 .register-glass {
-    border: 6px solid rgba(214, 247, 247, 0.68);
-    border-radius: 10px;
-    background: linear-gradient(180deg, rgba(46, 91, 102, 0.96), rgba(28, 66, 78, 0.98));
-    box-shadow: 0 22px 50px rgba(12, 70, 78, 0.28);
-    backdrop-filter: blur(14px);
-    color-scheme: dark;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    color-scheme: light;
 }
 
 .register-glass label {
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: #334155 !important;
 }
 
 .register-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
@@ -160,14 +156,14 @@ textarea:disabled {
     min-height: 2.65rem !important;
     width: 100% !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.45) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     border-radius: 0 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    caret-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0284c7 !important;
     padding-left: 0.25rem !important;
     padding-right: 1.75rem !important;
     font-size: 0.925rem !important;
@@ -180,13 +176,13 @@ textarea:disabled {
 .register-glass .auth-input:focus,
 .register-glass .auth-select:focus {
     border: 0 !important;
-    border-bottom: 2px solid #ffffff !important;
+    border-bottom: 2px solid #0284c7 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    caret-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0284c7 !important;
     outline: none !important;
 }
 
@@ -195,7 +191,7 @@ textarea:disabled {
 .register-glass .auth-input:hover,
 .register-glass .auth-select:hover {
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
+    border-bottom: 1px solid #94a3b8 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -203,8 +199,8 @@ textarea:disabled {
 
 .register-glass input::placeholder,
 .register-glass .auth-input::placeholder {
-    color: rgba(236, 252, 251, 0.55) !important;
-    -webkit-text-fill-color: rgba(236, 252, 251, 0.55) !important;
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
 }
 
 .register-glass select option,
@@ -215,14 +211,15 @@ textarea:disabled {
 }
 
 .register-glass .role-card {
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
 }
 
 .register-glass .role-card.active {
-    border-color: rgba(255, 255, 255, 0.7);
-    background: rgba(255, 255, 255, 0.14);
+    border-color: #0284c7;
+    background: #f0f9ff;
+    color: #0369a1;
 }
 
 .login-field {
@@ -235,14 +232,14 @@ textarea:disabled {
     min-height: 2.45rem !important;
     width: 100% !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.45) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     border-radius: 0 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    caret-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0284c7 !important;
     padding-left: 1.55rem !important;
     padding-right: 2rem !important;
     font-size: 0.875rem !important;
@@ -252,20 +249,20 @@ textarea:disabled {
 .login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus,
 .login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus {
     border: 0 !important;
-    border-bottom: 2px solid #ffffff !important;
+    border-bottom: 2px solid #0284c7 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    caret-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0284c7 !important;
     outline: none !important;
 }
 
 .login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover,
 .login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover {
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
+    border-bottom: 1px solid #94a3b8 !important;
     background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -273,11 +270,11 @@ textarea:disabled {
 
 .login-glass input::placeholder,
 .login-field input::placeholder {
-    color: rgba(236, 252, 251, 0.6) !important;
-    -webkit-text-fill-color: rgba(236, 252, 251, 0.6) !important;
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
 }
 
-/* Chrome / Safari / Edge Autofill Fix for Dark Glass */
+/* Chrome / Safari / Edge Autofill Fix for White Cards */
 .register-glass input:-webkit-autofill,
 .register-glass input:-webkit-autofill:hover,
 .register-glass input:-webkit-autofill:focus,
@@ -290,23 +287,24 @@ input.auth-input:-webkit-autofill,
 input.auth-input:-webkit-autofill:hover,
 input.auth-input:-webkit-autofill:focus,
 input.auth-input:-webkit-autofill:active {
-    -webkit-text-fill-color: #ffffff !important;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0 1000px #24525e inset !important;
-    box-shadow: 0 0 0 1000px #24525e inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    color: #0f172a !important;
+    caret-color: #0284c7 !important;
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    box-shadow: 0 0 0 1000px #f8fafc inset !important;
     border-radius: 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     transition: background-color 5000000s ease-in-out 0s, color 5000000s ease-in-out 0s !important;
 }
 
-/* Firefox / Standard Autofill Fix for Dark Glass */
+/* Firefox / Standard Autofill Fix for White Cards */
 .register-glass input:autofill,
 .register-glass input:autofill:hover,
 .register-glass input:autofill:focus,
 .register-glass input:autofill:active,
 .register-glass .auth-input:autofill,
+.register-glass .auth-select:autofill,
 .register-glass .auth-input:autofill:hover,
 .register-glass .auth-input:autofill:focus,
 .register-glass .auth-input:autofill:active,
@@ -314,18 +312,18 @@ input.auth-input:autofill,
 input.auth-input:autofill:hover,
 input.auth-input:autofill:focus,
 input.auth-input:autofill:active {
-    -webkit-text-fill-color: #ffffff !important;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0 1000px #24525e inset !important;
-    box-shadow: 0 0 0 1000px #24525e inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    color: #0f172a !important;
+    caret-color: #0284c7 !important;
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    box-shadow: 0 0 0 1000px #f8fafc inset !important;
     border-radius: 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     transition: background-color 5000000s ease-in-out 0s, color 5000000s ease-in-out 0s !important;
 }
 
-/* Chrome / Safari / Edge Autofill Fix for Login */
+/* Chrome / Safari / Edge Autofill Fix for Login White Card */
 .login-glass input:-webkit-autofill,
 .login-glass input:-webkit-autofill:hover,
 .login-glass input:-webkit-autofill:focus,
@@ -334,18 +332,18 @@ input.auth-input:autofill:active {
 .login-field input:-webkit-autofill:hover,
 .login-field input:-webkit-autofill:focus,
 .login-field input:-webkit-autofill:active {
-    -webkit-text-fill-color: #ffffff !important;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0 1000px #1e4753 inset !important;
-    box-shadow: 0 0 0 1000px #1e4753 inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    color: #0f172a !important;
+    caret-color: #0284c7 !important;
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    box-shadow: 0 0 0 1000px #f8fafc inset !important;
     border-radius: 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     transition: background-color 5000000s ease-in-out 0s, color 5000000s ease-in-out 0s !important;
 }
 
-/* Firefox / Standard Autofill Fix for Login */
+/* Firefox / Standard Autofill Fix for Login White Card */
 .login-glass input:autofill,
 .login-glass input:autofill:hover,
 .login-glass input:autofill:focus,
@@ -354,14 +352,14 @@ input.auth-input:autofill:active {
 .login-field input:autofill:hover,
 .login-field input:autofill:focus,
 .login-field input:autofill:active {
-    -webkit-text-fill-color: #ffffff !important;
-    color: #ffffff !important;
-    caret-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0 1000px #1e4753 inset !important;
-    box-shadow: 0 0 0 1000px #1e4753 inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    color: #0f172a !important;
+    caret-color: #0284c7 !important;
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    box-shadow: 0 0 0 1000px #f8fafc inset !important;
     border-radius: 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    border-bottom: 1px solid #cbd5e1 !important;
     transition: background-color 5000000s ease-in-out 0s, color 5000000s ease-in-out 0s !important;
 }
 
@@ -371,7 +369,7 @@ input.auth-input:autofill:active {
     top: 50%;
     width: 16px;
     height: 16px;
-    color: rgba(236, 252, 251, 0.78);
+    color: #64748b;
     transform: translateY(-50%);
     pointer-events: none;
 }
@@ -542,4 +540,4 @@ input.auth-input:autofill:active {
     background-color: #f8fafc;
     border-color: #94a3b8;
     color: #1e293b;
-}
+}
