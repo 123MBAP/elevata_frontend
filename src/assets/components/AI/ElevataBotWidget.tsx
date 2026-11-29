@@ -21,8 +21,8 @@ export default function ElevataBotWidget() {
         onClick={() => navigate('/ai-bot')}
         className={`flex items-center gap-2.5 px-4 py-3 rounded-full text-white font-semibold text-xs transition-all hover:scale-105 active:scale-95 border cursor-pointer ${
           isFI
-            ? 'bg-[#1a2332] hover:bg-[#24334a] border-[#2a384c] shadow-[0_8px_24px_rgba(26,35,50,0.35)]'
-            : 'bg-[#2998d6] hover:bg-[#1f85be] border-[#2998d6]/40 shadow-[0_8px_24px_rgba(41,152,214,0.35)]'
+            ? 'bg-header hover:bg-header-raised border-header-line shadow-modal'
+            : 'bg-brand hover:bg-brand-hover border-brand/40 shadow-modal'
         }`}
         title="Open Elevata AI Copilot"
       >
@@ -30,7 +30,7 @@ export default function ElevataBotWidget() {
           <Bot className="w-3.5 h-3.5 text-white" />
         </div>
         <span>Elevata AI Copilot</span>
-        <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-white/20 text-white">
+        <span className="text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-white/20 text-white">
           {isFI ? 'Banker' : 'SME'}
         </span>
       </button>

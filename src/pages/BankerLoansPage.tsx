@@ -284,19 +284,19 @@ export default function BankerLoansPage() {
       )}
 
       {/* Lending desk header */}
-      <div className="bg-white rounded-[4px] p-4 sm:p-5 shadow-sm border border-[#cbd5e1] border-t-4 border-t-[#2998d6] relative overflow-hidden">
+      <div className="bg-white rounded-lg p-4 sm:p-5 shadow-sm border border-slate-300 border-t-4 border-t-[#2998d6] relative overflow-hidden">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-[4px] text-[10px] font-black uppercase tracking-wider bg-[#e0f2fe] text-[#0369a1] font-mono border border-[#bae6fd]">
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-brand-soft text-info-hover font-mono border border-brand-line">
                 FINANCIAL INSTITUTION DESK
               </span>
-              <span className="px-2.5 py-0.5 rounded-[4px] text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Lending operations
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-[#1e293b] font-heading flex items-center gap-2">
-              <Landmark className="w-5 h-5 text-[#2998d6]" />
+            <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink font-heading flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-brand" />
               Credit Facility Underwriting, Disbursement &amp; Repayment Surveillance
             </h1>
             <p className="text-xs text-slate-500 max-w-2xl">
@@ -310,13 +310,13 @@ export default function BankerLoansPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-white border border-slate-200 shadow-sm rounded-xl">
           <CardContent className="p-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">
               Total Disbursed Capital
             </span>
             <div className="text-xl font-bold font-mono text-slate-900 mt-1">
               {formatRWF(overview?.totalDisbursed || 10000000)}
             </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-400 mt-0.5 block">
               Settled via BNR interbank clearing
             </span>
           </CardContent>
@@ -324,13 +324,13 @@ export default function BankerLoansPage() {
 
         <Card className="bg-white border border-slate-200 shadow-sm rounded-xl">
           <CardContent className="p-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 font-mono">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand font-mono">
               Active Portfolio Balance
             </span>
-            <div className="text-xl font-bold font-mono text-indigo-600 mt-1">
+            <div className="text-xl font-bold font-mono text-brand mt-1">
               {formatRWF(overview?.totalOutstanding || 6500000)}
             </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-400 mt-0.5 block">
               Outstanding across active borrowers
             </span>
           </CardContent>
@@ -338,13 +338,13 @@ export default function BankerLoansPage() {
 
         <Card className="bg-white border border-slate-200 shadow-sm rounded-xl">
           <CardContent className="p-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 font-mono">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 font-mono">
               Repayments Collected
             </span>
             <div className="text-xl font-bold font-mono text-emerald-600 mt-1">
               {formatRWF(overview?.totalRepaymentsCollected || 3842500)}
             </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-400 mt-0.5 block">
               Recovered through digital channels
             </span>
           </CardContent>
@@ -352,13 +352,13 @@ export default function BankerLoansPage() {
 
         <Card className="bg-white border border-slate-200 shadow-sm rounded-xl">
           <CardContent className="p-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 font-mono">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 font-mono">
               Pending Action Items
             </span>
             <div className="text-xl font-bold font-mono text-amber-600 mt-1">
               {(overview?.pendingDisbursements || 1) + (overview?.pendingApplications || 1)} Items
             </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-400 mt-0.5 block">
               {overview?.pendingDisbursements || 1} ready to disburse, {overview?.pendingApplications || 1} to review
             </span>
           </CardContent>
@@ -371,13 +371,13 @@ export default function BankerLoansPage() {
           onClick={() => setActiveTab('portfolio')}
           className={`pb-3 px-4 text-xs font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
             activeTab === 'portfolio'
-              ? 'border-indigo-600 text-indigo-700'
+              ? 'border-brand text-brand-strong'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <Building2 className="w-4 h-4" />
           <span>Loan Portfolio &amp; Disbursements</span>
-          <span className="px-1.5 py-0.2 bg-slate-100 rounded-full text-[10px] font-mono text-slate-600">
+          <span className="px-1.5 py-0.2 bg-slate-100 rounded-full text-xs font-mono text-slate-600">
             {loans.length}
           </span>
         </button>
@@ -386,13 +386,13 @@ export default function BankerLoansPage() {
           onClick={() => setActiveTab('applications')}
           className={`pb-3 px-4 text-xs font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
             activeTab === 'applications'
-              ? 'border-indigo-600 text-indigo-700'
+              ? 'border-brand text-brand-strong'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <FileCheck className="w-4 h-4" />
           <span>SME Applications &amp; Underwriting</span>
-          <span className="px-1.5 py-0.2 bg-amber-100 text-amber-700 rounded-full text-[10px] font-mono">
+          <span className="px-1.5 py-0.2 bg-amber-100 text-amber-700 rounded-full text-xs font-mono">
             {applications.length}
           </span>
         </button>
@@ -401,7 +401,7 @@ export default function BankerLoansPage() {
           onClick={() => setActiveTab('repayments')}
           className={`pb-3 px-4 text-xs font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
             activeTab === 'repayments'
-              ? 'border-indigo-600 text-indigo-700'
+              ? 'border-brand text-brand-strong'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -413,7 +413,7 @@ export default function BankerLoansPage() {
           onClick={() => setActiveTab('health')}
           className={`pb-3 px-4 text-xs font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
             activeTab === 'health'
-              ? 'border-indigo-600 text-indigo-700'
+              ? 'border-brand text-brand-strong'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -439,7 +439,7 @@ export default function BankerLoansPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 font-mono text-[10px] uppercase border-b border-slate-200">
+                <tr className="bg-slate-50 text-slate-500 font-mono text-xs uppercase border-b border-slate-200">
                   <th className="p-3 font-semibold">Loan Ref</th>
                   <th className="p-3 font-semibold">Borrower SME</th>
                   <th className="p-3 font-semibold">Product</th>
@@ -463,22 +463,22 @@ export default function BankerLoansPage() {
                       </td>
                       <td className="p-3">
                         <div className="font-semibold text-slate-900">{loan.smeName}</div>
-                        <div className="text-[10.5px] text-slate-400">{loan.smeSector}</div>
+                        <div className="text-xs text-slate-400">{loan.smeSector}</div>
                       </td>
                       <td className="p-3 text-slate-700">{loan.productName}</td>
                       <td className="p-3 text-right font-mono font-semibold text-slate-900">
                         {formatRWF(loan.totalBorrowed)}
                       </td>
-                      <td className="p-3 text-right font-mono font-bold text-indigo-600">
+                      <td className="p-3 text-right font-mono font-bold text-brand">
                         {formatRWF(loan.outstandingPrincipal)}
                       </td>
                       <td className="p-3 font-mono text-slate-600">
                         {loan.interestRate}% ({loan.termMonths}m)
                       </td>
                       <td className="p-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold font-mono border ${
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${
                           isDisbursed
-                            ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
+                            ? 'bg-brand-soft text-brand-strong border-brand'
                             : loan.status === 'Active'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : loan.status === 'Fully Repaid'
@@ -487,12 +487,12 @@ export default function BankerLoansPage() {
                         }`}>
                           {portfolioStatus}
                           {isDisbursed && loan.disbursedAt && (
-                            <span className="block mt-0.5 text-[9px] font-normal text-indigo-600">
+                            <span className="block mt-0.5 text-xs font-normal text-brand">
                               {new Date(loan.disbursedAt).toLocaleDateString()}
                             </span>
                           )}
                           {isDisbursed && loan.disbursementReference && (
-                            <span className="block text-[9px] font-normal text-slate-500" title={loan.disbursementReference}>
+                            <span className="block text-xs font-normal text-slate-500" title={loan.disbursementReference}>
                               Ref: {loan.disbursementReference}
                             </span>
                           )}
@@ -503,7 +503,7 @@ export default function BankerLoansPage() {
                           {isReadyForDisbursement ? (
                             <button
                               onClick={() => handleOpenDisbursement(loan)}
-                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition"
+                              className="px-2.5 py-1 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition"
                             >
                               <Send className="w-3 h-3" />
                               <span>Disburse</span>
@@ -545,7 +545,7 @@ export default function BankerLoansPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 font-mono text-[10px] uppercase border-b border-slate-200">
+                <tr className="bg-slate-50 text-slate-500 font-mono text-xs uppercase border-b border-slate-200">
                   <th className="p-3 font-semibold">App ID</th>
                   <th className="p-3 font-semibold">Applicant SME</th>
                   <th className="p-3 font-semibold">Facility Program</th>
@@ -563,14 +563,14 @@ export default function BankerLoansPage() {
                     </td>
                     <td className="p-3">
                       <div className="font-semibold text-slate-900">{app.smeName}</div>
-                      <div className="text-[10.5px] text-slate-400">{app.smeSector}</div>
+                      <div className="text-xs text-slate-400">{app.smeSector}</div>
                     </td>
                     <td className="p-3 text-slate-700">{app.productName}</td>
                     <td className="p-3 text-right font-mono font-bold text-slate-900">
                       {formatRWF(app.requestedAmount)}
                     </td>
                     <td className="p-3 text-center">
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px]">
+                      <div className="inline-flex items-center gap-1.5 font-mono text-xs">
                         <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200 font-bold">
                           Health: {app.smeHealthScore}%
                         </span>
@@ -580,7 +580,7 @@ export default function BankerLoansPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold font-mono border ${
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${
                         app.status === 'Approved'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : app.status === 'Rejected'
@@ -593,7 +593,7 @@ export default function BankerLoansPage() {
                     <td className="p-3 text-center">
                       <button
                         onClick={() => handleOpenUnderwrite(app)}
-                        className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200 transition"
+                        className="px-3 py-1 bg-brand-soft hover:bg-brand-soft text-brand-strong rounded-lg text-xs font-bold border border-brand-line transition"
                       >
                         Underwrite
                       </button>
@@ -623,7 +623,7 @@ export default function BankerLoansPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 font-mono text-[10px] uppercase border-b border-slate-200">
+                <tr className="bg-slate-50 text-slate-500 font-mono text-xs uppercase border-b border-slate-200">
                   <th className="p-3 font-semibold">Date</th>
                   <th className="p-3 font-semibold">Loan Reference</th>
                   <th className="p-3 font-semibold">Borrower SME</th>
@@ -645,7 +645,7 @@ export default function BankerLoansPage() {
                       {formatRWF(rep.debit)}
                     </td>
                     <td className="p-3 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold font-mono border ${
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${
                         rep.status === 'Completed'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : rep.status === 'Pending'
@@ -672,29 +672,29 @@ export default function BankerLoansPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">{sme.name}</h4>
-                    <span className="text-[11px] text-slate-500 font-mono block">TIN: {sme.tin}</span>
+                    <span className="text-xs text-slate-500 font-mono block">TIN: {sme.tin}</span>
                   </div>
-                  <span className="px-2 py-0.5 bg-sky-50 text-sky-700 rounded-full text-[10px] font-bold border border-sky-200">
+                  <span className="px-2 py-0.5 bg-sky-50 text-sky-700 rounded-full text-xs font-bold border border-sky-200">
                     {sme.sector}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 p-2.5 bg-slate-50 rounded-lg text-xs font-mono">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">Health Score</span>
+                    <span className="text-xs text-slate-400 block">Health Score</span>
                     <strong className="text-emerald-600 text-sm">{sme.healthScore}%</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block">Readiness Score</span>
+                    <span className="text-xs text-slate-400 block">Readiness Score</span>
                     <strong className="text-sky-600 text-sm">{sme.readinessScore}%</strong>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-slate-200">
-                    <span className="text-[10px] text-slate-400 block">Monthly Turnover</span>
+                    <span className="text-xs text-slate-400 block">Monthly Turnover</span>
                     <strong className="text-slate-900">{formatRWF(sme.monthlyTurnover)}</strong>
                   </div>
                 </div>
 
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   Owner: <strong>{sme.ownerName}</strong> ({sme.phone})
                 </div>
               </CardContent>
@@ -718,7 +718,7 @@ export default function BankerLoansPage() {
                   <h3 className="text-sm font-bold text-slate-900">
                     Credit Underwriting Dossier #{underwriteApp.id}
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Applicant: <strong>{underwriteApp.smeName}</strong> ({underwriteApp.smeSector})
                   </p>
                 </div>
@@ -742,7 +742,7 @@ export default function BankerLoansPage() {
                       onClick={() => setDecision('Approved')}
                       className={`py-2 rounded-lg text-xs font-bold font-mono transition border ${
                         decision === 'Approved'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                           : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'
                       }`}
                     >
@@ -753,7 +753,7 @@ export default function BankerLoansPage() {
                       onClick={() => setDecision('Under Review')}
                       className={`py-2 rounded-lg text-xs font-bold font-mono transition border ${
                         decision === 'Under Review'
-                          ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                           : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
                       }`}
                     >
@@ -764,7 +764,7 @@ export default function BankerLoansPage() {
                       onClick={() => setDecision('Rejected')}
                       className={`py-2 rounded-lg text-xs font-bold font-mono transition border ${
                         decision === 'Rejected'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
                           : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-50'
                       }`}
                     >
@@ -775,13 +775,13 @@ export default function BankerLoansPage() {
 
                 {decision === 'Approved' && (
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase font-mono block">
+                    <span className="text-xs font-bold text-slate-500 uppercase font-mono block">
                       Approved Facility Terms Configuration
                     </span>
 
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="text-[10px] text-slate-500 block mb-1">Amount (RWF)</label>
+                        <label className="text-xs text-slate-500 block mb-1">Amount (RWF)</label>
                         <input
                           type="number"
                           value={approvedAmount}
@@ -791,7 +791,7 @@ export default function BankerLoansPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-slate-500 block mb-1">Rate (% p.a.)</label>
+                        <label className="text-xs text-slate-500 block mb-1">Rate (% p.a.)</label>
                         <input
                           type="number"
                           step="0.1"
@@ -802,7 +802,7 @@ export default function BankerLoansPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-slate-500 block mb-1">Term (Months)</label>
+                        <label className="text-xs text-slate-500 block mb-1">Term (Months)</label>
                         <input
                           type="number"
                           value={approvedTerm}
@@ -823,7 +823,7 @@ export default function BankerLoansPage() {
                     rows={3}
                     value={decisionFeedback}
                     onChange={(e) => setDecisionFeedback(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500"
+                    className="w-full p-2.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-brand"
                     placeholder="Enter formal justification, conditions precedent, or risk conditions..."
                     required
                   />
@@ -840,7 +840,7 @@ export default function BankerLoansPage() {
                   <button
                     type="submit"
                     disabled={isSubmittingDecision}
-                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5"
+                    className="px-5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5"
                   >
                     <Check className="w-4 h-4" />
                     <span>Commit Decision</span>
@@ -867,7 +867,7 @@ export default function BankerLoansPage() {
                   <h3 className="text-sm font-bold text-slate-900">
                     Initiate Loan Disbursement
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Facility: <strong>{disburseLoanTarget.referenceNumber}</strong> ({disburseLoanTarget.smeName})
                   </p>
                 </div>
@@ -881,14 +881,14 @@ export default function BankerLoansPage() {
 
               {!disbursementResult ? (
                 <form onSubmit={handleExecuteDisbursement} className="p-5 space-y-4">
-                  <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs">
+                  <div className="p-3 bg-brand-soft border border-brand-line rounded-xl flex items-center justify-between text-xs">
                     <div>
-                      <span className="text-[10px] text-indigo-700 uppercase font-mono block">Principal to Disburse</span>
-                      <strong className="text-base text-indigo-950 font-mono">
+                      <span className="text-xs text-brand-strong uppercase font-mono block">Principal to Disburse</span>
+                      <strong className="text-base text-brand-strong font-mono">
                         {formatRWF(disburseLoanTarget.totalBorrowed)}
                       </strong>
                     </div>
-                    <span className="px-2 py-1 bg-white text-indigo-700 rounded font-mono font-bold text-xs border border-indigo-200">
+                    <span className="px-2 py-1 bg-white text-brand-strong rounded font-mono font-bold text-xs border border-brand-line">
                       Term: {disburseLoanTarget.termMonths} Months
                     </span>
                   </div>
@@ -903,14 +903,14 @@ export default function BankerLoansPage() {
                         onClick={() => setDisburseChannel('Bank Transfer')}
                         className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition ${
                           disburseChannel === 'Bank Transfer'
-                            ? 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-xs'
+                            ? 'bg-brand-soft border-brand text-brand-strong shadow-sm'
                             : 'bg-white border-slate-200 text-slate-700'
                         }`}
                       >
-                        <Landmark className="w-4 h-4 text-indigo-600" />
+                        <Landmark className="w-4 h-4 text-brand" />
                         <div>
                           <div className="text-xs font-bold">Bank RIPPS</div>
-                          <div className="text-[10px] text-slate-500">Interbank RTGS</div>
+                          <div className="text-xs text-slate-500">Interbank RTGS</div>
                         </div>
                       </button>
 
@@ -919,14 +919,14 @@ export default function BankerLoansPage() {
                         onClick={() => setDisburseChannel('Mobile Money')}
                         className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition ${
                           disburseChannel === 'Mobile Money'
-                            ? 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-xs'
+                            ? 'bg-brand-soft border-brand text-brand-strong shadow-sm'
                             : 'bg-white border-slate-200 text-slate-700'
                         }`}
                       >
                         <Smartphone className="w-4 h-4 text-emerald-600" />
                         <div>
                           <div className="text-xs font-bold">MTN MoMo Bulk</div>
-                          <div className="text-[10px] text-slate-500">Direct wallet payout</div>
+                          <div className="text-xs text-slate-500">Direct wallet payout</div>
                         </div>
                       </button>
                     </div>
@@ -947,7 +947,7 @@ export default function BankerLoansPage() {
 
                   {/* Sandbox outcome simulator */}
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                    <span className="text-[10px] font-bold text-amber-900 uppercase font-mono block mb-1">
+                    <span className="text-xs font-bold text-amber-900 uppercase font-mono block mb-1">
                       Provider response
                     </span>
                     <div className="grid grid-cols-3 gap-2">
@@ -998,7 +998,7 @@ export default function BankerLoansPage() {
                     <button
                       type="submit"
                       disabled={isExecutingDisbursement}
-                      className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5"
+                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5"
                     >
                       <Send className="w-4 h-4" />
                       <span>{isExecutingDisbursement ? 'Executing...' : 'Dispatch Disbursement'}</span>
@@ -1085,7 +1085,7 @@ export default function BankerLoansPage() {
               <div className="p-5 max-h-96 overflow-y-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-500 font-mono text-[10px] uppercase border-b border-slate-200">
+                    <tr className="bg-slate-50 text-slate-500 font-mono text-xs uppercase border-b border-slate-200">
                       <th className="p-2.5">Date</th>
                       <th className="p-2.5">Type</th>
                       <th className="p-2.5">Reference</th>
@@ -1105,7 +1105,7 @@ export default function BankerLoansPage() {
                         <td className="p-2.5 text-right font-mono text-sky-700 font-semibold">{s.credit > 0 ? formatRWF(s.credit) : '-'}</td>
                         <td className="p-2.5 text-right font-mono font-bold text-slate-900">{formatRWF(s.runningBalance)}</td>
                         <td className="p-2.5 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
                             {s.status}
                           </span>
                         </td>

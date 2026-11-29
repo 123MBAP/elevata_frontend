@@ -7,8 +7,8 @@ export interface ThreeDotsLoaderProps {
    */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /**
-   * Tailwind background color class or hex string (e.g. 'bg-[#2998d6]', 'bg-emerald-600')
-   * @default 'bg-[#2998d6]'
+   * Tailwind background color class or hex string (e.g. 'bg-brand', 'bg-emerald-600')
+   * @default 'bg-brand'
    */
   color?: string;
   /**
@@ -37,7 +37,7 @@ export interface ThreeDotsLoaderProps {
 }
 
 const sizeClasses: Record<NonNullable<ThreeDotsLoaderProps['size']>, { dot: string; gap: string; text: string }> = {
-  xs: { dot: 'w-1 h-1', gap: 'gap-1', text: 'text-[10px]' },
+  xs: { dot: 'w-1 h-1', gap: 'gap-1', text: 'text-xs' },
   sm: { dot: 'w-1.5 h-1.5', gap: 'gap-1.5', text: 'text-xs' },
   md: { dot: 'w-2 h-2', gap: 'gap-2', text: 'text-xs' },
   lg: { dot: 'w-2.5 h-2.5', gap: 'gap-2.5', text: 'text-sm' },
@@ -46,7 +46,7 @@ const sizeClasses: Record<NonNullable<ThreeDotsLoaderProps['size']>, { dot: stri
 
 export const ThreeDotsLoader: React.FC<ThreeDotsLoaderProps> = ({
   size = 'md',
-  color = 'bg-[#2998d6]',
+  color = 'bg-brand',
   text,
   textPosition = 'right',
   className = '',

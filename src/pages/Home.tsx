@@ -66,7 +66,7 @@ export default function TradingTab() {
           </div>
           <table className="w-full text-sm text-left border">
             <thead>
-              <tr className="bg-gray-100">
+              <tr className="bg-slate-100">
                 <th className="p-2 border">Customer</th>
                 <th className="p-2 border">Product</th>
                 <th className="p-2 border">Quantity</th>
@@ -84,7 +84,7 @@ export default function TradingTab() {
                   <td className="p-2 border">{s.totalPrice}</td>
                 </tr>
               ))}
-              <tr className="bg-blue-50 font-bold">
+              <tr className="bg-brand-soft font-bold">
                 <td colSpan={4} className="p-2 border text-right">Total Sales</td>
                 <td className="p-2 border">${totalSales}</td>
               </tr>
@@ -99,7 +99,7 @@ export default function TradingTab() {
           <h2 className="text-xl font-semibold">Daily Expenses</h2>
           <table className="w-full text-sm text-left border">
             <thead>
-              <tr className="bg-gray-100">
+              <tr className="bg-slate-100">
                 <th className="p-2 border">Description</th>
                 <th className="p-2 border">Amount</th>
               </tr>
@@ -111,7 +111,7 @@ export default function TradingTab() {
                   <td className="p-2 border">{e.amount}</td>
                 </tr>
               ))}
-              <tr className="bg-red-50 font-bold">
+              <tr className="bg-danger-soft font-bold">
                 <td className="p-2 border text-right">Total Expenses</td>
                 <td className="p-2 border">${totalExpenses}</td>
               </tr>

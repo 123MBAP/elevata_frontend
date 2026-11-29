@@ -10,14 +10,14 @@ const Tabs = ({ value, onValueChange, children }: any) => {
 };
 
 const TabsList = ({ children }: any) => (
-  <div className="flex gap-2 rounded-xl bg-gray-100 p-2">{children}</div>
+  <div className="flex gap-2 rounded-xl bg-slate-100 p-2">{children}</div>
 );
 
 const TabsTrigger = ({ value, current, setCurrent, children }: any) => (
   <button
     className={cn(
       "px-4 py-2 rounded-lg text-sm font-medium",
-      value === current ? "bg-white text-blue-600 shadow" : "text-gray-500 hover:text-gray-700"
+      value === current ? "bg-white text-brand shadow" : "text-slate-500 hover:text-slate-700"
     )}
     onClick={() => setCurrent(value)}
   >

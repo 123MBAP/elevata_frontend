@@ -996,7 +996,7 @@ export default function VirtualTrainingDeliveryModal({
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-2.5 py-1 bg-teal-500/10 border border-teal-500/30 rounded-full">
             <span className="w-2 h-2 rounded-full bg-teal-500 animate-ping" />
-            <span className="text-[11px] font-bold text-teal-300 uppercase tracking-wider flex items-center gap-1 font-mono">
+            <span className="text-xs font-bold text-teal-300 uppercase tracking-wider flex items-center gap-1 font-mono">
               <Radio className="w-3 h-3 text-teal-300" /> Live
             </span>
           </div>
@@ -1007,7 +1007,7 @@ export default function VirtualTrainingDeliveryModal({
             <h2 className="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[200px] sm:max-w-md">
               {training.title}
             </h2>
-            <p className="text-[10px] text-slate-400 hidden sm:block">{training.speaker}</p>
+            <p className="text-xs text-slate-400 hidden sm:block">{training.speaker}</p>
           </div>
         </div>
 
@@ -1017,11 +1017,11 @@ export default function VirtualTrainingDeliveryModal({
             <span>{formatTime(sessionSeconds)}</span>
           </div>
 
-          <div className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-[#2998d6]/10 border border-[#2998d6]/20 rounded-full text-[#38bdf8] font-medium text-xs">
+          <div className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-brand/10 border border-brand/20 rounded-full text-sky-400 font-medium text-xs">
             <Users className="w-3.5 h-3.5" />
             <span>{admittedAttendees.length}</span>
             {waitingAttendees.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-[#2998d6] text-white font-bold text-[10px] rounded-full">
+              <span className="ml-1 px-1.5 py-0.2 bg-brand text-white font-bold text-xs rounded-full">
                 {waitingAttendees.length} waiting
               </span>
             )}
@@ -1032,7 +1032,7 @@ export default function VirtualTrainingDeliveryModal({
           <button
             type="button"
             onClick={() => setShowEndConfirm(true)}
-            className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5"
+            className="px-3.5 py-1.5 bg-danger hover:bg-danger-hover text-white rounded-lg text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5"
           >
             <span>End</span>
           </button>
@@ -1071,12 +1071,12 @@ export default function VirtualTrainingDeliveryModal({
               >
                 {isFullscreen ? (
                   <>
-                    <Minimize2 className="w-3.5 h-3.5 text-[#38bdf8]" />
+                    <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
                     <span className="hidden sm:inline">Minimise</span>
                   </>
                 ) : (
                   <>
-                    <Maximize2 className="w-3.5 h-3.5 text-[#38bdf8]" />
+                    <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
                     <span className="hidden sm:inline">Full Screen</span>
                   </>
                 )}
@@ -1122,12 +1122,12 @@ export default function VirtualTrainingDeliveryModal({
                     muted
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-black/70 backdrop-blur-md rounded text-[10px] font-bold text-white flex items-center gap-1.5">
+                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-black/70 backdrop-blur-md rounded text-xs font-bold text-white flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
                     Presenter Live Video
                   </div>
                   {isMicOn && (
-                    <span className="absolute bottom-2.5 right-2.5 w-6 h-6 rounded-full bg-[#2998d6] flex items-center justify-center shadow">
+                    <span className="absolute bottom-2.5 right-2.5 w-6 h-6 rounded-full bg-brand flex items-center justify-center shadow">
                       <Mic className="w-3.5 h-3.5 text-white" />
                     </span>
                   )}
@@ -1142,7 +1142,7 @@ export default function VirtualTrainingDeliveryModal({
                   <button
                     type="button"
                     onClick={handleToggleScreenShare}
-                    className="px-4 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg font-bold flex items-center gap-2 shadow-lg transition cursor-pointer"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg font-bold flex items-center gap-2 shadow-lg transition cursor-pointer"
                   >
                     <Monitor className="w-4 h-4" />
                     <span>Share</span>
@@ -1155,11 +1155,11 @@ export default function VirtualTrainingDeliveryModal({
             {isScreenSharing && (
               <div className="absolute bottom-4 right-4 w-44 h-32 bg-[#0a0f1d] border border-slate-700/80 rounded-xl overflow-hidden shadow-2xl flex flex-col justify-between p-2 z-20">
                 <div className="flex justify-between items-center z-10">
-                  <span className="text-[10px] font-bold text-slate-300 bg-black/60 px-2 py-0.5 rounded">
+                  <span className="text-xs font-bold text-slate-300 bg-black/60 px-2 py-0.5 rounded">
                     Host (You)
                   </span>
                   <div className="flex items-center gap-1">
-                    {isMicOn ? <Mic className="w-3 h-3 text-teal-300" /> : <MicOff className="w-3 h-3 text-red-400" />}
+                    {isMicOn ? <Mic className="w-3 h-3 text-teal-300" /> : <MicOff className="w-3 h-3 text-danger-line" />}
                   </div>
                 </div>
 
@@ -1178,7 +1178,7 @@ export default function VirtualTrainingDeliveryModal({
                   />
                 </div>
 
-                <div className="z-10 text-[9px] text-slate-300 truncate text-center font-semibold bg-black/60 py-0.5 rounded">
+                <div className="z-10 text-xs text-slate-300 truncate text-center font-semibold bg-black/60 py-0.5 rounded">
                   {training.speaker}
                 </div>
               </div>
@@ -1191,7 +1191,7 @@ export default function VirtualTrainingDeliveryModal({
                   type="button"
                   onClick={handleToggleMic}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                    isMicOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-red-600 text-white'
+                    isMicOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-danger text-white'
                   }`}
                   title={isMicOn ? 'Mute Microphone' : 'Unmute Microphone'}
                 >
@@ -1203,7 +1203,7 @@ export default function VirtualTrainingDeliveryModal({
                   type="button"
                   onClick={handleToggleCamera}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                    isCamOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-red-600 text-white'
+                    isCamOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-danger text-white'
                   }`}
                   title={isCamOn ? 'Stop Video' : 'Start Video'}
                 >
@@ -1215,7 +1215,7 @@ export default function VirtualTrainingDeliveryModal({
                   type="button"
                   onClick={handleToggleScreenShare}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow ${
-                    isScreenSharing ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-[#2998d6] hover:bg-[#1f85be] text-white'
+                    isScreenSharing ? 'bg-danger hover:bg-danger-hover text-white' : 'bg-brand hover:bg-brand-hover text-white'
                   }`}
                   title={isScreenSharing ? 'Stop Screen Share' : 'Start Screen Share'}
                 >
@@ -1228,7 +1228,7 @@ export default function VirtualTrainingDeliveryModal({
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className="px-3 py-1.5 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow"
+                  className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow"
                   title="Minimise Full Screen (Esc)"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
@@ -1246,7 +1246,7 @@ export default function VirtualTrainingDeliveryModal({
                 type="button"
                 onClick={handleToggleMic}
                 className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-                  isMicOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-red-600 text-white'
+                  isMicOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-danger text-white'
                 }`}
                 title={isMicOn ? 'Mute Microphone' : 'Unmute Microphone'}
               >
@@ -1258,7 +1258,7 @@ export default function VirtualTrainingDeliveryModal({
                 type="button"
                 onClick={handleToggleCamera}
                 className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-                  isCamOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-red-600 text-white'
+                  isCamOn ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-danger text-white'
                 }`}
                 title={isCamOn ? 'Stop Camera' : 'Start Camera'}
               >
@@ -1274,8 +1274,8 @@ export default function VirtualTrainingDeliveryModal({
                 onClick={handleToggleScreenShare}
                 className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition shadow cursor-pointer ${
                   isScreenSharing
-                    ? 'bg-[#2998d6] hover:bg-[#1f85be] text-white'
-                    : 'bg-[#2998d6] hover:bg-[#1f85be] text-white'
+                    ? 'bg-brand hover:bg-brand-hover text-white'
+                    : 'bg-brand hover:bg-brand-hover text-white'
                 }`}
               >
                 <Monitor className="w-4 h-4" />
@@ -1287,7 +1287,7 @@ export default function VirtualTrainingDeliveryModal({
                 onClick={toggleFullscreen}
                 className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   isFullscreen
-                    ? 'bg-[#2998d6] text-white font-bold'
+                    ? 'bg-brand text-white font-bold'
                     : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
                 }`}
                 title={isFullscreen ? 'Minimise Presentation Screen (Esc)' : 'Maximise Presentation Screen'}
@@ -1299,7 +1299,7 @@ export default function VirtualTrainingDeliveryModal({
                   </>
                 ) : (
                   <>
-                    <Maximize2 className="w-4 h-4 text-[#38bdf8]" />
+                    <Maximize2 className="w-4 h-4 text-sky-400" />
                     <span className="hidden sm:inline">Full Screen</span>
                   </>
                 )}
@@ -1312,13 +1312,13 @@ export default function VirtualTrainingDeliveryModal({
                 type="button"
                 onClick={() => setActiveSideTab('attendees')}
                 className={`p-2 rounded-lg relative transition cursor-pointer ${
-                  activeSideTab === 'attendees' ? 'bg-[#2998d6] text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
+                  activeSideTab === 'attendees' ? 'bg-brand text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
                 }`}
                 title="Attendees"
               >
                 <Users className="w-4 h-4" />
                 {waitingAttendees.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2998d6] text-white font-bold text-[9px] flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-brand text-white font-bold text-xs flex items-center justify-center">
                     {waitingAttendees.length}
                   </span>
                 )}
@@ -1328,13 +1328,13 @@ export default function VirtualTrainingDeliveryModal({
                 type="button"
                 onClick={() => setActiveSideTab('chat')}
                 className={`p-2 rounded-lg relative transition cursor-pointer ${
-                  activeSideTab === 'chat' ? 'bg-[#2998d6] text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
+                  activeSideTab === 'chat' ? 'bg-brand text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
                 }`}
                 title="Live Chat & Q&A"
               >
                 <MessageSquare className="w-4 h-4" />
                 {chatMessages.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#38bdf8] text-slate-950 font-bold text-[9px] flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#38bdf8] text-slate-950 font-bold text-xs flex items-center justify-center">
                     {chatMessages.length}
                   </span>
                 )}
@@ -1353,14 +1353,14 @@ export default function VirtualTrainingDeliveryModal({
               onClick={() => setActiveSideTab('attendees')}
               className={`flex-1 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeSideTab === 'attendees'
-                  ? 'bg-[#2998d6] text-white shadow-xs'
+                  ? 'bg-brand text-white shadow-sm'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
               <span>Attendees ({admittedAttendees.length})</span>
               {waitingAttendees.length > 0 && (
-                <span className="px-1.5 py-0.2 bg-[#2998d6] text-white rounded-full text-[9px] font-extrabold">
+                <span className="px-1.5 py-0.2 bg-brand text-white rounded-full text-xs font-bold">
                   {waitingAttendees.length}
                 </span>
               )}
@@ -1371,7 +1371,7 @@ export default function VirtualTrainingDeliveryModal({
               onClick={() => setActiveSideTab('chat')}
               className={`flex-1 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeSideTab === 'chat'
-                  ? 'bg-[#2998d6] text-white shadow-xs'
+                  ? 'bg-brand text-white shadow-sm'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -1415,7 +1415,7 @@ export default function VirtualTrainingDeliveryModal({
                     {waitingAttendees.map((att) => (
                       <div
                         key={att.id}
-                        className="p-3 bg-[#131b2e] border border-teal-500/30 rounded-lg flex items-center justify-between gap-2 shadow-xs"
+                        className="p-3 bg-[#131b2e] border border-teal-500/30 rounded-lg flex items-center justify-between gap-2 shadow-sm"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-8 h-8 rounded-full bg-teal-500/20 text-teal-300 font-bold text-xs flex items-center justify-center shrink-0">
@@ -1425,7 +1425,7 @@ export default function VirtualTrainingDeliveryModal({
                             <strong className="text-xs font-bold text-white block truncate">
                               {att.name}
                             </strong>
-                            <span className="text-[11px] text-slate-400 block truncate">
+                            <span className="text-xs text-slate-400 block truncate">
                               {att.businessName} · <span className="text-slate-300 font-medium">{att.sector}</span>
                             </span>
                           </div>
@@ -1435,7 +1435,7 @@ export default function VirtualTrainingDeliveryModal({
                           <button
                             type="button"
                             onClick={() => handleAdmitAttendee(att.id)}
-                            className="px-2.5 py-1 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 bg-brand hover:bg-brand-hover text-white rounded text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                           >
                             <UserCheck className="w-3 h-3" /> Admit
                           </button>
@@ -1452,7 +1452,7 @@ export default function VirtualTrainingDeliveryModal({
                   <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
                     In Session ({admittedAttendees.length})
                   </h3>
-                  <span className="text-[11px] text-slate-500">Live Active</span>
+                  <span className="text-xs text-slate-500">Live Active</span>
                 </div>
 
                 <div className="space-y-2">
@@ -1469,7 +1469,7 @@ export default function VirtualTrainingDeliveryModal({
                         <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center shrink-0 relative">
                           {att.avatar || att.name.charAt(0)}
                           {att.handRaised && (
-                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2998d6] text-white flex items-center justify-center text-[9px] font-extrabold animate-bounce">
+                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-brand text-white flex items-center justify-center text-xs font-bold animate-bounce">
                               <Hand className="w-2.5 h-2.5 text-white" />
                             </span>
                           )}
@@ -1480,12 +1480,12 @@ export default function VirtualTrainingDeliveryModal({
                               {att.name}
                             </strong>
                             {att.handRaised && (
-                              <span className="px-1.5 py-0.2 bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[9px] font-bold rounded">
+                              <span className="px-1.5 py-0.2 bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs font-bold rounded">
                                 Hand Raised
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-400 block truncate">
+                          <span className="text-xs text-slate-400 block truncate">
                             {att.businessName} · {att.sector}
                           </span>
                         </div>
@@ -1496,7 +1496,7 @@ export default function VirtualTrainingDeliveryModal({
                           <button
                             type="button"
                             onClick={() => toggleHandRaise(training.id, att.id)}
-                            className="px-2 py-1 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 text-[10px] font-bold rounded border border-teal-500/30 transition cursor-pointer"
+                            className="px-2 py-1 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 text-xs font-bold rounded border border-teal-500/30 transition cursor-pointer"
                             title="Lower"
                           >
                             Lower
@@ -1518,7 +1518,7 @@ export default function VirtualTrainingDeliveryModal({
                   <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
                     <MessageSquare className="w-8 h-8 mb-2 opacity-50" />
                     <p className="text-xs">No questions yet.</p>
-                    <span className="text-[11px] text-slate-600 mt-1">
+                    <span className="text-xs text-slate-600 mt-1">
                       Post an announcement or encourage attendees to ask questions.
                     </span>
                   </div>
@@ -1528,12 +1528,12 @@ export default function VirtualTrainingDeliveryModal({
                       key={msg.id}
                       className={`p-3 rounded-lg text-xs space-y-1 ${
                         msg.senderRole === 'host'
-                          ? 'bg-[#2998d6]/20 border border-[#2998d6]/40 text-slate-100 ml-4'
+                          ? 'bg-brand/20 border border-brand/40 text-slate-100 ml-4'
                           : 'bg-[#131b2e] border border-[#1e293b] text-slate-200 mr-4'
                       }`}
                     >
-                      <div className="flex justify-between items-center text-[10px]">
-                        <strong className={msg.senderRole === 'host' ? 'text-[#38bdf8] font-bold' : 'text-slate-300 font-bold'}>
+                      <div className="flex justify-between items-center text-xs">
+                        <strong className={msg.senderRole === 'host' ? 'text-sky-400 font-bold' : 'text-slate-300 font-bold'}>
                           {msg.senderName}
                         </strong>
                         <span className="text-slate-500 font-mono">{msg.timestamp}</span>
@@ -1556,7 +1556,7 @@ export default function VirtualTrainingDeliveryModal({
                 <button
                   type="submit"
                   disabled={!chatInput.trim()}
-                  className="px-3 py-2 bg-[#2998d6] hover:bg-[#1f85be] disabled:opacity-40 text-white rounded-lg transition cursor-pointer shrink-0"
+                  className="px-3 py-2 bg-brand hover:bg-brand-hover disabled:opacity-40 text-white rounded-lg transition cursor-pointer shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -1580,7 +1580,7 @@ export default function VirtualTrainingDeliveryModal({
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#2998d6]/20 text-[#38bdf8] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-brand/20 text-sky-400 flex items-center justify-center shrink-0">
                 <Award className="w-6 h-6" />
               </div>
               <div>
@@ -1602,7 +1602,7 @@ export default function VirtualTrainingDeliveryModal({
               </div>
               <div className="flex justify-between">
                 <span>Digital Credentials Issued:</span>
-                <strong className="text-[#38bdf8] font-mono">Accredited Certificate</strong>
+                <strong className="text-sky-400 font-mono">Accredited Certificate</strong>
               </div>
             </div>
 
@@ -1617,7 +1617,7 @@ export default function VirtualTrainingDeliveryModal({
               <button
                 type="button"
                 onClick={handleEndSession}
-                className="px-5 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold transition shadow-md cursor-pointer flex items-center gap-1.5"
+                className="px-5 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold transition shadow-md cursor-pointer flex items-center gap-1.5"
               >
                 <Award className="w-4 h-4" />
                 <span>Confirm &amp; Issue Certificates</span>
@@ -1631,14 +1631,14 @@ export default function VirtualTrainingDeliveryModal({
       {isEnded && (
         <div className="fixed inset-0 z-50 bg-[#060911]/95 backdrop-blur-lg flex items-center justify-center p-4">
           <div className="bg-[#0f172a] border border-teal-500/40 rounded-2xl max-w-md w-full p-8 text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-[#2998d6]/20 text-[#38bdf8] mx-auto flex items-center justify-center shadow-lg">
+            <div className="w-16 h-16 rounded-full bg-brand/20 text-sky-400 mx-auto flex items-center justify-center shadow-lg">
               <Award className="w-8 h-8" />
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-xl font-extrabold text-white">Training Successfully Delivered!</h2>
+              <h2 className="text-xl font-bold text-white">Training Successfully Delivered!</h2>
               <p className="text-xs text-slate-300 leading-relaxed max-w-xs mx-auto">
-                All <strong className="text-[#38bdf8] font-bold">{admittedAttendees.length} admitted SMEs</strong> have been issued accredited certificates of completion with readiness points added.
+                All <strong className="text-sky-400 font-bold">{admittedAttendees.length} admitted SMEs</strong> have been issued accredited certificates of completion with readiness points added.
               </p>
             </div>
 
@@ -1649,14 +1649,14 @@ export default function VirtualTrainingDeliveryModal({
               </div>
               <div className="flex justify-between text-slate-300">
                 <span>Certified Alumni:</span>
-                <span className="text-[#38bdf8] font-bold">{admittedAttendees.map(a=>a.name).join(', ') || 'Attended SMEs'}</span>
+                <span className="text-sky-400 font-bold">{admittedAttendees.map(a=>a.name).join(', ') || 'Attended SMEs'}</span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-3 bg-[#2998d6] hover:bg-[#1f85be] text-white font-bold text-xs rounded-xl shadow-lg transition cursor-pointer"
+              className="w-full py-3 bg-brand hover:bg-brand-hover text-white font-bold text-xs rounded-xl shadow-lg transition cursor-pointer"
             >
               Return to Opportunities Dashboard
             </button>

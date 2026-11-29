@@ -55,6 +55,7 @@ import {
 import { Card, CardContent } from '../assets/components/ui/card';
 import FormattedText from '../assets/components/ui/FormattedText';
 import VirtualTrainingAttendeeModal from '../assets/components/VirtualTrainingAttendeeModal';
+import { colors } from '../lib/tokens';
 
 const getDocIcon = (docName: string, className = "w-4 h-4") => {
   const lower = docName.toLowerCase();
@@ -505,8 +506,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
     <div className="space-y-6 font-sans pb-12">
       {/* Toast popup */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-[#1a2332] text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-200 border border-[#2d3b4e]">
-          <Sparkles className="w-4.5 h-4.5 text-[#38bdf8] shrink-0" />
+        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-header text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-200 border border-header-line">
+          <Sparkles className="w-4.5 h-4.5 text-sky-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -515,8 +516,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
       {/* 1. TOP ATTENTION / 90-DAY POLICY ADVISORY BANNER (Matching BusinessActivities style) */}
       {/* ========================================================================= */}
       {isUnder90Days ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[4px] bg-[#ffa834] px-4 py-2.5 text-white shadow-xs transition-all">
-          <div className="flex items-center gap-2.5 text-xs sm:text-[13px] font-semibold min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-warning px-4 py-2.5 text-white shadow-sm transition-all">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold min-w-0">
             <AlertTriangle className="w-4.5 h-4.5 shrink-0 text-white animate-pulse" />
             <span className="font-bold">Evaluation Window Active:</span>
             <span className="truncate">
@@ -524,7 +525,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-white/20 border border-white/30 text-white">
+            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-white/20 border border-white/30 text-white">
               {evaluationProgressPercent}% Progress
             </span>
             <button
@@ -534,23 +535,23 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 const listElement = document.getElementById('marketplace-list');
                 if (listElement) listElement.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="px-2.5 py-1 rounded-[4px] bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition shadow-xs cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition shadow-sm cursor-pointer"
             >
               Browse Open Catalog
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-[4px] bg-[#1a2332] border border-[#2d3b4e] px-4 py-2.5 text-white shadow-xs transition-all">
-          <div className="flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-slate-200 min-w-0">
-            <Sparkles className="w-4.5 h-4.5 shrink-0 text-[#38bdf8] animate-pulse" />
+        <div className="flex items-center justify-between rounded-lg bg-header border border-header-line px-4 py-2.5 text-white shadow-sm transition-all">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-200 min-w-0">
+            <Sparkles className="w-4.5 h-4.5 shrink-0 text-sky-400 animate-pulse" />
             <span className="font-bold text-white">AI Credit Marketplace Active:</span>
             <span className="truncate">
               {scoredOpportunities.filter(o => o.matchPercent >= 60).length} financial facility programs match your trade ledger profile.
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold bg-[#2998d6] text-white">
+            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand text-white">
               Readiness: {calculatedReadiness}%
             </span>
           </div>
@@ -564,19 +565,19 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         {/* Total Available Programs */}
         <div
           onClick={() => setActiveTab('marketplace')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex items-center justify-between ${
-            activeTab === 'marketplace' ? 'border-[#2998d6] ring-1 ring-[#2998d6] shadow-sm' : ''
+          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
+            activeTab === 'marketplace' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
           }`}
         >
           <div>
-            <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">Available Facilities</span>
+            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Available Facilities</span>
             <div className="flex items-baseline gap-1.5 mt-1">
               <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900">{opportunities.length}</span>
               <span className="text-xs text-slate-500 font-medium">Programs</span>
             </div>
-            <span className="text-[10px] text-slate-400 mt-0.5 block">Bank credit &amp; grants</span>
+            <span className="text-xs text-slate-400 mt-0.5 block">Bank credit &amp; grants</span>
           </div>
-          <div className="w-9 h-9 rounded-[4px] bg-sky-50 text-[#2998d6] flex items-center justify-center font-bold shrink-0 border border-sky-100">
+          <div className="w-9 h-9 rounded-lg bg-sky-50 text-brand flex items-center justify-center font-bold shrink-0 border border-sky-100">
             <Coins className="w-4.5 h-4.5" />
           </div>
         </div>
@@ -584,20 +585,20 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         {/* AI Matched Programs */}
         <div
           onClick={() => setActiveTab('marketplace')}
-          className="accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex items-center justify-between"
+          className="accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between"
         >
           <div>
-            <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">AI Pre-Qualified</span>
+            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">AI Pre-Qualified</span>
             <div className="flex items-baseline gap-1.5 mt-1">
               <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-600">
                 {isUnder90Days ? 'Baseline' : `${scoredOpportunities.filter(o => o.matchPercent >= 60).length} Matches`}
               </span>
             </div>
-            <span className="text-[10px] text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-400 mt-0.5 block">
               {isUnder90Days ? 'Day 90 unlock' : 'Criteria >=60% met'}
             </span>
           </div>
-          <div className="w-9 h-9 rounded-[4px] bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-100">
+          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-100">
             <Sparkles className="w-4.5 h-4.5" />
           </div>
         </div>
@@ -605,19 +606,19 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         {/* Readiness Index */}
         <div
           onClick={() => setActiveTab('readiness')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex items-center justify-between ${
-            activeTab === 'readiness' ? 'border-[#2998d6] ring-1 ring-[#2998d6] shadow-sm' : ''
+          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
+            activeTab === 'readiness' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
           }`}
         >
           <div>
-            <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">Underwriting Readiness</span>
+            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Underwriting Readiness</span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-[#2998d6]">{calculatedReadiness}%</span>
+              <span className="text-xl sm:text-2xl font-bold font-mono text-brand">{calculatedReadiness}%</span>
               <span className="text-xs text-slate-500 font-medium">Index</span>
             </div>
-            <span className="text-[10px] text-slate-400 mt-0.5 block">Based on live trade files</span>
+            <span className="text-xs text-slate-400 mt-0.5 block">Based on live trade files</span>
           </div>
-          <div className="w-9 h-9 rounded-[4px] bg-sky-50 text-[#2998d6] flex items-center justify-center font-bold shrink-0 border border-sky-100">
+          <div className="w-9 h-9 rounded-lg bg-sky-50 text-brand flex items-center justify-center font-bold shrink-0 border border-sky-100">
             <TrendingUp className="w-4.5 h-4.5" />
           </div>
         </div>
@@ -625,19 +626,19 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         {/* Submitted Applications */}
         <div
           onClick={() => setActiveTab('applications')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex items-center justify-between ${
-            activeTab === 'applications' ? 'border-[#2998d6] ring-1 ring-[#2998d6] shadow-sm' : ''
+          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
+            activeTab === 'applications' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
           }`}
         >
           <div>
-            <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">Active Applications</span>
+            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Active Applications</span>
             <div className="flex items-baseline gap-1.5 mt-1">
               <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900">{applications.length}</span>
               <span className="text-xs text-slate-500 font-medium">Files</span>
             </div>
-            <span className="text-[10px] text-slate-400 mt-0.5 block">Under credit desk review</span>
+            <span className="text-xs text-slate-400 mt-0.5 block">Under credit desk review</span>
           </div>
-          <div className="w-9 h-9 rounded-[4px] bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0 border border-slate-200">
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0 border border-slate-200">
             <FileText className="w-4.5 h-4.5" />
           </div>
         </div>
@@ -652,26 +653,26 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             <div className="p-5 border border-amber-300 rounded-lg bg-amber-50/50 flex flex-col md:flex-row justify-between gap-5 shadow-sm">
               <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-bold bg-amber-600 text-white px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
+                  <span className="text-xs font-bold bg-amber-600 text-white px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
                     <Lock className="w-2.5 h-2.5" />
                     AI Recommendation Locked
                   </span>
-                  <span className="text-[10px] font-bold text-amber-800 font-mono">
+                  <span className="text-xs font-bold text-amber-800 font-mono">
                     {remainingEvaluationDays} Days Remaining
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Personalized Product Recommendations Pending</h3>
-                  <p className="text-[10px] text-slate-500">System Policy: 90-Day Verified Trade Ledger Required</p>
+                  <p className="text-xs text-slate-500">System Policy: 90-Day Verified Trade Ledger Required</p>
                 </div>
 
-                <p className="text-[11px] text-slate-600 leading-relaxed max-w-lg">
+                <p className="text-xs text-slate-600 leading-relaxed max-w-lg">
                   Elevata AI does not bias or prioritize specific funding products during your first 90 days. This guarantees financial institutions receive verified, unskewed performance data when reviewing your profile.
                 </p>
 
-                <div className="p-3 bg-white border border-amber-200 rounded-lg text-[10px] text-slate-500 space-y-1.5 max-w-lg shadow-sm">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-[9px] flex items-center gap-1">
+                <div className="p-3 bg-white border border-amber-200 rounded-lg text-xs text-slate-500 space-y-1.5 max-w-lg shadow-sm">
+                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-xs flex items-center gap-1">
                     <Clock className="w-3 h-3 text-amber-600" />
                     How to ensure high match scores on Day 90
                   </span>
@@ -685,9 +686,9 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
               <div className="flex flex-row md:flex-col justify-between items-center md:items-end gap-3 shrink-0 self-end md:self-auto pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 md:border-l md:pl-5 border-amber-200">
                 <div className="text-left md:text-right font-mono">
-                  <span className="text-[8px] text-slate-400 block uppercase font-semibold">Available Catalog</span>
+                  <span className="text-xs text-slate-400 block uppercase font-semibold">Available Catalog</span>
                   <span className="text-base font-bold text-slate-900 block">{opportunities.length} Programs</span>
-                  <span className="text-[9px] text-amber-800 block mt-1 font-semibold">Manual applications active</span>
+                  <span className="text-xs text-amber-800 block mt-1 font-semibold">Manual applications active</span>
                 </div>
 
                 <button
@@ -696,7 +697,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     const listElement = document.getElementById('marketplace-list');
                     if (listElement) listElement.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold rounded-md shadow-sm transition"
+                  className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-md shadow-sm transition"
                 >
                   Browse Catalog
                 </button>
@@ -706,25 +707,25 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             <div className="p-5 border border-emerald-500 ring-1 ring-emerald-500/10 rounded-lg bg-emerald-50/10 hover:bg-emerald-50/20 transition flex flex-col md:flex-row justify-between gap-5">
               <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-bold bg-emerald-500 text-white px-2 py-0.5 rounded uppercase tracking-wider">
+                  <span className="text-xs font-bold bg-emerald-500 text-white px-2 py-0.5 rounded uppercase tracking-wider">
                     Recommended Today
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-600 font-mono">
+                  <span className="text-xs font-bold text-emerald-600 font-mono">
                     {recommendedOpp.matchPercent}% AI Match
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">{recommendedOpp.title}</h3>
-                  <p className="text-[10px] text-slate-400">Published by {recommendedOpp.institution} · Category: {recommendedOpp.category}</p>
+                  <p className="text-xs text-slate-400">Published by {recommendedOpp.institution} · Category: {recommendedOpp.category}</p>
                 </div>
 
-                <p className="text-[11px] text-slate-600 leading-relaxed max-w-lg">
+                <p className="text-xs text-slate-600 leading-relaxed max-w-lg">
                   {recommendedOpp.description}
                 </p>
 
-                <div className="p-3 bg-white border border-emerald-100 rounded-lg text-[10px] text-slate-500 space-y-1.5 max-w-lg shadow-sm">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-[9px] flex items-center gap-1">
+                <div className="p-3 bg-white border border-emerald-100 rounded-lg text-xs text-slate-500 space-y-1.5 max-w-lg shadow-sm">
+                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-xs flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-emerald-500" />
                     Why you match
                   </span>
@@ -738,21 +739,21 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
               <div className="flex flex-row md:flex-col justify-between items-center md:items-end gap-3 shrink-0 self-end md:self-auto pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 md:border-l md:pl-5 border-emerald-100">
                 <div className="text-left md:text-right font-mono">
-                  <span className="text-[8px] text-slate-400 block uppercase font-semibold">Max Funding</span>
+                  <span className="text-xs text-slate-400 block uppercase font-semibold">Max Funding</span>
                   <span className="text-base font-bold text-slate-900 block">{recommendedOpp.maxFunding}</span>
-                  <span className="text-[9px] text-slate-400 block mt-1">Deadline: {recommendedOpp.deadline}</span>
+                  <span className="text-xs text-slate-400 block mt-1">Deadline: {recommendedOpp.deadline}</span>
                 </div>
 
                 <div className="flex gap-2">
                   <button
                     onClick={() => setSelectedOppId(recommendedOpp.id)}
-                    className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-[10px] font-bold text-slate-700 rounded-md transition cursor-pointer"
+                    className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 rounded-md transition cursor-pointer"
                   >
                     View Details
                   </button>
                   <button
                     onClick={() => handleOpenApplyModal(recommendedOpp)}
-                    className="px-3.5 py-1.5 bg-[#2998d6] hover:bg-[#1f85be] text-white text-[10px] font-bold rounded-md shadow-xs transition cursor-pointer"
+                    className="px-3.5 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-md shadow-sm transition cursor-pointer"
                   >
                     Quick Apply
                   </button>
@@ -772,16 +773,16 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             <CardContent className="p-4 flex flex-col justify-between h-full space-y-4">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
                     <Bell className="w-3.5 h-3.5 text-slate-400" /> Notifications Feed
                   </span>
-                  <span className="bg-rose-50 text-rose-600 font-mono text-[9px] font-bold px-1.5 py-0.5 rounded border border-rose-100">
+                  <span className="bg-rose-50 text-rose-600 font-mono text-xs font-bold px-1.5 py-0.5 rounded border border-rose-100">
                     0 new
                   </span>
                 </div>
 
                 <div className="space-y-2.5 pt-3 max-h-48 overflow-y-auto pr-1">
-                  <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-[10px] text-slate-400">
+                  <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
                     No notifications yet.
                   </div>
                 </div>
@@ -798,7 +799,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         {/* EYE-CATCHING FOLDER TABS BAR (Connected to Card Body) */}
         <div className="flex items-end overflow-x-auto scrollbar-none z-10 relative space-x-1 sm:space-x-1.5 -mb-[1px]">
           {[
-            { id: 'marketplace', label: 'Opportunity Marketplace', count: opportunities.length, icon: <Coins className="w-4 h-4" />, color: 'text-[#2998d6]' },
+            { id: 'marketplace', label: 'Opportunity Marketplace', count: opportunities.length, icon: <Coins className="w-4 h-4" />, color: 'text-brand' },
             { id: 'readiness', label: 'My Loan Readiness', count: `${calculatedReadiness}%`, icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-600' },
             { id: 'trainings', label: 'Virtual Academy', count: trainings.length, icon: <Award className="w-4 h-4" />, color: 'text-amber-600' },
             { id: 'applications', label: 'My Applications', count: applications.length, icon: <FileCheck className="w-4 h-4" />, color: 'text-purple-600' }
@@ -809,15 +810,15 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-[6px] text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${
+                className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-lg text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${
                   isActive
-                    ? 'bg-white text-slate-900 font-bold border-[#cbd5e1] border-b-white border-b-2 shadow-xs z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
-                    : 'bg-[#f1f5f9] hover:bg-[#e4eaf2] text-[#475569] font-medium border-[#cbd5e1] border-b-[#cbd5e1] hover:text-[#0f172a]'
+                    ? 'bg-white text-slate-900 font-bold border-slate-300 border-b-white border-b-2 shadow-sm z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
+                    : 'bg-slate-100 hover:bg-slate-100 text-body font-medium border-slate-300 border-b-[#cbd5e1] hover:text-ink'
                 }`}
               >
                 {/* Active Indicator Accent Top Strip */}
                 {isActive && (
-                  <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#2998d6] rounded-t-[6px]" />
+                  <span className="absolute top-0 left-0 right-0 h-[3px] bg-brand rounded-t-lg" />
                 )}
 
                 <span className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? tab.color : 'text-slate-400 group-hover:text-slate-600'}`}>
@@ -828,10 +829,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Count Badge */}
                 <span
-                  className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${
+                  className={`ml-1 px-2 py-0.5 rounded-full text-xs font-mono font-bold transition-colors ${
                     isActive
-                      ? 'bg-[#2998d6] text-white shadow-xs'
-                      : 'bg-[#cbd5e1] text-[#334155] group-hover:bg-[#94a3b8] group-hover:text-white'
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'bg-slate-300 text-body group-hover:bg-slate-400 group-hover:text-white'
                   }`}
                 >
                   {tab.count}
@@ -842,15 +843,15 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         </div>
 
         {/* MAIN WHITE CARD CONTAINER */}
-        <div id="marketplace-list" className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none space-y-5">
+        <div id="marketplace-list" className="accounting-card p-5 sm:p-7 relative z-0 border-slate-300 rounded-t-none space-y-5">
           
           {/* TAB 1: Marketplace */}
           {activeTab === 'marketplace' && (
             <div className="space-y-5">
               {/* Card Header Title & Action Buttons */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
+                  <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading">
                     Browse Financial Opportunities &amp; Facilities
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -954,11 +955,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                   {filteredMarketplace.map(opp => (
                     <div
                       key={opp.id}
-                      className="accounting-card p-4 transition-all duration-150 flex flex-col justify-between hover:shadow-md hover:border-[#2998d6] border-[#cbd5e1]"
+                      className="accounting-card p-4 transition-all duration-150 flex flex-col justify-between hover:shadow-md hover:border-brand border-slate-300"
                     >
                       <div className="space-y-2.5">
                         <div className="flex justify-between items-start">
-                          <span className="text-[9.5px] font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-[4px] uppercase tracking-wider font-mono border border-slate-200">
+                          <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg uppercase tracking-wider font-mono border border-slate-200">
                             {opp.category}
                           </span>
                           
@@ -968,8 +969,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               bookmarkOpportunity(opp.id);
                               triggerToast(bookmarkedOpportunities.includes(opp.id) ? 'Removed bookmark.' : 'Opportunity bookmarked!');
                             }}
-                            className={`p-1 rounded text-slate-400 hover:text-[#2998d6] transition cursor-pointer ${
-                              bookmarkedOpportunities.includes(opp.id) ? 'text-[#2998d6] fill-[#2998d6]' : ''
+                            className={`p-1 rounded text-slate-400 hover:text-brand transition cursor-pointer ${
+                              bookmarkedOpportunities.includes(opp.id) ? 'text-brand fill-brand' : ''
                             }`}
                             title="Bookmark opportunity"
                           >
@@ -978,42 +979,42 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         </div>
 
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1 hover:text-[#2998d6] transition-colors">
+                          <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1 hover:text-brand transition-colors">
                             {opp.title}
                           </h4>
-                          <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">
-                            <Building2 className="w-3 h-3 text-[#2998d6]" />
+                          <p className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-0.5">
+                            <Building2 className="w-3 h-3 text-brand" />
                             <span className="truncate">{opp.institution}</span>
                           </p>
                         </div>
 
-                        <p className="text-xs text-[#5e5e5e] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-body line-clamp-2 leading-relaxed">
                           {opp.description}
                         </p>
 
-                        <div className="grid grid-cols-2 gap-2 text-[10px] pt-1">
-                          <div className="p-2 bg-[#f8fafc] border border-[#e2e8f0] rounded-[4px]">
-                            <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">
+                        <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                          <div className="p-2 bg-surface border border-line rounded-lg">
+                            <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">
                               {isUnder90Days ? 'Status' : 'AI Match'}
                             </span>
                             {isUnder90Days ? (
-                              <span className="font-bold text-emerald-700 font-mono text-[9.5px] flex items-center gap-1 mt-0.5">
+                              <span className="font-bold text-emerald-700 font-mono text-xs flex items-center gap-1 mt-0.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> Open Catalog
                               </span>
                             ) : (
-                              <span className="font-bold text-emerald-600 font-mono text-[11px] block mt-0.5">
+                              <span className="font-bold text-emerald-600 font-mono text-xs block mt-0.5">
                                 {opp.matchPercent}% Match
                               </span>
                             )}
                           </div>
-                          <div className="p-2 bg-[#f8fafc] border border-[#e2e8f0] rounded-[4px]">
-                            <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">
+                          <div className="p-2 bg-surface border border-line rounded-lg">
+                            <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">
                               {isUnder90Days ? 'Channel' : 'Approval Chance'}
                             </span>
                             {isUnder90Days ? (
-                              <span className="font-bold text-slate-700 font-mono text-[9.5px] block mt-0.5">Direct Review</span>
+                              <span className="font-bold text-slate-700 font-mono text-xs block mt-0.5">Direct Review</span>
                             ) : (
-                              <span className={`font-bold font-mono text-[10.5px] block mt-0.5 ${
+                              <span className={`font-bold font-mono text-xs block mt-0.5 ${
                                 opp.chance === 'High' ? 'text-emerald-600' : opp.chance === 'Medium' ? 'text-amber-600' : 'text-rose-600'
                               }`}>{opp.chance} Chance</span>
                             )}
@@ -1021,9 +1022,9 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-[#e2e8f0] flex justify-between items-center text-xs">
+                      <div className="mt-4 pt-3 border-t border-line flex justify-between items-center text-xs">
                         <div>
-                          <span className="text-[9px] text-slate-400 block uppercase font-mono">Max Facility</span>
+                          <span className="text-xs text-slate-400 block uppercase font-mono">Max Facility</span>
                           <span className="font-bold text-slate-900 font-mono text-xs">{opp.maxFunding}</span>
                         </div>
                         
@@ -1031,14 +1032,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           <button
                             type="button"
                             onClick={() => setSelectedOppId(opp.id)}
-                            className="accounting-btn-secondary !h-7 !text-[11px] !px-2.5"
+                            className="accounting-btn-secondary !h-7 !text-xs !px-2.5"
                           >
                             Details
                           </button>
                           <button
                             type="button"
                             onClick={() => handleOpenApplyModal(opp)}
-                            className="accounting-btn-primary !h-7 !text-[11px] !px-3"
+                            className="accounting-btn-primary !h-7 !text-xs !px-3"
                           >
                             Quick Apply
                           </button>
@@ -1047,7 +1048,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     </div>
                   ))}
                   {filteredMarketplace.length === 0 && (
-                    <div className="md:col-span-2 lg:col-span-3 rounded-[4px] border border-dashed border-[#cbd5e1] p-10 text-center text-xs text-slate-500">
+                    <div className="md:col-span-2 lg:col-span-3 rounded-lg border border-dashed border-slate-300 p-10 text-center text-xs text-slate-500">
                       {opportunities.length === 0
                         ? 'No opportunities have been published yet.'
                         : 'No opportunities match the current filter criteria.'}
@@ -1056,10 +1057,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 </div>
               ) : (
                 /* View Mode 2: Audit Ledger Table (Matching BusinessActivities) */
-                <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
+                <div className="overflow-x-auto border border-slate-300 rounded-lg bg-white">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                      <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                         <th className="py-2.5 px-3 w-10 text-center">#</th>
                         <th className="py-2.5 px-3 min-w-[220px]">Program Title &amp; Facility</th>
                         <th className="py-2.5 px-3 w-36">Financial Institution</th>
@@ -1070,42 +1071,42 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         <th className="py-2.5 px-3 w-36 text-center">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                    <tbody className="divide-y divide-line bg-white">
                       {filteredMarketplace.map((opp, idx) => (
                         <tr key={opp.id} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
                           <td className="py-2.5 px-3">
                             <div className="space-y-0.5">
                               <p className="font-bold text-slate-900 leading-tight">{opp.title}</p>
-                              <p className="text-[11px] text-slate-500 line-clamp-1">{opp.description}</p>
+                              <p className="text-xs text-slate-500 line-clamp-1">{opp.description}</p>
                             </div>
                           </td>
                           <td className="py-2.5 px-3 font-semibold text-slate-700">
                             <span className="flex items-center gap-1">
-                              <Building2 className="w-3 h-3 text-[#2998d6]" />
+                              <Building2 className="w-3 h-3 text-brand" />
                               <span>{opp.institution}</span>
                             </span>
                           </td>
                           <td className="py-2.5 px-3">
-                            <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[10px] font-bold uppercase font-mono">
+                            <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-xs font-bold uppercase font-mono">
                               {opp.category}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 text-[11px]">
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 text-xs">
                             {opp.maxFunding}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isUnder90Days ? (
-                              <span className="inline-block px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-mono font-bold text-[9.5px]">
+                              <span className="inline-block px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-mono font-bold text-xs">
                                 Open
                               </span>
                             ) : (
-                              <span className="inline-block px-1.5 py-0.5 bg-sky-50 text-[#2998d6] border border-sky-200 rounded font-mono font-bold text-[10px]">
+                              <span className="inline-block px-1.5 py-0.5 bg-sky-50 text-brand border border-sky-200 rounded font-mono font-bold text-xs">
                                 {opp.matchPercent}%
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
+                          <td className="py-2.5 px-3 font-mono text-xs text-slate-600">
                             {opp.deadline}
                           </td>
                           <td className="py-2.5 px-3 text-center">
@@ -1113,14 +1114,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               <button
                                 type="button"
                                 onClick={() => setSelectedOppId(opp.id)}
-                                className="accounting-btn-secondary !h-7 !text-[11px] !px-2"
+                                className="accounting-btn-secondary !h-7 !text-xs !px-2"
                               >
                                 Details
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleOpenApplyModal(opp)}
-                                className="accounting-btn-primary !h-7 !text-[11px] !px-2.5"
+                                className="accounting-btn-primary !h-7 !text-xs !px-2.5"
                               >
                                 Apply
                               </button>
@@ -1141,7 +1142,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">My Loan Readiness</h3>
-                <p className="text-[10px] text-slate-400 mt-0.5 font-sans">Audit analysis scorecard linked to your active trade transactions.</p>
+                <p className="text-xs text-slate-400 mt-0.5 font-sans">Audit analysis scorecard linked to your active trade transactions.</p>
               </div>
             </div>
 
@@ -1156,17 +1157,17 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               ].map((gauge, i) => (
                 <Card key={i} className="bg-white border border-slate-200 shadow-sm rounded-lg hover:shadow-md transition">
                   <CardContent className="p-4 flex flex-col items-center text-center space-y-3">
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block h-6 overflow-hidden">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block h-6 overflow-hidden">
                       {gauge.label}
                     </span>
 
                     {/* Radial SVG Gauge */}
                     <div className="relative flex items-center justify-center shrink-0">
                       <svg className="w-16 h-16 -rotate-90">
-                        <circle cx="32" cy="32" r="26" stroke="#F1F5F9" strokeWidth="4.5" fill="transparent" />
+                        <circle cx="32" cy="32" r="26" stroke={colors.line} strokeWidth="4.5" fill="transparent" />
                         <circle
                           cx="32" cy="32" r="26"
-                          stroke={gauge.value >= 80 ? '#10B981' : gauge.value >= 60 ? '#F59E0B' : '#EF4444'}
+                          stroke={gauge.value >= 80 ? colors.success : gauge.value >= 60 ? colors.warning : colors.danger}
                           strokeWidth="4.5"
                           fill="transparent"
                           strokeDasharray={2 * Math.PI * 26}
@@ -1178,7 +1179,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       <span className="absolute text-xs font-bold text-slate-800 font-mono">{gauge.value}%</span>
                     </div>
 
-                    <p className="text-[9px] text-slate-400 mt-1">{gauge.sub}</p>
+                    <p className="text-xs text-slate-400 mt-1">{gauge.sub}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -1187,7 +1188,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             {/* AI Suggestions Checklist */}
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-4.5 h-4.5 text-[#2998d6]" />
+                <Sparkles className="w-4.5 h-4.5 text-brand" />
                 AI-Suggested Actions to Increase Score
               </h3>
               
@@ -1224,7 +1225,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     }
                   }
                 ].map((item) => (
-                  <div key={item.id} className="p-3 bg-white border border-slate-200 rounded-lg flex justify-between items-center gap-4 hover:shadow-xs transition">
+                  <div key={item.id} className="p-3 bg-white border border-slate-200 rounded-lg flex justify-between items-center gap-4 hover:shadow-sm transition">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         {item.uploaded ? (
@@ -1236,13 +1237,13 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           {item.title}
                         </h4>
                       </div>
-                      <p className="text-[10px] text-slate-400 pl-6">{item.desc}</p>
+                      <p className="text-xs text-slate-400 pl-6">{item.desc}</p>
                     </div>
 
                     {!item.uploaded && (
                       <button
                         onClick={item.action}
-                        className="accounting-btn-primary !h-7 !text-[11px] !px-3 !bg-[#2998d6] hover:!bg-[#1f85be] flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
+                        className="accounting-btn-primary !h-7 !text-xs !px-3 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer"
                       >
                         <UploadCloud className="w-3.5 h-3.5" />
                         <span>Action</span>
@@ -1261,14 +1262,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Virtual Capacity Academy</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5 font-sans">
+                <p className="text-xs text-slate-500 mt-0.5 font-sans">
                   Attend interactive live masterclasses delivered by partner financial institutions and receive accredited certificates (+12% readiness boost).
                 </p>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-center">
                 <Link
                   to="/trainings"
-                  className="accounting-btn-primary !h-8 !text-xs !px-4 !bg-[#2998d6] hover:!bg-[#1f85be] flex items-center gap-1.5 shadow-xs"
+                  className="accounting-btn-primary !h-8 !text-xs !px-4 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shadow-sm"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>Full Academy Hub</span>
@@ -1289,20 +1290,20 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     <div className="space-y-2.5">
                       <div className="flex justify-between items-start">
                         {isLive ? (
-                          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-red-50 text-red-600 border-red-200 flex items-center gap-1 font-mono uppercase tracking-wider animate-pulse">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" /> LIVE NOW
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-danger-soft text-danger border-danger-line flex items-center gap-1 font-mono uppercase tracking-wider animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping" /> LIVE NOW
                           </span>
                         ) : isCompleted ? (
-                          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 uppercase tracking-wider flex items-center gap-1">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 uppercase tracking-wider flex items-center gap-1">
                             <Check className="w-3 h-3" /> Certified
                           </span>
                         ) : (
-                          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-sky-50 text-[#2998d6] border-sky-100 uppercase tracking-wider">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-sky-50 text-brand border-sky-100 uppercase tracking-wider">
                             Scheduled
                           </span>
                         )}
                         {tr.hasCertificate && (
-                          <span className="flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                          <span className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                             <Award className="w-3.5 h-3.5 text-amber-500" />
                             +12% Readiness
                           </span>
@@ -1310,9 +1311,9 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       </div>
 
                       <h4 className="text-xs font-bold text-slate-900 leading-snug">{tr.title}</h4>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{tr.description}</p>
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{tr.description}</p>
                       
-                      <div className="space-y-1.5 text-[11px] text-slate-500 font-sans border-t border-slate-100 pt-2.5">
+                      <div className="space-y-1.5 text-xs text-slate-500 font-sans border-t border-slate-100 pt-2.5">
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>{tr.date} · {tr.time}</span>
@@ -1322,8 +1323,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           <span className="truncate">{tr.speaker}</span>
                         </div>
                         {tr.opportunityTitle && (
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#2998d6] font-semibold">
-                            <ShieldCheck className="w-3 h-3 text-[#2998d6] shrink-0" />
+                          <div className="flex items-center gap-1.5 text-xs text-brand font-semibold">
+                            <ShieldCheck className="w-3 h-3 text-brand shrink-0" />
                             <span className="truncate">Qualifies for: {tr.opportunityTitle}</span>
                           </div>
                         )}
@@ -1331,18 +1332,18 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     </div>
 
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-xs text-slate-400 font-mono">
                         {tr.participantsCount} enrolled
                       </span>
                       <button
                         type="button"
                         onClick={() => startWebinar(tr)}
-                        className={`px-3.5 py-1.5 text-xs font-bold rounded transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                        className={`px-3.5 py-1.5 text-xs font-bold rounded transition flex items-center gap-1.5 cursor-pointer shadow-sm ${
                           isLive
-                            ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                            ? 'bg-danger hover:bg-danger-hover text-white animate-pulse'
                             : isCompleted
-                            ? 'bg-[#1a2332] hover:bg-slate-800 text-slate-200'
-                            : 'accounting-btn-primary !h-7 !text-[11px] !px-3 !bg-[#2998d6] hover:!bg-[#1f85be]'
+                            ? 'bg-header hover:bg-slate-800 text-slate-200'
+                            : 'accounting-btn-primary !h-7 !text-xs !px-3 !bg-brand hover:!bg-brand-hover'
                         }`}
                       >
                         <Video className="w-3.5 h-3.5" />
@@ -1366,8 +1367,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <Coins className="w-4 h-4 text-[#2998d6]" />
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-brand" />
                   Financing Applications &amp; Repayment Workspace
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1390,38 +1391,39 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 const isDisbursed = app.disbursed || app.status === 'Disbursed';
                 const isCompleted = app.status === 'Completed' || (app.remainingBalance !== undefined && app.remainingBalance <= 0);
                 const approvedAmt = app.approvedAmount || app.requestedAmount || 5000000;
-                const installment = app.monthlyInstallment || Math.round((approvedAmt * 1.12) / (app.termMonths || 12));
-                const totalPayable = app.totalPayable || Math.round(approvedAmt * 1.12);
+                const fallbackTotal = Math.round(approvedAmt * (1 + ((app.interestRate ?? 12) / 100) * ((app.termMonths || 12) / 12)));
+                const totalPayable = app.totalPayable || fallbackTotal;
+                const installment = app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12));
                 const totalPaid = app.totalPaid || 0;
                 const remainingBal = app.remainingBalance !== undefined ? app.remainingBalance : Math.max(0, totalPayable - totalPaid);
                 const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
                 const isHistoryOpen = expandedHistoryAppId === app.id;
 
                 return (
-                  <div key={app.id} className="accounting-card p-5 space-y-4 border border-slate-200 bg-white shadow-xs rounded-xl">
+                  <div key={app.id} className="accounting-card p-5 space-y-4 border border-slate-200 bg-white shadow-sm rounded-xl">
                     {/* Top Row: Title, Institution, Status Badges */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-extrabold text-slate-900 tracking-tight">{app.opportunityTitle}</h4>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                            <Building2 className="w-3 h-3 text-[#2998d6]" />
+                          <h4 className="text-sm font-bold text-slate-900 tracking-tight">{app.opportunityTitle}</h4>
+                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            <Building2 className="w-3 h-3 text-brand" />
                             {app.institution || 'Verified Financial Partner'}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400 font-mono mt-1">
+                        <p className="text-xs text-slate-400 font-mono mt-1">
                           Application Ref: <span className="font-semibold text-slate-600">{app.id}</span> · Submitted on {app.appliedAt}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
                           isCompleted
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             : app.status === 'Approved' || app.status === 'Disbursed'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : app.status === 'Under Review'
-                            ? 'bg-sky-50 text-[#1f85be] border border-sky-200'
+                            ? 'bg-sky-50 text-brand-hover border border-sky-200'
                             : app.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-slate-100 text-slate-700 border border-slate-200'
@@ -1429,7 +1431,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           <span className={`w-2 h-2 rounded-full ${
                             isCompleted ? 'bg-emerald-600' :
                             app.status === 'Approved' || app.status === 'Disbursed' ? 'bg-emerald-500' :
-                            app.status === 'Under Review' ? 'bg-[#2998d6] animate-pulse' :
+                            app.status === 'Under Review' ? 'bg-brand animate-pulse' :
                             app.status === 'Rejected' ? 'bg-rose-500' : 'bg-slate-400'
                           }`} />
                           {isCompleted ? 'Fully Repaid' : app.status === 'Disbursed' ? 'Active Loan (Disbursed)' : app.status}
@@ -1441,29 +1443,29 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/70">
                       <div className="grid grid-cols-3 gap-2 text-center text-xs">
                         <div className="flex flex-col items-center">
-                          <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-[10px] mb-1">
+                          <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs mb-1">
                             ✓
                           </div>
-                          <span className="font-bold text-slate-800 text-[10px]">1. Submitted</span>
-                          <span className="text-[9px] text-slate-400 font-mono">{app.appliedAt}</span>
+                          <span className="font-bold text-slate-800 text-xs">1. Submitted</span>
+                          <span className="text-xs text-slate-400 font-mono">{app.appliedAt}</span>
                         </div>
 
                         <div className="flex flex-col items-center">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] mb-1 ${
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${
                             app.status === 'Submitted'
                               ? 'bg-amber-100 text-amber-700 border border-amber-300'
                               : 'bg-emerald-500 text-white'
                           }`}>
                             {app.status === 'Submitted' ? '⋯' : '✓'}
                           </div>
-                          <span className="font-bold text-slate-800 text-[10px]">2. Under Review</span>
-                          <span className="text-[9px] text-slate-400">
+                          <span className="font-bold text-slate-800 text-xs">2. Under Review</span>
+                          <span className="text-xs text-slate-400">
                             {app.status === 'Submitted' ? 'Awaiting Officer' : 'Risk Assessment'}
                           </span>
                         </div>
 
                         <div className="flex flex-col items-center">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] mb-1 ${
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${
                             isApprovedOrActive
                               ? 'bg-emerald-500 text-white'
                               : app.status === 'Rejected'
@@ -1472,10 +1474,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           }`}>
                             {isApprovedOrActive ? '✓' : app.status === 'Rejected' ? '✕' : '3'}
                           </div>
-                          <span className="font-bold text-slate-800 text-[10px]">
+                          <span className="font-bold text-slate-800 text-xs">
                             {app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Completed' : '3. Decision & Terms'}
                           </span>
-                          <span className="text-[9px] text-slate-400">
+                          <span className="text-xs text-slate-400">
                             {isApprovedOrActive ? (isDisbursed ? 'Capital Released' : 'Approved') : 'Credit Outcome'}
                           </span>
                         </div>
@@ -1485,27 +1487,27 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     {/* Request Summary details */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50/60 p-3 rounded-lg border border-slate-200/50 text-xs">
                       <div>
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Requested Amount</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Requested Amount</span>
                         <span className="font-bold text-slate-800 font-mono text-xs">{formatRWF(app.requestedAmount || 0)}</span>
                       </div>
                       <div>
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Tenor</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Tenor</span>
                         <span className="font-bold text-slate-800 font-mono text-xs">{app.termMonths || 12} Months</span>
                       </div>
                       <div>
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Primary Contact</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Primary Contact</span>
                         <span className="font-bold text-slate-800 text-xs truncate block">{app.contactPhone || 'Registered phone'}</span>
                       </div>
                       <div>
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Purpose</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Purpose</span>
                         <span className="font-medium text-slate-700 text-xs truncate block">{app.purpose || 'Working capital'}</span>
                       </div>
                     </div>
 
                     {/* Official Banker Feedback Notes */}
                     <div className="p-3 bg-slate-50/90 rounded-lg text-xs space-y-1.5 border border-slate-200">
-                      <span className="text-[9.5px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-[#2998d6]" />
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-brand" />
                         Official Banker Review Feedback &amp; Next Steps
                       </span>
                       <p className="text-slate-700 font-sans text-xs leading-relaxed italic bg-white p-2.5 rounded border border-slate-200/80">
@@ -1518,14 +1520,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       <div className="p-4 bg-linear-to-r from-emerald-50/80 to-sky-50/60 border border-emerald-200 rounded-xl space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/60 pb-3">
                           <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                            <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm">
                               <Coins className="w-4 h-4" />
                             </span>
                             <div>
-                              <h5 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">
+                              <h5 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
                                 Active Credit Facility &amp; Payment Schedule
                               </h5>
-                              <p className="text-[10.5px] text-slate-600">
+                              <p className="text-xs text-slate-600">
                                 {isDisbursed ? 'Disbursed and active for repayments.' : 'Approved by lender. Ready for installment payments.'}
                               </p>
                             </div>
@@ -1533,11 +1535,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                           <div className="flex items-center gap-2">
                             {isDisbursed ? (
-                              <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold uppercase tracking-wider border border-emerald-300 flex items-center gap-1">
+                              <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded text-xs font-bold uppercase tracking-wider border border-emerald-300 flex items-center gap-1">
                                 <CheckCircle className="w-3 h-3 text-emerald-600" /> Disbursed {app.disbursedAt ? `(${app.disbursedAt.slice(0, 10)})` : ''}
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 bg-amber-50 text-amber-800 rounded text-[10px] font-bold uppercase tracking-wider border border-amber-200">
+                              <span className="px-2.5 py-1 bg-amber-50 text-amber-800 rounded text-xs font-bold uppercase tracking-wider border border-amber-200">
                                 Approved — Pending Capital Release
                               </span>
                             )}
@@ -1546,45 +1548,45 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                         {/* 4 Financial Metric Cards */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                            <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Approved Facility</span>
-                            <div className="text-sm sm:text-base font-extrabold text-slate-900 font-mono mt-0.5">
+                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Approved Facility</span>
+                            <div className="text-sm sm:text-base font-bold text-slate-900 font-mono mt-0.5">
                               {formatRWF(approvedAmt)}
                             </div>
-                            <span className="text-[9px] text-slate-500 font-semibold block mt-0.5">
+                            <span className="text-xs text-slate-500 font-semibold block mt-0.5">
                               Rate: {app.interestRate || 12}% p.a. · {app.termMonths || 12} Mos
                             </span>
                           </div>
 
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                            <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
-                            <div className="text-sm sm:text-base font-extrabold text-[#1f85be] font-mono mt-0.5">
+                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
+                            <div className="text-sm sm:text-base font-bold text-brand-hover font-mono mt-0.5">
                               {formatRWF(installment)}
                             </div>
-                            <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">
+                            <span className="text-xs text-slate-500 block mt-0.5 font-medium">
                               Next Due: <strong className="text-slate-800">{app.nextDueDate || 'Within 30 days'}</strong>
                             </span>
                           </div>
 
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                            <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Total Repaid</span>
-                            <div className="text-sm sm:text-base font-extrabold text-emerald-700 font-mono mt-0.5">
+                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Repaid</span>
+                            <div className="text-sm sm:text-base font-bold text-emerald-700 font-mono mt-0.5">
                               {formatRWF(totalPaid)}
                             </div>
                             <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden border border-slate-200">
                               <div className="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style={{ width: `${repaymentPct}%` }} />
                             </div>
-                            <span className="text-[9px] text-slate-500 font-semibold block mt-0.5">
+                            <span className="text-xs text-slate-500 font-semibold block mt-0.5">
                               {repaymentPct}% of {formatRWF(totalPayable)}
                             </span>
                           </div>
 
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                            <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
-                            <div className={`text-sm sm:text-base font-extrabold font-mono mt-0.5 ${remainingBal === 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
+                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
+                            <div className={`text-sm sm:text-base font-bold font-mono mt-0.5 ${remainingBal === 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
                               {formatRWF(remainingBal)}
                             </div>
-                            <span className="text-[9px] font-semibold block mt-0.5 text-slate-500">
+                            <span className="text-xs font-semibold block mt-0.5 text-slate-500">
                               {remainingBal === 0 ? '✓ Loan fully settled' : 'Principal + Interest balance'}
                             </span>
                           </div>
@@ -1597,7 +1599,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               <button
                                 type="button"
                                 onClick={() => handleOpenPaymentModal(app)}
-                                className="px-4 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition hover:scale-102"
+                                className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-2 transition hover:scale-102"
                               >
                                 <CreditCard className="w-4 h-4" />
                                 Make Payment / Pay Installment
@@ -1612,14 +1614,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                             <button
                               type="button"
                               onClick={() => setExpandedHistoryAppId(isHistoryOpen ? null : app.id)}
-                              className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-2xs"
+                              className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
                             >
                               <History className="w-3.5 h-3.5 text-slate-500" />
                               {isHistoryOpen ? 'Hide Payment History' : `Payment History (${app.payments?.length || 0})`}
                             </button>
                           </div>
 
-                          <span className="text-[10px] text-slate-500 font-mono">
+                          <span className="text-xs text-slate-500 font-mono">
                             Supports MTN MoMo, Airtel, BK, Equity, Visa/Mastercard
                           </span>
                         </div>
@@ -1627,15 +1629,15 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         {/* Collapsible Payment History Table */}
                         {isHistoryOpen && (
                           <div className="pt-3 border-t border-emerald-200/60 space-y-2">
-                            <h6 className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                              <Receipt className="w-3.5 h-3.5 text-[#2998d6]" />
+                            <h6 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                              <Receipt className="w-3.5 h-3.5 text-brand" />
                               Repayment Transaction Ledger
                             </h6>
 
                             {app.payments && app.payments.length > 0 ? (
                               <div className="overflow-x-auto bg-white rounded-lg border border-slate-200">
                                 <table className="w-full text-left text-xs">
-                                  <thead className="bg-slate-100/70 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-600">
+                                  <thead className="bg-slate-100/70 border-b border-slate-200 text-xs uppercase font-bold text-slate-600">
                                     <tr>
                                       <th className="p-2.5">Date &amp; Time</th>
                                       <th className="p-2.5">Reference</th>
@@ -1645,7 +1647,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                                       <th className="p-2.5 text-center">Status</th>
                                     </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                                  <tbody className="divide-y divide-slate-100 font-mono text-xs">
                                     {app.payments.map((p) => (
                                       <tr key={p.id} className="hover:bg-slate-50">
                                         <td className="p-2.5 text-slate-600">{new Date(p.paidAt).toLocaleDateString()}</td>
@@ -1654,7 +1656,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                                         <td className="p-2.5 font-sans text-slate-600">{p.paidBy}</td>
                                         <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
                                         <td className="p-2.5 text-center">
-                                          <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[9.5px] font-bold">
+                                          <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-xs font-bold">
                                             {p.status}
                                           </span>
                                         </td>
@@ -1690,7 +1692,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                   <button
                     type="button"
                     onClick={() => setActiveTab('marketplace')}
-                    className="px-4 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold transition"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold transition"
                   >
                     Explore Matched Opportunities
                   </button>
@@ -1719,27 +1721,27 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 <div className="flex justify-between items-start gap-4">
                   <div className="space-y-1.5 flex-1">
                     <div className="flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] font-bold bg-[#1a2332] text-white px-2.5 py-0.5 rounded uppercase tracking-wider">
+                      <span className="text-xs font-bold bg-header text-white px-2.5 py-0.5 rounded uppercase tracking-wider">
                         {selectedOpp.category}
                       </span>
                       {selectedOpp.category === 'Loan' && (
-                        <span className="text-[10px] font-bold bg-sky-50 text-[#2998d6] border border-sky-200 px-2.5 py-0.5 rounded uppercase flex items-center gap-1 font-mono">
-                          <Coins className="w-3 h-3 text-[#2998d6]" />
+                        <span className="text-xs font-bold bg-sky-50 text-brand border border-sky-200 px-2.5 py-0.5 rounded uppercase flex items-center gap-1 font-mono">
+                          <Coins className="w-3 h-3 text-brand" />
                           Credit Facility
                         </span>
                       )}
                       {selectedOpp.sectors.includes('Agriculture') && (
-                        <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2.5 py-0.5 rounded uppercase flex items-center gap-1">
+                        <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2.5 py-0.5 rounded uppercase flex items-center gap-1">
                           <Sprout className="w-3 h-3 text-emerald-600" />
                           Agrisolutions
                         </span>
                       )}
                     </div>
                     
-                    <h3 className="text-base font-extrabold text-slate-900 tracking-tight leading-snug">
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight leading-snug">
                       {selectedOpp.title}
                     </h3>
-                    <p className="text-[11px] text-slate-500 flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
                       <span>Offered by <strong className="text-slate-800 font-semibold">{selectedOpp.institution}</strong></span>
                       <span>·</span>
                       <span className="font-mono text-slate-600">Deadline: {selectedOpp.deadline}</span>
@@ -1758,36 +1760,36 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-0.5">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-[#2998d6] flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#2998d6]" />
+                      <span className="text-xs font-bold uppercase tracking-widest text-brand flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                         Verified Financial Institution
                       </span>
                       <p className="text-xs font-bold text-slate-900">{selectedOpp.publisher?.institutionName || selectedOpp.institution}</p>
                       {selectedOpp.publisher?.representativeName && (
-                        <p className="text-[10px] text-slate-500">Officer / Desk: {selectedOpp.publisher.representativeName}</p>
+                        <p className="text-xs text-slate-500">Officer / Desk: {selectedOpp.publisher.representativeName}</p>
                       )}
                     </div>
-                    <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-[9px] font-bold rounded-full uppercase tracking-wider">
+                    <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-bold rounded-full uppercase tracking-wider">
                       Active
                     </span>
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap gap-2 pt-2 border-t border-slate-200/60">
                     {selectedOpp.publisher?.phone && (
-                      <a href={`tel:${selectedOpp.publisher.phone}`} className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs">
-                        <Phone className="h-3 w-3 text-[#2998d6]" />
+                      <a href={`tel:${selectedOpp.publisher.phone}`} className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                        <Phone className="h-3 w-3 text-brand" />
                         {selectedOpp.publisher.phone}
                       </a>
                     )}
                     {selectedOpp.publisher?.email && (
-                      <a href={`mailto:${selectedOpp.publisher.email}`} className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs">
-                        <Mail className="h-3 w-3 text-[#2998d6]" />
+                      <a href={`mailto:${selectedOpp.publisher.email}`} className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                        <Mail className="h-3 w-3 text-brand" />
                         Email Desk
                       </a>
                     )}
                     {selectedOpp.publisher?.website && (
-                      <a href={selectedOpp.publisher.website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs">
-                        <Globe className="h-3 w-3 text-[#2998d6]" />
+                      <a href={selectedOpp.publisher.website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                        <Globe className="h-3 w-3 text-brand" />
                         Web Portal
                       </a>
                     )}
@@ -1798,34 +1800,34 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 {selectedOpp.category === 'Loan' && (
                   <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                        <Coins className="w-3.5 h-3.5 text-[#2998d6]" />
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <Coins className="w-3.5 h-3.5 text-brand" />
                         Financing Terms &amp; Cost Structure
                       </span>
-                      <span className="text-[9px] font-mono text-slate-500">Ledger-backed</span>
+                      <span className="text-xs font-mono text-slate-500">Ledger-backed</span>
                     </div>
                     
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">Interest Rate</span>
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-sm">
+                        <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">Interest Rate</span>
                         <span className="font-bold text-slate-900 block text-xs mt-0.5">
                           {selectedOpp.loanRate ? `${selectedOpp.loanRate}% p.a.` : 'Standard'}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">Repayment Term</span>
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-sm">
+                        <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">Repayment Term</span>
                         <span className="font-bold text-slate-900 block text-xs mt-0.5">
                           {selectedOpp.loanTerm ? `${selectedOpp.loanTerm} Months` : 'Negotiable'}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">Grace Period</span>
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-sm">
+                        <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">Grace Period</span>
                         <span className="font-bold text-slate-900 block text-xs mt-0.5">
                           {selectedOpp.loanGrace ? `${selectedOpp.loanGrace} Months` : 'None'}
                         </span>
                       </div>
-                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="text-slate-400 block text-[8px] uppercase tracking-wider font-semibold">Collateral Type</span>
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200 shadow-sm">
+                        <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">Collateral Type</span>
                         <span className="font-bold text-slate-900 block text-xs mt-0.5 truncate" title={selectedOpp.collateralRequired ? (selectedOpp.collateralType || 'Asset Registration') : 'No Land Collateral'}>
                           {selectedOpp.collateralRequired ? (selectedOpp.collateralType || 'Asset Registration') : 'No Land Collateral'}
                         </span>
@@ -1836,7 +1838,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Scope & Description */}
                 <div className="space-y-1.5">
-                  <h4 className="text-[10px] font-bold text-slate-700 uppercase tracking-widest block font-sans">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest block font-sans">
                     Overview &amp; Scope
                   </h4>
                   <div className="p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl leading-relaxed">
@@ -1846,7 +1848,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Benefits */}
                 <div className="space-y-1.5">
-                  <h4 className="text-[10px] font-bold text-slate-700 uppercase tracking-widest block font-sans">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest block font-sans">
                     Program Benefits &amp; Terms
                   </h4>
                   <div className="p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl leading-relaxed">
@@ -1856,14 +1858,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Published Requirements Summary Cards */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-150">
-                  <h4 className="text-[10px] font-bold text-slate-700 uppercase tracking-widest block font-sans">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest block font-sans">
                     Published Program Requirements
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                        <span className="text-[8px] uppercase tracking-wider font-bold">Min Turnover</span>
+                        <span className="text-xs uppercase tracking-wider font-bold">Min Turnover</span>
                       </div>
                       <strong className="text-slate-900 block text-xs font-mono font-bold truncate" title={`${formatRWF(minMonthly)}/mo`}>
                         {formatRWF(minMonthly)}/mo
@@ -1872,7 +1874,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <Coins className="w-3.5 h-3.5 shrink-0" />
-                        <span className="text-[8px] uppercase tracking-wider font-bold">Max Funding</span>
+                        <span className="text-xs uppercase tracking-wider font-bold">Max Funding</span>
                       </div>
                       <strong className="text-slate-900 block text-xs font-mono font-bold truncate">
                         {selectedOpp.maxFunding}
@@ -1881,7 +1883,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span className="text-[8px] uppercase tracking-wider font-bold">Operating Age</span>
+                        <span className="text-xs uppercase tracking-wider font-bold">Operating Age</span>
                       </div>
                       <strong className="text-slate-900 block text-xs font-bold truncate">
                         {selectedOpp.minAge === 0 ? 'Any Age' : `${selectedOpp.minAge}+ Years`}
@@ -1890,7 +1892,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
-                        <span className="text-[8px] uppercase tracking-wider font-bold">Target Districts</span>
+                        <span className="text-xs uppercase tracking-wider font-bold">Target Districts</span>
                       </div>
                       <strong className="text-slate-900 block text-xs font-bold truncate" title={selectedOpp.eligLocations?.join(', ') || 'All districts'}>
                         {selectedOpp.eligLocations && selectedOpp.eligLocations.length > 0 ? selectedOpp.eligLocations.join(', ') : 'All districts'}
@@ -1901,13 +1903,13 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Eligibility Match Table */}
                 <div className="space-y-2 pt-2 border-t border-slate-150">
-                  <h4 className="text-[10px] font-bold text-slate-700 uppercase tracking-widest block font-sans">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest block font-sans">
                     Business Profile Eligibility Match
                   </h4>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                     <table className="w-full text-left text-xs font-sans border-collapse bg-white">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[9px] tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-xs tracking-wider">
                           <th className="px-4 py-2.5">Requirement</th>
                           <th className="px-4 py-2.5">Criteria Threshold</th>
                           <th className="px-4 py-2.5">Your Profile</th>
@@ -1960,11 +1962,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           }
                         ].map((chk, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/60 transition">
-                            <td className="px-4 py-2.5 font-semibold text-slate-800 text-[10.5px]">{chk.name}</td>
-                            <td className="px-4 py-2.5 text-slate-600 font-mono text-[10px]">{chk.req}</td>
-                            <td className="px-4 py-2.5 text-slate-600 font-mono text-[10px]">{chk.val}</td>
+                            <td className="px-4 py-2.5 font-semibold text-slate-800 text-xs">{chk.name}</td>
+                            <td className="px-4 py-2.5 text-slate-600 font-mono text-xs">{chk.req}</td>
+                            <td className="px-4 py-2.5 text-slate-600 font-mono text-xs">{chk.val}</td>
                             <td className="px-4 py-2.5 text-right">
-                              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${
+                              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border uppercase tracking-wider ${
                                 chk.met 
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                                   : 'bg-rose-50 text-rose-700 border-rose-200'
@@ -1982,7 +1984,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                 {/* Required Documentation Checklist */}
                 <div className="space-y-2 pt-2 border-t border-slate-150">
-                  <h4 className="text-[10px] font-bold text-slate-700 uppercase tracking-widest block font-sans">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest block font-sans">
                     Required Verification Files &amp; Checklist
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -2026,21 +2028,21 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
                       return (
                         <div key={i} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center gap-3">
-                          <div className="flex items-center gap-2.5 text-[10.5px] font-semibold text-slate-800 truncate max-w-[65%]">
+                          <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-800 truncate max-w-[65%]">
                             <span className="p-1.5 bg-white border border-slate-200 rounded-lg text-slate-600 shrink-0">
                               {getDocIcon(doc, "w-3.5 h-3.5 text-slate-600")}
                             </span>
                             <span title={doc} className="truncate">{doc}</span>
                           </div>
                           {isUploaded ? (
-                            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 uppercase tracking-wider font-sans shrink-0">
+                            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2 py-1 rounded-lg flex items-center gap-1 uppercase tracking-wider font-sans shrink-0">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                               Uploaded
                             </span>
                           ) : (
                             <button
                               onClick={action}
-                              className="bg-slate-900 hover:bg-slate-800 text-white text-[9.5px] font-bold px-3 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1 shrink-0"
+                              className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1 shrink-0"
                             >
                               <FileUp className="w-3 h-3 text-slate-300" />
                               {label}
@@ -2060,11 +2062,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                   <div className="pb-3 border-b border-slate-200 flex justify-between items-center">
                     <div className="flex items-center gap-2">
                       <div className="p-1.5 bg-sky-50 border border-sky-200 rounded-lg">
-                        <Sparkles className="w-4 h-4 text-[#2998d6]" />
+                        <Sparkles className="w-4 h-4 text-brand" />
                       </div>
                       <div>
                         <h4 className="text-xs font-bold text-slate-900">Elevata AI Advisor</h4>
-                        <p className="text-[9px] text-slate-400 uppercase tracking-wider">Opportunity Copilot</p>
+                        <p className="text-xs text-slate-400 uppercase tracking-wider">Opportunity Copilot</p>
                       </div>
                     </div>
                     
@@ -2082,8 +2084,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       <div key={i} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                         <div className={`p-3 rounded-lg max-w-[88%] leading-relaxed ${
                           msg.sender === 'user'
-                            ? 'bg-[#1a2332] text-white font-medium shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 shadow-2xs'
+                            ? 'bg-header text-white font-medium shadow-sm'
+                            : 'bg-white border border-slate-200 text-slate-700 shadow-sm'
                         }`}>
                           {msg.text}
                         </div>
@@ -2092,7 +2094,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     {isTyping && (
                       <div className="flex justify-start">
                         <div className="p-2.5 bg-white border border-slate-200 rounded-lg text-slate-400 font-sans flex items-center gap-2">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2998d6]" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" />
                           <span>AI Assistant is typing...</span>
                         </div>
                       </div>
@@ -2110,7 +2112,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     />
                     <button
                       type="submit"
-                      className="accounting-btn-primary !h-8 !px-3 !bg-[#2998d6] hover:!bg-[#1f85be] flex items-center justify-center shrink-0 cursor-pointer"
+                      className="accounting-btn-primary !h-8 !px-3 !bg-brand hover:!bg-brand-hover flex items-center justify-center shrink-0 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
@@ -2124,7 +2126,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       setSelectedOppId(null);
                       if (oppToApply) handleOpenApplyModal(oppToApply);
                     }}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold rounded shadow-xs transition cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded shadow-sm transition cursor-pointer"
                   >
                     <span>Proceed to Quick Apply</span>
                     <ArrowRight className="w-4 h-4" />
@@ -2139,24 +2141,24 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
       {/* QUICK APPLY & DYNAMIC DOCUMENT UPLOAD MODAL */}
       {applyingOpp && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white border border-[#cbd5e1] rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
+          <div className="bg-white border border-slate-300 rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
             
             {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-800 bg-[#1a2332] text-white flex justify-between items-start shrink-0">
+            <div className="px-5 py-4 border-b border-slate-800 bg-header text-white flex justify-between items-start shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-bold bg-[#2998d6] text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
+                  <span className="text-xs font-bold bg-brand text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                     {applyingOpp.category} Facility Dossier
                   </span>
-                  <span className="text-[10px] text-slate-300 font-mono">
+                  <span className="text-xs text-slate-300 font-mono">
                     Max: {applyingOpp.maxFunding}
                   </span>
                 </div>
-                <h3 className="text-sm font-extrabold text-white">
+                <h3 className="text-sm font-bold text-white">
                   Apply for {applyingOpp.title}
                 </h3>
-                <p className="text-[10.5px] text-slate-300">
-                  Offered by <strong className="text-white font-semibold">{applyingOpp.institution}</strong> · Deadline: <span className="font-mono text-cyan-300">{applyingOpp.deadline}</span>
+                <p className="text-xs text-slate-300">
+                  Offered by <strong className="text-white font-semibold">{applyingOpp.institution}</strong> · Deadline: <span className="font-mono text-brand-line">{applyingOpp.deadline}</span>
                 </p>
               </div>
 
@@ -2175,39 +2177,39 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               {/* Top Section: Pre-filled Business Profile Dossier */}
               <div className="p-3.5 bg-slate-50/90 border border-slate-200 rounded-lg space-y-2.5">
                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-slate-400" />
                     Applicant Business Dossier
                   </span>
-                  <span className="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                  <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-emerald-600" />
                     Verified SME
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div>
-                    <span className="text-slate-400 block text-[8px] uppercase">Business Name</span>
+                    <span className="text-slate-400 block text-xs uppercase">Business Name</span>
                     <strong className="text-slate-800 font-bold block truncate">{activeSme.name}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[8px] uppercase">Sector</span>
+                    <span className="text-slate-400 block text-xs uppercase">Sector</span>
                     <strong className="text-slate-800 font-bold block truncate">{activeSme.sector}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[8px] uppercase">Health Score</span>
+                    <span className="text-slate-400 block text-xs uppercase">Health Score</span>
                     <strong className="text-emerald-600 font-bold block font-mono">{activeSme.healthScore}%</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[8px] uppercase">Loan Readiness</span>
-                    <strong className="text-[#2998d6] font-bold block font-mono">{calculatedReadiness}%</strong>
+                    <span className="text-slate-400 block text-xs uppercase">Loan Readiness</span>
+                    <strong className="text-brand font-bold block font-mono">{calculatedReadiness}%</strong>
                   </div>
                 </div>
               </div>
 
               {/* Funding Request Details */}
               <div className="space-y-3 pt-1">
-                <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block border-b pb-1 font-sans">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block border-b pb-1 font-sans">
                   1. Funding &amp; Facility Request
                 </span>
 
@@ -2217,7 +2219,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       <label className="accounting-label">
                         Requested Amount (FRW) <span className="text-rose-500">*</span>
                       </label>
-                      <span className="text-[9px] text-slate-400 font-mono">Max: {applyingOpp.maxFunding}</span>
+                      <span className="text-xs text-slate-400 font-mono">Max: {applyingOpp.maxFunding}</span>
                     </div>
                     <div className="relative">
                       <input
@@ -2240,12 +2242,12 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         required
                       />
                     </div>
-                    <div className="flex justify-between items-center text-[9.5px] text-slate-400 font-mono">
+                    <div className="flex justify-between items-center text-xs text-slate-400 font-mono">
                       <span>Preview:</span>
                       <span className="font-semibold text-slate-700">{formatRWF(Number(applyAmount) || 0)}</span>
                     </div>
                     {applyErrors.applyAmount && (
-                      <p className="text-[9.5px] font-bold text-rose-600 mt-1 flex items-center gap-1">
+                      <p className="text-xs font-bold text-rose-600 mt-1 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" /> {applyErrors.applyAmount}
                       </p>
                     )}
@@ -2286,6 +2288,30 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     </select>
                   </div>
 
+                  {applyingOpp?.loanRate !== undefined && Number(applyAmount) > 0 && (() => {
+                    // Same flat-interest formula the bank uses at approval
+                    const principal = Number(applyAmount);
+                    const months = Number(applyTerm) || 12;
+                    const rate = applyingOpp.loanRate as number;
+                    const interest = Math.round(principal * (rate / 100) * (months / 12));
+                    const total = principal + interest;
+                    return (
+                      <div className="sm:col-span-3 sm:order-last p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-xs space-y-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-800 block">
+                          Estimated cost at {rate}% p.a. flat
+                        </span>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono">
+                          <span><span className="font-sans text-slate-500">Interest:</span> <strong className="text-amber-700">{formatRWF(interest)}</strong></span>
+                          <span><span className="font-sans text-slate-500">Total to repay:</span> <strong className="text-slate-900">{formatRWF(total)}</strong></span>
+                          <span><span className="font-sans text-slate-500">Monthly:</span> <strong className="text-emerald-700">{formatRWF(Math.round(total / months))}</strong></span>
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          Estimate only — the bank confirms the final rate and amount when approving.
+                        </p>
+                      </div>
+                    );
+                  })()}
+
                   <div className="space-y-1">
                     <label className="accounting-label">
                       Contact Phone <span className="text-rose-500">*</span>
@@ -2318,20 +2344,20 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between border-b pb-1">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block font-sans">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block font-sans">
                       2. Required Compliance &amp; Verification Documents
                     </span>
-                    <p className="text-[9.5px] text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       Upload verification files mapped to {applyingOpp.institution}'s underwriting checklist.
                     </p>
                   </div>
-                  <span className="text-[9px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-bold">
+                  <span className="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-bold">
                     {Object.keys(uploadedDocs).length} / {applyingOpp.requiredDocs.length || 1} Attached
                   </span>
                 </div>
 
                 {applyErrors.documents && (
-                  <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-[10px] font-semibold flex items-center gap-1.5">
+                  <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs font-semibold flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                     <span>{applyErrors.documents}</span>
                   </div>
@@ -2356,24 +2382,24 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                                 {getDocIcon(doc, `w-3.5 h-3.5 ${isUploaded ? 'text-emerald-600' : 'text-slate-500'}`)}
                               </span>
                               <strong className="text-xs font-bold text-slate-900">{doc}</strong>
-                              <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 uppercase tracking-wider">
+                              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 uppercase tracking-wider">
                                 Required
                               </span>
                             </div>
 
                             {isUploaded ? (
-                              <p className="text-[9.5px] text-emerald-700 font-mono pl-6 flex items-center gap-2">
+                              <p className="text-xs text-emerald-700 font-mono pl-6 flex items-center gap-2">
                                 <span className="truncate max-w-[200px]">{uploadedInfo.fileName}</span>
                                 <span className="text-slate-400">({uploadedInfo.fileSize})</span>
                                 <span className="text-slate-400">· {uploadedInfo.uploadedAt}</span>
                               </p>
                             ) : (
                               <>
-                                <p className="text-[9px] text-slate-400 pl-6">
+                                <p className="text-xs text-slate-400 pl-6">
                                   PDF, PNG, JPG, XLSX, DOCX · Max 10 MB
                                 </p>
                                 {applyErrors[doc] && (
-                                  <p className="text-[9px] font-semibold text-rose-600 pl-6">{applyErrors[doc]}</p>
+                                  <p className="text-xs font-semibold text-rose-600 pl-6">{applyErrors[doc]}</p>
                                 )}
                               </>
                             )}
@@ -2382,7 +2408,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                             {isUploaded ? (
                               <div className="flex items-center gap-1.5">
-                                <span className="px-2 py-1 bg-emerald-100 text-emerald-800 text-[9px] font-bold rounded flex items-center gap-1">
+                                <span className="px-2 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded flex items-center gap-1">
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                                   Attached
                                 </span>
@@ -2396,7 +2422,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                                 </button>
                               </div>
                             ) : (
-                              <label className="accounting-btn-secondary !h-7 !text-[11px] !px-3 cursor-pointer flex items-center gap-1.5">
+                              <label className="accounting-btn-secondary !h-7 !text-xs !px-3 cursor-pointer flex items-center gap-1.5">
                                 <FileUp className="w-3.5 h-3.5 text-slate-600" />
                                 <span>Attach File</span>
                                 <input
@@ -2412,7 +2438,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       );
                     })
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center text-slate-400 text-[10px]">
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center text-slate-400 text-xs">
                       No additional documents required for this program.
                     </div>
                   )}
@@ -2440,14 +2466,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     type="checkbox"
                     checked={applyAgreed}
                     onChange={e => setApplyAgreed(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-[#2998d6] focus:ring-[#2998d6]"
+                    className="mt-0.5 rounded border-slate-300 text-brand focus:ring-brand"
                   />
-                  <span className="text-[10.5px] text-slate-600 leading-snug">
+                  <span className="text-xs text-slate-600 leading-snug">
                     I declare that the information and documents uploaded are authentic and accurately represent the current trading records of <strong className="text-slate-900 font-bold">{activeSme.name}</strong> on Elevata.
                   </span>
                 </label>
                 {applyErrors.applyAgreed && (
-                  <p className="text-[9.5px] font-bold text-rose-600 mt-1 flex items-center gap-1">
+                  <p className="text-xs font-bold text-rose-600 mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" /> {applyErrors.applyAgreed}
                   </p>
                 )}
@@ -2455,7 +2481,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
               {/* Footer */}
               {applyErrors.submit && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-[10px] font-semibold">
+                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs font-semibold">
                   {applyErrors.submit}
                 </div>
               )}
@@ -2471,7 +2497,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 <button
                   type="submit"
                   disabled={isSubmittingApp}
-                  className="accounting-btn-primary !h-9 !px-6 !bg-[#2998d6] hover:!bg-[#1f85be] flex items-center gap-1.5 shadow-xs"
+                  className="accounting-btn-primary !h-9 !px-6 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shadow-sm"
                 >
                   {isSubmittingApp ? (
                     <>
@@ -2496,14 +2522,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-5 border-b border-slate-200 bg-linear-to-r from-[#1a2332] to-[#24334a] text-white flex justify-between items-center shrink-0">
+            <div className="p-5 border-b border-slate-200 bg-linear-to-r from-header to-header-raised text-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-white/10 text-[#38bdf8]">
+                <span className="p-2 rounded-xl bg-white/10 text-sky-400">
                   <CreditCard className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-extrabold uppercase tracking-wider">Loan Installment Repayment</h3>
-                  <p className="text-[11px] text-slate-300">
+                  <h3 className="text-sm font-bold uppercase tracking-wider">Loan Installment Repayment</h3>
+                  <p className="text-xs text-slate-300">
                     {payingApp.opportunityTitle} · {payingApp.institution || 'Financial Partner'}
                   </p>
                 </div>
@@ -2522,14 +2548,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               {/* Summary Strip */}
               <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
                 <div>
-                  <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
-                  <span className="text-sm font-extrabold text-slate-900 font-mono">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
+                  <span className="text-sm font-bold text-slate-900 font-mono">
                     {formatRWF(payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 5000000))}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Standard Monthly Due</span>
-                  <span className="text-sm font-extrabold text-[#1f85be] font-mono">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Standard Monthly Due</span>
+                  <span className="text-sm font-bold text-brand-hover font-mono">
                     {formatRWF(payingApp.monthlyInstallment || 0)}
                   </span>
                 </div>
@@ -2537,7 +2563,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
               {/* Amount Selection */}
               <div className="space-y-2">
-                <label className="block text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Select Payment Amount <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -2549,11 +2575,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     }}
                     className={`p-2.5 rounded-lg border text-left transition ${
                       paymentPreset === 'installment'
-                        ? 'border-[#2998d6] bg-sky-50/70 text-[#1f85be] font-bold ring-1 ring-[#2998d6]'
+                        ? 'border-brand bg-sky-50/70 text-brand-hover font-bold ring-1 ring-brand'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="text-[9px] uppercase tracking-wider block opacity-70">Monthly Installment</span>
+                    <span className="text-xs uppercase tracking-wider block opacity-70">Monthly Installment</span>
                     <span className="text-xs font-mono font-bold">{formatRWF(payingApp.monthlyInstallment || 466667)}</span>
                   </button>
 
@@ -2565,11 +2591,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     }}
                     className={`p-2.5 rounded-lg border text-left transition ${
                       paymentPreset === 'full'
-                        ? 'border-[#2998d6] bg-sky-50/70 text-[#1f85be] font-bold ring-1 ring-[#2998d6]'
+                        ? 'border-brand bg-sky-50/70 text-brand-hover font-bold ring-1 ring-brand'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="text-[9px] uppercase tracking-wider block opacity-70">Full Settlement</span>
+                    <span className="text-xs uppercase tracking-wider block opacity-70">Full Settlement</span>
                     <span className="text-xs font-mono font-bold">{formatRWF(payingApp.remainingBalance || 5000000)}</span>
                   </button>
 
@@ -2580,11 +2606,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     }}
                     className={`p-2.5 rounded-lg border text-left transition ${
                       paymentPreset === 'custom'
-                        ? 'border-[#2998d6] bg-sky-50/70 text-[#1f85be] font-bold ring-1 ring-[#2998d6]'
+                        ? 'border-brand bg-sky-50/70 text-brand-hover font-bold ring-1 ring-brand'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="text-[9px] uppercase tracking-wider block opacity-70">Custom Amount</span>
+                    <span className="text-xs uppercase tracking-wider block opacity-70">Custom Amount</span>
                     <span className="text-xs font-bold">Specify RWF</span>
                   </button>
                 </div>
@@ -2599,17 +2625,17 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       setPaymentAmount(e.target.value);
                       setPaymentPreset('custom');
                     }}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                     placeholder="Enter amount to pay in RWF..."
                     required
                   />
-                  <span className="absolute right-3 top-2.5 text-[10px] font-bold text-slate-400 font-mono">RWF</span>
+                  <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400 font-mono">RWF</span>
                 </div>
               </div>
 
               {/* Payment Channel Selector */}
               <div className="space-y-2">
-                <label className="block text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Payment Method / Channel <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -2625,15 +2651,15 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       onClick={() => setPaymentMethod(m.id)}
                       className={`p-2.5 rounded-lg border text-left transition flex items-center justify-between ${
                         paymentMethod === m.id
-                          ? 'border-[#2998d6] bg-sky-50 text-slate-900 font-bold ring-1 ring-[#2998d6]'
+                          ? 'border-brand bg-sky-50 text-slate-900 font-bold ring-1 ring-brand'
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <div>
                         <span className="text-xs block">{m.label}</span>
-                        <span className="text-[9.5px] text-slate-500 block font-normal">{m.sub}</span>
+                        <span className="text-xs text-slate-500 block font-normal">{m.sub}</span>
                       </div>
-                      {paymentMethod === m.id && <CheckCircle className="w-4 h-4 text-[#2998d6]" />}
+                      {paymentMethod === m.id && <CheckCircle className="w-4 h-4 text-brand" />}
                     </button>
                   ))}
                 </div>
@@ -2642,7 +2668,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               {/* Channel-specific input */}
               {paymentMethod.includes('Money') && (
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Mobile Money Phone Number <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -2650,10 +2676,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     value={paymentPhone}
                     onChange={(e) => setPaymentPhone(e.target.value)}
                     placeholder="e.g. 0788 123 456"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                     required
                   />
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     A push authorization request will be dispatched to this mobile phone number.
                   </p>
                 </div>
@@ -2662,7 +2688,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               {/* Reference & Notes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Transaction Reference
                   </label>
                   <input
@@ -2675,7 +2701,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Narration / Note
                   </label>
                   <input
@@ -2683,7 +2709,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                     value={paymentNotes}
                     onChange={(e) => setPaymentNotes(e.target.value)}
                     placeholder="e.g. November Installment"
-                    className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#2998d6]"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -2691,12 +2717,12 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               {/* Impact Preview */}
               <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">Balance After Payment</span>
-                  <span className="text-xs font-extrabold text-emerald-900 font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">Balance After Payment</span>
+                  <span className="text-xs font-bold text-emerald-900 font-mono">
                     {formatRWF(Math.max(0, (payingApp.remainingBalance || 5000000) - Number(paymentAmount || 0)))}
                   </span>
                 </div>
-                <span className="text-[10px] text-emerald-700 font-semibold bg-white px-2.5 py-1 rounded border border-emerald-200">
+                <span className="text-xs text-emerald-700 font-semibold bg-white px-2.5 py-1 rounded border border-emerald-200">
                   Instant Ledger Credit
                 </span>
               </div>
@@ -2714,7 +2740,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 <button
                   type="submit"
                   disabled={isSubmittingPayment}
-                  className="px-6 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg font-bold text-xs flex items-center gap-2 shadow-xs transition disabled:opacity-50"
+                  className="px-6 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg font-bold text-xs flex items-center gap-2 shadow-sm transition disabled:opacity-50"
                 >
                   {isSubmittingPayment ? (
                     <>
@@ -2736,14 +2762,14 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
       {/* PAYMENT RECEIPT MODAL */}
       {paymentReceipt && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-60 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 p-6 space-y-4">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
               <CheckCircle className="w-7 h-7" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="text-base font-extrabold text-slate-900">Payment Successfully Recorded</h3>
+              <h3 className="text-base font-bold text-slate-900">Payment Successfully Recorded</h3>
               <p className="text-xs text-slate-500">Official Elevata Loan Repayment Receipt</p>
             </div>
 
@@ -2762,11 +2788,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Amount Paid</span>
-                <span className="font-extrabold text-emerald-700 font-mono text-sm">{formatRWF(paymentReceipt.amount)}</span>
+                <span className="font-bold text-emerald-700 font-mono text-sm">{formatRWF(paymentReceipt.amount)}</span>
               </div>
               <div className="flex justify-between pt-1">
                 <span className="text-slate-500">Remaining Balance</span>
-                <span className="font-extrabold text-slate-900 font-mono">{formatRWF(paymentReceipt.remainingBalance)}</span>
+                <span className="font-bold text-slate-900 font-mono">{formatRWF(paymentReceipt.remainingBalance)}</span>
               </div>
             </div>
 
@@ -2776,7 +2802,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                 setPaymentReceipt(null);
                 setPayingApp(null);
               }}
-              className="w-full py-2.5 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold transition shadow-xs"
+              className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold transition shadow-sm"
             >
               Done &amp; Return to Applications
             </button>

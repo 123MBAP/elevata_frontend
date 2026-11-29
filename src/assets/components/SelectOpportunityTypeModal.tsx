@@ -8,7 +8,7 @@ import {
   Layers,
   ShieldCheck
 } from 'lucide-react';
-import logo from '../images/elevata_logo.png';
+import { Button } from './ui/button';
 
 export type OpportunityType = 'loan' | 'grant' | 'fintech' | 'equity' | 'agricultural_loan' | 'guarantee';
 
@@ -29,131 +29,120 @@ export default function SelectOpportunityTypeModal({
     {
       type: 'loan' as OpportunityType,
       category: 'Loan',
-      title: 'Loan & Credit Facility',
-      badge: 'Debt Financing',
-      badgeColor: 'bg-sky-50 text-[#2998d6] border-sky-200',
-      icon: <Landmark className="w-5 h-5 text-[#2998d6]" />,
-      desc: 'Working capital, inventory financing, term loans, and credit lines with custom interest & grace periods.'
+      title: 'Loan & credit facility',
+      badge: 'Debt financing',
+      tone: 'bg-brand-soft text-brand',
+      icon: Landmark,
+      desc: 'Working capital, inventory financing, term loans and credit lines with custom interest and grace periods.'
     },
     {
       type: 'grant' as OpportunityType,
       category: 'Grant',
-      title: 'Grant & Non-Dilutive Subsidy',
-      badge: '100% Equity Free',
-      badgeColor: 'bg-[#057642]/10 text-[#057642] border-[#057642]/20',
-      icon: <Gift className="w-5 h-5 text-[#057642]" />,
-      desc: 'Donor-funded subsidies, development grants, matching capital, and innovation prize programs.'
+      title: 'Grant & subsidy',
+      badge: 'Non-repayable',
+      tone: 'bg-success-soft text-success',
+      icon: Gift,
+      desc: 'Donor-funded subsidies, development grants, matching capital and innovation prize programs.'
     },
     {
       type: 'fintech' as OpportunityType,
       category: 'Fintech Product',
-      title: 'Fintech & Digital Rails',
-      badge: 'Merchant Solutions',
-      badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      icon: <Smartphone className="w-5 h-5 text-indigo-600" />,
-      desc: 'POS terminals, merchant wallets, payment gateways, and automated revenue collection systems.'
+      title: 'Fintech & digital rails',
+      badge: 'Merchant solutions',
+      tone: 'bg-indigo-50 text-indigo-600',
+      icon: Smartphone,
+      desc: 'POS terminals, merchant wallets, payment gateways and automated revenue collection.'
     },
     {
       type: 'equity' as OpportunityType,
       category: 'Investment',
-      title: 'Equity & Venture Capital',
-      badge: 'Growth Capital',
-      badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
-      icon: <TrendingUp className="w-5 h-5 text-purple-600" />,
-      desc: 'Direct equity investments, convertible debt notes, syndicate co-investments, and angel capital.'
+      title: 'Equity & venture capital',
+      badge: 'Growth capital',
+      tone: 'bg-purple-50 text-purple-600',
+      icon: TrendingUp,
+      desc: 'Direct equity, convertible notes, syndicate co-investments and angel capital.'
     },
     {
       type: 'agricultural_loan' as OpportunityType,
       category: 'Loan',
-      title: 'Agri & Value-Chain Facility',
-      badge: 'Seasonal / Crop',
-      badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      icon: <Layers className="w-5 h-5 text-emerald-700" />,
-      desc: 'Seasonal crop financing, warehouse receipt credit, input vouchers, and contract off-taker facilities.'
+      title: 'Agri & value-chain facility',
+      badge: 'Seasonal / crop',
+      tone: 'bg-emerald-50 text-emerald-700',
+      icon: Layers,
+      desc: 'Seasonal crop financing, warehouse receipt credit, input vouchers and off-taker contracts.'
     },
     {
       type: 'guarantee' as OpportunityType,
       category: 'Guarantee',
-      title: 'Credit Guarantee & Insurance',
-      badge: 'Risk Mitigation',
-      badgeColor: 'bg-amber-50 text-amber-800 border-amber-200',
-      icon: <ShieldCheck className="w-5 h-5 text-amber-700" />,
-      desc: 'Partial credit risk guarantees, trade insurance, collateral support, and export protection.'
+      title: 'Credit guarantee & insurance',
+      badge: 'Risk mitigation',
+      tone: 'bg-warning-soft text-warning',
+      icon: ShieldCheck,
+      desc: 'Partial credit guarantees, trade insurance, collateral support and export protection.'
     }
   ];
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl rounded-[10px] bg-white border border-[#e0e0e0] shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
-        {/* Modal Header */}
-        <div className="px-6 py-5 border-b border-[#e0e0e0] bg-white flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
-            <div>
-              <h3 className="text-base font-bold text-[#181818] font-heading">
-                Select Opportunity Type
-              </h3>
-              <p className="text-[12px] text-[#5e5e5e] mt-0.5 font-sans">
-                Choose the structure of financial product or program you want to publish
-              </p>
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-modal">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <Layers className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-lg font-semibold text-ink">What would you like to publish?</h3>
+              <p className="truncate text-sm text-slate-500">Pick the type of program — you'll fill in the details next.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f2f0] rounded-full transition-colors"
-            aria-label="Close modal"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-surface hover:text-ink"
+            aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Modal Content - 6 Type Selection Cards */}
-        <div className="p-6 bg-[#f3f2f0]/40 max-h-[75vh] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {opportunityTypes.map((item) => (
-              <div
-                key={item.type}
-                onClick={() => onSelectType(item.type, item.category)}
-                className="group p-4 rounded-[10px] border border-[#e0e0e0] hover:border-[#2998d6] bg-white hover:bg-[#f3f2f0]/50 transition-all cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_16px_rgba(41,152,214,0.12)] flex flex-col justify-between"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="p-2.5 rounded-[8px] bg-[#f3f2f0] group-hover:bg-white border border-[#e0e0e0] transition-colors">
-                      {item.icon}
-                    </div>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${item.badgeColor}`}>
-                      {item.badge}
+        {/* Type cards */}
+        <div className="flex-1 overflow-y-auto bg-surface p-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {opportunityTypes.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.type}
+                  type="button"
+                  onClick={() => onSelectType(item.type, item.category)}
+                  className="group flex items-start gap-4 rounded-xl border border-line bg-white p-4 text-left shadow-card transition hover:border-brand hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                >
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-base font-semibold text-ink group-hover:text-brand">{item.title}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand" />
                     </span>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#181818] group-hover:text-[#2998d6] transition-colors font-heading">
-                      {item.title}
-                    </h4>
-                    <p className="text-[12px] text-[#5e5e5e] mt-1 leading-relaxed font-sans line-clamp-2">
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-3 mt-3 border-t border-[#f3f2f0] flex items-center justify-between text-xs font-semibold text-[#2998d6] group-hover:translate-x-0.5 transition-transform">
-                  <span>Provide Details</span>
-                  <ChevronRight className="w-4 h-4" />
-                </div>
-              </div>
-            ))}
+                    <span className="mt-0.5 block text-xs font-medium text-slate-500">{item.badge}</span>
+                    <span className="mt-2 block text-sm leading-relaxed text-body">{item.desc}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-6 py-4 bg-white border-t border-[#e0e0e0] flex justify-end items-center">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 items-center justify-center rounded-full border border-[#666666] bg-white px-5 text-[13px] font-semibold text-[#181818] transition-colors hover:bg-[#f3f2f0]"
-          >
+        {/* Footer */}
+        <div className="flex shrink-0 items-center justify-end border-t border-line bg-white px-6 py-4">
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     </div>

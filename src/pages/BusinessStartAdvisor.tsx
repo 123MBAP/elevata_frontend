@@ -7,6 +7,7 @@ import { Input } from '../assets/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../assets/components/ui/tabs';
 import { formatRWF } from '../lib/mockData';
 import { MapPin, Lightbulb, Compass, ArrowRight } from 'lucide-react';
+import { colors } from '../lib/tokens';
 
 interface TrendData {
   name: string;
@@ -113,7 +114,7 @@ const SimpleMap = ({
         {locationsData.map((loc, idx) => (
           <button
             key={idx}
-            className={`absolute px-3 py-1.5 rounded-full border-2 border-white flex items-center space-x-1 shadow-md text-[10px] font-bold transition ${
+            className={`absolute px-3 py-1.5 rounded-full border-2 border-white flex items-center space-x-1 shadow-md text-xs font-bold transition ${
               selectedLocation === loc.name ? 'bg-emerald-600 text-white scale-105' : 'bg-white text-slate-800 hover:bg-slate-50'
             }`}
             style={{
@@ -127,7 +128,7 @@ const SimpleMap = ({
           </button>
         ))}
       </div>
-      <div className="absolute bottom-3 left-3 bg-white/95 px-3 py-1 rounded-xl shadow text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center">
+      <div className="absolute bottom-3 left-3 bg-white/95 px-3 py-1 rounded-xl shadow text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center">
         <Compass className="w-3.5 h-3.5 mr-1 text-emerald-600" />
         <span>Kigali District Heatmap Simulation</span>
       </div>
@@ -151,14 +152,14 @@ export default function BusinessStartAdvisor() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-800">Business Startup & Location Planner</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Identify profitable industries, analyze rental trends, and estimate startup budget allocations in Kigali.
           </p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
-        <TabsList className="bg-white border border-gray-150 shadow-sm rounded-xl p-1 grid grid-cols-2">
+        <TabsList className="bg-white border border-slate-150 shadow-sm rounded-xl p-1 grid grid-cols-2">
           <TabsTrigger value="type" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white font-bold text-xs py-2 rounded-lg">
             Business Model Advisor
           </TabsTrigger>
@@ -170,20 +171,20 @@ export default function BusinessStartAdvisor() {
         {/* Tab 1: Business type */}
         <TabsContent value="type">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-            <Card className="bg-white border border-gray-100 shadow-sm mb-6">
+            <Card className="bg-white border border-slate-100 shadow-sm mb-6">
               <CardContent className="p-6">
                 <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center">
                   <Lightbulb className="w-4.5 h-4.5 text-emerald-600 mr-2" /> Find the Right Business Model
                 </h3>
                 <div className="flex flex-col sm:flex-row gap-4 items-end text-xs">
                   <div className="flex-1 space-y-1.5">
-                    <label className="block text-gray-500 font-semibold">Available Capital (RWF)</label>
+                    <label className="block text-slate-500 font-semibold">Available Capital (RWF)</label>
                     <Input
                       placeholder="e.g. 3000000"
                       value={capital}
                       onChange={(e) => setCapital(e.target.value)}
                       type="number"
-                      className="border-gray-200 h-9.5"
+                      className="border-slate-200 h-9.5"
                     />
                   </div>
                   <Button
@@ -201,12 +202,12 @@ export default function BusinessStartAdvisor() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {businessTypes.map((biz) => (
-                <Card key={biz.id} className="bg-white border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition">
-                  <div className="p-4 bg-emerald-50/20 border-b border-gray-100">
+                <Card key={biz.id} className="bg-white border border-slate-100 shadow-sm overflow-hidden hover:shadow-md transition">
+                  <div className="p-4 bg-emerald-50/20 border-b border-slate-100">
                     <h4 className="text-xs font-bold text-emerald-700">{biz.name}</h4>
                   </div>
                   <div className="p-4 space-y-4 text-xs">
-                    <ul className="space-y-2 text-gray-600 font-medium">
+                    <ul className="space-y-2 text-slate-600 font-medium">
                       <li className="flex justify-between">
                         <span>Setup Capital:</span>
                         <strong className="text-slate-800">{formatRWF(biz.capital)}</strong>
@@ -221,27 +222,27 @@ export default function BusinessStartAdvisor() {
                       </li>
                     </ul>
 
-                    <div className="pt-2.5 border-t border-gray-50">
-                      <span className="text-[10px] text-gray-400 font-bold block uppercase mb-1">Recommended Equipment</span>
+                    <div className="pt-2.5 border-t border-slate-50">
+                      <span className="text-xs text-slate-400 font-bold block uppercase mb-1">Recommended Equipment</span>
                       <div className="flex flex-wrap gap-1">
                         {biz.equipment.map((eq, i) => (
-                          <span key={i} className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[9px] font-semibold">
+                          <span key={i} className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-xs font-semibold">
                             {eq}
                           </span>
                         ))}
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-gray-50">
-                      <span className="text-[10px] text-gray-400 font-bold block uppercase mb-2">6-Month Income Trend</span>
+                    <div className="pt-2.5 border-t border-slate-50">
+                      <span className="text-xs text-slate-400 font-bold block uppercase mb-2">6-Month Income Trend</span>
                       <div className="h-28 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                           <AreaChart data={biz.trend} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F9FAFB" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
                             <XAxis dataKey="name" fontSize={9} tickLine={false} axisLine={false} />
                             <YAxis fontSize={9} tickLine={false} axisLine={false} tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`} />
                             <Tooltip formatter={(val: any) => [formatRWF(Number(val)), 'Income']} contentStyle={{ fontSize: '10px' }} />
-                            <Area type="monotone" dataKey="value" stroke="#10B981" fill="#ECFDF5" strokeWidth={1.5} />
+                            <Area type="monotone" dataKey="value" stroke={colors.success} fill={colors.successSoft} strokeWidth={1.5} />
                           </AreaChart>
                         </ResponsiveContainer>
                       </div>
@@ -268,16 +269,16 @@ export default function BusinessStartAdvisor() {
                   key={loc.name}
                   onClick={() => setSelectedLocation(loc.name)}
                   className={`bg-white cursor-pointer overflow-hidden transition ${
-                    selectedLocation === loc.name ? 'border-emerald-500 shadow-md ring-1 ring-emerald-500' : 'border-gray-100 shadow-sm'
+                    selectedLocation === loc.name ? 'border-emerald-500 shadow-md ring-1 ring-emerald-500' : 'border-slate-100 shadow-sm'
                   }`}
                 >
-                  <div className={`p-4 border-b border-gray-100 ${
-                    selectedLocation === loc.name ? 'bg-emerald-50/10' : 'bg-gray-50/20'
+                  <div className={`p-4 border-b border-slate-100 ${
+                    selectedLocation === loc.name ? 'bg-emerald-50/10' : 'bg-slate-50/20'
                   }`}>
                     <h4 className="text-xs font-bold text-slate-800">{loc.name}</h4>
                   </div>
                   <div className="p-4 space-y-4 text-xs">
-                    <ul className="space-y-2 text-gray-600 font-medium">
+                    <ul className="space-y-2 text-slate-600 font-medium">
                       <li className="flex justify-between">
                         <span>Avg Rent:</span>
                         <strong className="text-slate-850">{formatRWF(loc.rent)}/mo</strong>
@@ -296,16 +297,16 @@ export default function BusinessStartAdvisor() {
                       </li>
                     </ul>
 
-                    <div className="pt-2.5 border-t border-gray-50">
-                      <span className="text-[10px] text-gray-400 font-bold block uppercase mb-2">Demand Runway Projections</span>
+                    <div className="pt-2.5 border-t border-slate-50">
+                      <span className="text-xs text-slate-400 font-bold block uppercase mb-2">Demand Runway Projections</span>
                       <div className="h-28 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                           <AreaChart data={loc.trend} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F9FAFB" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
                             <XAxis dataKey="name" fontSize={9} tickLine={false} axisLine={false} />
                             <YAxis fontSize={9} tickLine={false} axisLine={false} tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`} />
                             <Tooltip formatter={(val: any) => [formatRWF(Number(val)), 'Demand Volume']} contentStyle={{ fontSize: '10px' }} />
-                            <Area type="monotone" dataKey="value" stroke="#10B981" fill="#ECFDF5" strokeWidth={1.5} />
+                            <Area type="monotone" dataKey="value" stroke={colors.success} fill={colors.successSoft} strokeWidth={1.5} />
                           </AreaChart>
                         </ResponsiveContainer>
                       </div>

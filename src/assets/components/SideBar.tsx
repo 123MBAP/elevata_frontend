@@ -1,10 +1,10 @@
-﻿import { useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
-import logo from '../images/elevata_logo.png';
+import { useApp } from '../../context/AppContext';
+import logo from '../images/elevata.png';
+import { colors } from '../../lib/tokens';
 import {
-  RotateCcw,
   ShoppingBag,
   Truck,
   ArrowDownLeft,
@@ -23,10 +23,13 @@ import {
   Activity,
   Users,
   Layers,
-  Settings,
+  User,
   ChevronRight,
   ChevronLeft,
   X,
+  LogOut,
+  MessageSquare,
+  Building2,
   Coins
 } from 'lucide-react';
 
@@ -48,8 +51,8 @@ export default function Sidebar({
   onToggleCollapse
 }: SidebarProps) {
   const location = useLocation();
-  const { activeSme, resetAll } = useApp();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const { activeSme } = useApp();
 
   // Close sidebar on Escape key for mobile
   useEffect(() => {
@@ -116,13 +119,6 @@ export default function Sidebar({
       icon: <BookOpen className="w-5 h-5" />
     },
     {
-      id: 'inventory',
-      path: '/inventory',
-      label: 'Inventory & Catalog',
-      tooltip: 'Products & Stock Management',
-      icon: <Package className="w-5 h-5" />
-    },
-    {
       id: 'opportunities',
       path: '/opportunity-hub',
       label: 'Opportunity Hub',
@@ -163,6 +159,13 @@ export default function Sidebar({
       label: 'Elevata AI Copilot',
       tooltip: 'Intelligent Advisory & AI Assistance',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Business Profile & Verification',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -215,6 +218,13 @@ export default function Sidebar({
       label: 'AI Banker Copilot',
       tooltip: 'AI Credit Risk & Underwriting Assistant',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'banker-profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Institution Profile & Settings',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -281,6 +291,13 @@ export default function Sidebar({
       label: 'Elevata AI Platform Copilot',
       tooltip: 'AI Platform & Risk Assistant',
       icon: <Bot className="w-5 h-5" />
+    },
+    {
+      id: 'admin-profile',
+      path: '/profile',
+      label: 'Profile',
+      tooltip: 'Admin Profile & Settings',
+      icon: <User className="w-5 h-5" />
     }
   ];
 
@@ -331,253 +348,299 @@ export default function Sidebar({
     if (path === '/banker/trainings') {
       return location.pathname === '/banker/trainings' || location.pathname === '/banker/training-manager';
     }
+    if (path === '/profile') {
+      return location.pathname === '/profile';
+    }
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
+
+  // ---- Identity shown in the sidebar (moved here from the old top header) ----
+  const orgName =
+    user?.role === 'ADMIN'
+      ? 'Elevata Platform Admin'
+      : user?.role === 'FINANCIAL_INSTITUTION'
+      ? user.financialInstitution?.institutionName || 'Credit Institution'
+      : activeSme?.name || user?.business?.businessName || 'Business';
+
+  const personName =
+    user?.role === 'ADMIN'
+      ? 'Administrator'
+      : user?.role === 'FINANCIAL_INSTITUTION'
+      ? user?.financialInstitution?.representativeName || 'Banker'
+      : user?.business?.ownerName || 'Business owner';
+
+  const roleLabel =
+    user?.role === 'ADMIN' ? 'Platform admin' : user?.role === 'FINANCIAL_INSTITUTION' ? 'Credit institution' : 'SME account';
+
+  const initials =
+    personName
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'EL';
+
+  const homePath = user?.role === 'ADMIN' ? '/admin/users' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker' : '/';
+  const feedbackPath =
+    user?.role === 'ADMIN' ? '/admin/feedback' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker/feedback' : '/feedback';
+
+  // ---- EBM-style layout: icon column | label column, one rectangular row per item ----
+  const RAIL = 'w-14'; // icon column width (56px)
+
+  type Row = { key: string; to?: string; icon: React.ReactNode; label: React.ReactNode; active?: boolean; title?: string; onClick?: () => void };
+
+  const renderRow = (row: Row, compact: boolean, onNavigate?: () => void) => {
+    const content = (
+      <>
+        {/* Icon cell */}
+        <span
+          className={`relative flex ${RAIL} shrink-0 items-center justify-center border-b border-white/10 transition-colors ${
+            row.active ? 'bg-brand text-white' : 'text-slate-400 group-hover/row:bg-header-raised group-hover/row:text-white'
+          }`}
+        >
+          {row.active && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+          <span className="[&_svg]:h-5 [&_svg]:w-5">{row.icon}</span>
+        </span>
+        {/* Label cell */}
+        {!compact && (
+          <span
+            className={`flex min-w-0 flex-1 items-center border-b px-4 py-2 text-sm leading-snug transition-colors ${
+              row.active
+                ? 'border-header-line bg-white font-semibold text-brand-strong'
+                : 'border-header-line bg-header font-medium text-slate-200 group-hover/row:bg-header-raised group-hover/row:text-white'
+            }`}
+          >
+            {row.label}
+          </span>
+        )}
+      </>
+    );
+
+    const cls = 'group/row relative flex min-h-12 w-full items-stretch text-left';
+    return (
+      <div key={row.key} className="group relative">
+        {row.to ? (
+          <Link
+            to={row.to}
+            onClick={() => {
+              row.onClick?.();
+              onNavigate?.();
+            }}
+            title={compact ? undefined : row.title}
+            className={cls}
+          >
+            {content}
+          </Link>
+        ) : (
+          <button type="button" onClick={row.onClick} className={cls}>
+            {content}
+          </button>
+        )}
+        {compact && (
+          <div className="pointer-events-none fixed left-[64px] z-50 hidden -translate-y-10 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg group-hover:block">
+            {row.title || row.label}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderSubtabs = (onNavigate?: () => void) =>
+    activitySubtabs.map((sub) => {
+      const isSubActive = currentActivitySubtab === sub.id;
+      return (
+        <Link key={sub.id} to={sub.path} onClick={onNavigate} className="group/sub flex min-h-10 items-stretch">
+          <span className={`${RAIL} shrink-0`} />
+          <span
+            className={`flex flex-1 items-center gap-2 border-b border-white/10 pl-7 pr-3 text-sm transition-colors ${
+              isSubActive
+                ? 'bg-brand-soft font-semibold text-brand-strong'
+                : 'bg-header-raised text-slate-300 group-hover/sub:bg-header-line group-hover/sub:text-white'
+            }`}
+          >
+            <span className={isSubActive ? 'text-brand' : 'text-slate-500'}>{sub.icon}</span>
+            {sub.label}
+          </span>
+        </Link>
+      );
+    });
+
+  // Title row (like "EBM2.1"): logo in the icon column, app + organisation in the label column
+  const renderTitle = (compact: boolean, trailing?: React.ReactNode) => (
+    <div className="flex h-16 shrink-0 items-stretch bg-white">
+      <Link to={homePath} title="Home" className={`flex ${RAIL} shrink-0 items-center justify-center border-b border-slate-300 bg-white`}>
+        <span className="flex size-10 items-center justify-center p-0.5">
+          <img src={logo} alt="Elevata" className="h-full w-full object-contain" />
+        </span>
+      </Link>
+      {!compact && (
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 border-b border-slate-300 bg-white pl-3 pr-2">
+          <Link to={homePath} className="min-w-0">
+            <span className="block font-heading text-base font-bold tracking-wide text-brand-strong">ELEVATA</span>
+            <span className="block truncate text-xs font-medium text-slate-500" title={orgName}>
+              {orgName}
+            </span>
+          </Link>
+          {trailing}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderNavRows = (compact: boolean, onNavigate?: () => void) =>
+    currentNavItems.map((item) => (
+      <div key={item.id}>
+        {renderRow(
+          { key: item.id, to: item.path, icon: item.icon, label: item.label, title: item.tooltip, active: isItemActive(item.path) },
+          compact,
+          onNavigate
+        )}
+        {!compact && item.id === 'activities' && isActivitiesRoute && renderSubtabs(onNavigate)}
+      </div>
+    ));
+
+  // Bottom: feedback row + account row (icon column holds the avatar)
+  const renderFooter = (compact: boolean, onNavigate?: () => void) => (
+    <div className="shrink-0 border-t border-white/15">
+      {renderRow(
+        {
+          key: 'feedback',
+          to: feedbackPath,
+          title: 'Feedback & help',
+          icon: (
+            <span className="relative">
+              <MessageSquare />
+              <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-warning ring-2 ring-header-deep" />
+            </span>
+          ),
+          label: 'Feedback & help',
+        },
+        compact,
+        onNavigate
+      )}
+      <div className="flex min-h-14 items-stretch">
+        <Link
+          to="/profile"
+          onClick={onNavigate}
+          title={`${personName} · Profile`}
+          className={`flex ${RAIL} shrink-0 items-center justify-center`}
+        >
+          <span className="flex size-9 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-strong ring-2 ring-white/40">
+            {initials}
+          </span>
+        </Link>
+        {!compact && (
+          <div className="flex min-w-0 flex-1 items-center gap-2 bg-header-deep pl-4 pr-2">
+            <Link to="/profile" onClick={onNavigate} className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-white">{personName}</span>
+              <span className="block truncate text-xs text-white/70">{roleLabel}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+              }}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex size-9 shrink-0 items-center justify-center rounded-md text-white/75 transition hover:bg-white hover:text-danger"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+      {compact && (
+        <button
+          type="button"
+          onClick={async () => {
+            await logout();
+          }}
+          title="Sign out"
+          aria-label="Sign out"
+          className={`flex h-10 ${RAIL} items-center justify-center text-white/75 transition hover:bg-white/10 hover:text-white`}
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+
+  // Column backgrounds: dark icon column on the left, label column (light below the items)
+  const columnsBg = {
+    background: `linear-gradient(to right, ${colors.headerDeep} 56px, ${colors.header} 56px)`,
   };
 
   return (
     <>
-      {/* ========================================================================= */}
-      {/* DESKTOP SIDEBAR (Icon Rail / Collapsible - matches screenshot) */}
-      {/* ========================================================================= */}
+      {/* DESKTOP SIDEBAR — EBM layout */}
       <aside
         onMouseEnter={() => {
           if (isCollapsed) onExpand?.();
         }}
-        className={`z-35 hidden md:flex h-full flex-col fixed top-14 bottom-0 bg-[#1a2332] text-slate-300 border-r border-[#2a384c] transition-all duration-200 select-none ${
-          isCollapsed ? 'w-[68px]' : 'w-64'
+        style={isCollapsed ? { background: colors.headerDeep } : columnsBg}
+        className={`fixed inset-y-0 left-0 z-[35] hidden select-none flex-col overflow-hidden text-white shadow-lg transition-all duration-200 md:flex ${
+          isCollapsed ? 'w-14' : 'w-64'
         }`}
       >
-        {/* Main Icon Navigation Stack */}
-        <nav className="flex-1 px-2.5 py-4 space-y-2 overflow-y-auto overflow-x-hidden">
-          {currentNavItems.map((item) => {
-            const active = isItemActive(item.path);
-
-            return (
-              <div key={item.id} className="relative group">
-                <Link
-                  to={item.path}
-                  onClick={onCollapse}
-                  className={`flex items-center gap-3.5 rounded-[6px] transition-all duration-150 ${
-                    isCollapsed
-                      ? 'h-11 w-11 justify-center mx-auto'
-                      : 'h-10 px-3 justify-start'
-                  } ${
-                    active
-                      ? 'bg-[#2998d6] text-white shadow-xs'
-                      : 'text-slate-400 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="shrink-0">{item.icon}</span>
-                  {!isCollapsed && (
-                    <span className="truncate text-xs font-semibold">{item.label}</span>
-                  )}
-                </Link>
-
-                {/* Tooltip in collapsed mode */}
-                {isCollapsed && (
-                  <div className="pointer-events-none fixed left-[74px] z-50 hidden -translate-y-10 whitespace-nowrap rounded-md bg-[#0f1724] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xl group-hover:block border border-[#2d3d52]">
-                    <div className="flex items-center gap-1.5">
-                      <span>{item.tooltip}</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Subtabs for Business Activities in expanded mode */}
-                {!isCollapsed && item.id === 'activities' && isActivitiesRoute && (
-                  <div className="my-1.5 ml-4 space-y-1 border-l-2 border-white/10 pl-3">
-                    {activitySubtabs.map((sub) => {
-                      const isSubActive = currentActivitySubtab === sub.id;
-                      return (
-                        <Link
-                          key={sub.id}
-                          to={sub.path}
-                          onClick={onCollapse}
-                          className={`flex items-center space-x-2 rounded-md px-2 py-1 text-[11px] transition-all ${
-                            isSubActive
-                              ? 'bg-[#2998d6]/20 font-bold text-[#38bdf8]'
-                              : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                          }`}
-                        >
-                          <span>{sub.icon}</span>
-                          <span>{sub.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Utility Controls (Settings, Reset, Collapse Toggle) */}
-        <div className="border-t border-[#2a384c] p-2.5 space-y-1.5 bg-[#17202d]">
-          {/* Settings / Profile */}
-          <div className="relative group">
-            <Link
-              to="/profile"
-              onClick={onCollapse}
-              className={`flex items-center gap-3 rounded-[6px] text-slate-400 hover:bg-white/10 hover:text-white transition-all ${
-                isCollapsed
-                  ? 'h-10 w-11 justify-center mx-auto'
-                  : 'h-9 px-3 justify-start'
-              }`}
-            >
-              <Settings className="w-4 h-4 shrink-0" />
-              {!isCollapsed && <span className="text-xs font-semibold">Settings</span>}
-            </Link>
-            {isCollapsed && (
-              <div className="pointer-events-none fixed left-[74px] z-50 hidden -translate-y-8 whitespace-nowrap rounded-md bg-[#0f1724] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xl group-hover:block border border-[#2d3d52]">
-                Enterprise Settings
-              </div>
-            )}
-          </div>
-
-          {/* Reset Simulations (SME mode only) */}
-          {user?.role === 'BUSINESS' && (
-            <div className="relative group">
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm('Reset all financial simulation records back to demo state?')) {
-                    resetAll();
-                  }
-                }}
-                className={`flex items-center gap-3 rounded-[6px] text-slate-400 hover:bg-white/10 hover:text-white transition-all cursor-pointer ${
-                  isCollapsed
-                    ? 'h-10 w-11 justify-center mx-auto'
-                    : 'h-9 px-3 justify-start'
-                }`}
-              >
-                <RotateCcw className="w-4 h-4 shrink-0" />
-                {!isCollapsed && <span className="text-xs font-semibold">Reset Data</span>}
-              </button>
-              {isCollapsed && (
-                <div className="pointer-events-none fixed left-[74px] z-50 hidden -translate-y-8 whitespace-nowrap rounded-md bg-[#0f1724] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xl group-hover:block border border-[#2d3d52]">
-                  Reset Simulations
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Collapse / Expand Rail Toggle */}
-          {onToggleCollapse && (
+        {renderTitle(
+          isCollapsed,
+          onToggleCollapse && (
             <button
               type="button"
               onClick={onToggleCollapse}
-              title={isCollapsed ? 'Expand navigation drawer' : 'Collapse to icon rail'}
-              className={`flex items-center gap-3 rounded-[6px] text-slate-400 hover:bg-white/10 hover:text-white transition-all cursor-pointer ${
-                isCollapsed
-                  ? 'h-10 w-11 justify-center mx-auto'
-                  : 'h-9 px-3 justify-between w-full'
-              }`}
+              title="Collapse menu"
+              aria-label="Collapse menu"
+              className="rounded-md p-1.5 text-slate-500 transition hover:bg-brand-soft hover:text-brand-strong"
             >
-              {isCollapsed ? (
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              ) : (
-                <>
-                  <span className="text-xs font-semibold text-slate-400">Collapse Rail</span>
-                  <ChevronLeft className="w-4 h-4 text-slate-400" />
-                </>
-              )}
+              <ChevronLeft className="h-5 w-5" />
             </button>
-          )}
-        </div>
+          )
+        )}
+
+        <nav className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden">
+          {renderNavRows(isCollapsed, onCollapse)}
+        </nav>
+
+        {isCollapsed && onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title="Expand menu"
+            aria-label="Expand menu"
+            className={`flex h-10 ${RAIL} shrink-0 items-center justify-center border-t border-white/10 text-white/75 transition hover:bg-white/10 hover:text-white`}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        )}
+        {renderFooter(isCollapsed)}
       </aside>
 
-      {/* ========================================================================= */}
-      {/* MOBILE DRAWER SIDEBAR */}
-      {/* ========================================================================= */}
+      {/* MOBILE DRAWER — same layout */}
       <div
-        className={`fixed inset-0 z-50 transition-opacity duration-200 md:hidden ${
-          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        className={`fixed inset-0 z-[60] transition-opacity duration-200 md:hidden ${
+          isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
         <aside
-          className={`fixed inset-y-0 left-0 w-72 bg-[#1a2332] text-slate-300 shadow-2xl transition-transform duration-200 ease-in-out ${
+          style={columnsBg}
+          className={`fixed inset-y-0 left-0 flex w-72 flex-col text-white shadow-modal transition-transform duration-200 ease-in-out ${
             isOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          {/* Mobile Header */}
-          <div className="flex items-center justify-between border-b border-[#2d3b4e] bg-[#17202d] p-4">
-            <div className="flex items-center space-x-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-[#0284c7] to-[#38bdf8] p-1">
-                <img src={logo} alt="Elevata" className="h-6 w-6 object-contain" />
-              </div>
-              <div>
-                <h1 className="font-heading text-sm font-bold text-white">ELEVATA 360</h1>
-                <p className="text-[9px] font-semibold uppercase text-[#38bdf8]">Intelligent Accounting</p>
-              </div>
-            </div>
+          {renderTitle(
+            false,
             <button
               onClick={onClose}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-md p-1.5 text-slate-500 transition hover:bg-brand-soft hover:text-brand-strong"
               aria-label="Close menu"
             >
               <X className="h-5 w-5" />
             </button>
-          </div>
-
-          {/* Mobile Navigation List */}
-          <nav className="p-3 space-y-1.5 overflow-y-auto h-[calc(100%-140px)]">
-            {currentNavItems.map((item) => {
-              const active = isItemActive(item.path);
-
-              return (
-                <div key={item.id} className="space-y-1">
-                  <Link
-                    to={item.path}
-                    onClick={onClose}
-                    className={`flex items-center space-x-3 px-3 py-2.5 rounded-md text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-[#2998d6] text-white'
-                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    <span className="shrink-0">{item.icon}</span>
-                    <span>{item.label}</span>
-                  </Link>
-
-                  {/* Mobile Subtabs */}
-                  {item.id === 'activities' && isActivitiesRoute && (
-                    <div className="my-1 ml-4 space-y-1 border-l-2 border-white/10 pl-3">
-                      {activitySubtabs.map((sub) => {
-                        const isSubActive = currentActivitySubtab === sub.id;
-                        return (
-                          <Link
-                            key={sub.id}
-                            to={sub.path}
-                            onClick={onClose}
-                            className={`flex items-center space-x-2 rounded-md px-2.5 py-1.5 text-[11px] transition-colors ${
-                              isSubActive
-                                ? 'bg-[#2998d6]/20 font-bold text-[#38bdf8]'
-                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                            }`}
-                          >
-                            <span>{sub.icon}</span>
-                            <span>{sub.label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-
-          {/* Mobile Footer */}
-          <div className="border-t border-[#2d3b4e] p-3 space-y-2 bg-[#17202d] text-xs">
-            <Link
-              to="/profile"
-              onClick={onClose}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-slate-300 hover:bg-white/10"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Business Settings</span>
-            </Link>
-          </div>
+          )}
+          <nav className="no-scrollbar flex-1 overflow-y-auto">{renderNavRows(false, onClose)}</nav>
+          {renderFooter(false, onClose)}
         </aside>
       </div>
     </>
