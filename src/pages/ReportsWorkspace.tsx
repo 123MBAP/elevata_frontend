@@ -173,7 +173,7 @@ export default function ReportsWorkspace() {
     let rows = tabRows(activeTab, filteredByDate);
     if (typeFilter !== 'all') rows = rows.filter((r) => r.type === typeFilter);
     if (paymentFilter === 'settled') rows = rows.filter((r) => r.cashMoved);
-    if (paymentFilter === 'unsettled') rows = rows.filter((r) => !r.cashMoved && r.direction !== 'none');
+    if (paymentFilter === 'unsettled') rows = rows.filter((r) => !r.cashMoved && r.direction !== 'none' && r.creditState !== 'paid');
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       rows = rows.filter((r) =>
@@ -645,8 +645,16 @@ export default function ReportsWorkspace() {
                       <td className="whitespace-nowrap">
                         <div className="text-slate-700">{row.paymentMethod || '—'}</div>
                         {row.direction !== 'none' && (
-                          <div className={`text-xs font-semibold ${row.cashMoved ? 'text-success' : 'text-warning'}`}>
-                            {row.cashMoved ? 'Paid' : row.status === 'Cancelled' ? 'Cancelled' : 'Not paid yet'}
+                          <div className={`text-xs font-semibold ${row.cashMoved || row.creditState === 'paid' ? 'text-success' : 'text-warning'}`}>
+                            {row.cashMoved
+                              ? 'Paid'
+                              : row.status === 'Cancelled'
+                              ? 'Cancelled'
+                              : row.creditState === 'paid'
+                              ? 'Paid later'
+                              : row.creditState === 'partial'
+                              ? 'Partly paid'
+                              : 'Not paid yet'}
                           </div>
                         )}
                       </td>

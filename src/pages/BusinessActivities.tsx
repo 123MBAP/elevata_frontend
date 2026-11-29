@@ -8,6 +8,15 @@ import { useBusinessTemplate, unitLabel } from '../lib/categoryTemplate';
 import { DEFAULT_USEFUL_LIFE, suggestedLife } from '../lib/balanceSheet';
 import { apiRequest } from '../lib/api';
 import { MAINTENANCE_CATEGORY, registeredEquipment } from '../lib/maintenance';
+import {
+  CREDIT_STATE_LABEL,
+  RECEIVABLE_COLLECTED,
+  SUPPLIER_SETTLEMENT,
+  creditPurchaseBalances,
+  creditSaleBalances,
+  type CreditPurchaseBalance,
+  type CreditSaleBalance
+} from '../lib/receivables';
 import { Button } from '../assets/components/ui/button';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { Input } from '../assets/components/ui/input';
@@ -19,6 +28,7 @@ import {
   ArrowUpRight,
   Plus,
   Trash2,
+  Coins,
   Search,
   FileText,
   Activity,
@@ -430,6 +440,29 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
 
   const [isSubmittingCashIn, setIsSubmittingCashIn] = useState(false);
 
+  // Credit sales and what customers still owe on them.
+  const creditBalances = creditSaleBalances(activeSme);
+  const openCreditSales = Array.from(creditBalances.values()).filter((b) => b.outstanding > 0);
+  const totalOwedByCustomers = openCreditSales.reduce((sum, b) => sum + b.outstanding, 0);
+  const [cashInSaleId, setCashInSaleId] = useState('');
+
+  // Credit purchases and what is still owed to suppliers.
+  const purchaseBalances = creditPurchaseBalances(activeSme);
+  const openCreditPurchases = Array.from(purchaseBalances.values()).filter((b) => b.outstanding > 0);
+  const totalOwedToSuppliers = openCreditPurchases.reduce((sum, b) => sum + b.outstanding, 0);
+  const [cashOutPurchaseId, setCashOutPurchaseId] = useState('');
+  const linkedCashOutPurchase = cashOutPurchaseId ? purchaseBalances.get(cashOutPurchaseId) : undefined;
+  const linkedCashInSale = cashInSaleId ? creditBalances.get(cashInSaleId) : undefined;
+
+  const pickCashInSale = (saleId: string) => {
+    setCashInSaleId(saleId);
+    const bal = creditBalances.get(saleId);
+    if (bal) {
+      setCashInSource(bal.sale.customer || 'Customer');
+      setCashInAmount(String(bal.outstanding));
+    }
+  };
+
   const handleRecordCashIn = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = Number(cashInAmount);
@@ -439,6 +472,11 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     }
     if (!cashInSource.trim()) {
       showError('Please enter where the money came from (bank, investor, owner, customer...).');
+      return;
+    }
+    const linkSale = cashInReason === RECEIVABLE_COLLECTED ? linkedCashInSale : undefined;
+    if (linkSale && amt > linkSale.outstanding) {
+      showError(`This sale only has ${formatRWF(linkSale.outstanding)} left to pay.`);
       return;
     }
 
@@ -454,7 +492,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         notes: cashInNotes.trim() || undefined,
         metadata: {
           reference: cashInBankRef.trim() || undefined,
-          receivingAccount: cashInAccount.trim() || undefined
+          receivingAccount: cashInAccount.trim() || undefined,
+          ...(linkSale ? { saleId: linkSale.saleId, invoiceNumber: linkSale.sale.invoiceNumber || undefined } : {})
         }
       });
     } catch (err) {
@@ -471,9 +510,127 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     setCashInAmount('');
     setCashInSource('');
     setCashInReason('Loan received');
+    setCashInSaleId('');
     setCashInBankRef('');
     setCashInAccount('');
     setCashInNotes('');
+  };
+
+  // Receive payment on a credit sale (from the activities ledger).
+  const [receiving, setReceiving] = useState<CreditSaleBalance | null>(null);
+  const [receiveAmount, setReceiveAmount] = useState('');
+  const [receiveMethod, setReceiveMethod] = useState('Mobile Money');
+  const [receiveDate, setReceiveDate] = useState(() => toLocalInputDate());
+  const [receiveRef, setReceiveRef] = useState('');
+  const [isSubmittingReceive, setIsSubmittingReceive] = useState(false);
+
+  const openReceivePayment = (saleId: string) => {
+    const bal = creditBalances.get(saleId);
+    if (!bal) return;
+    setReceiving(bal);
+    setReceiveAmount(String(bal.outstanding));
+    setReceiveMethod('Mobile Money');
+    setReceiveDate(toLocalInputDate());
+    setReceiveRef('');
+  };
+
+  const handleReceivePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!receiving) return;
+    const amt = Number(receiveAmount);
+    if (!amt || amt <= 0) {
+      showError('Enter the amount the customer paid.');
+      return;
+    }
+    if (amt > receiving.outstanding) {
+      showError(`Only ${formatRWF(receiving.outstanding)} is still owed on this sale.`);
+      return;
+    }
+    try {
+      setIsSubmittingReceive(true);
+      await addCashIn(activeSme.id, {
+        amount: amt,
+        source: receiving.sale.customer || 'Customer',
+        reason: RECEIVABLE_COLLECTED,
+        category: RECEIVABLE_COLLECTED,
+        paymentMethod: receiveMethod,
+        date: receiveDate,
+        metadata: {
+          saleId: receiving.saleId,
+          invoiceNumber: receiving.sale.invoiceNumber || undefined,
+          reference: receiveRef.trim() || undefined
+        }
+      });
+    } catch (err) {
+      showError(errorText(err, 'Failed to record the payment. Nothing was saved.'));
+      return;
+    } finally {
+      setIsSubmittingReceive(false);
+    }
+    const left = receiving.outstanding - amt;
+    showToast(
+      left > 0
+        ? `${formatRWF(amt)} received from ${receiving.sale.customer || 'the customer'}. ${formatRWF(left)} still owed.`
+        : `${receiving.sale.customer || 'The customer'} has paid this sale in full.`
+    );
+    setReceiving(null);
+  };
+
+  // Pay a supplier for a credit purchase (from the activities ledger).
+  const [paying, setPaying] = useState<CreditPurchaseBalance | null>(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [payMethod, setPayMethod] = useState('Mobile Money');
+  const [payDate, setPayDate] = useState(() => toLocalInputDate());
+  const [payRef, setPayRef] = useState('');
+  const [isSubmittingPay, setIsSubmittingPay] = useState(false);
+
+  const openPaySupplier = (purchaseId: string) => {
+    const bal = purchaseBalances.get(purchaseId);
+    if (!bal) return;
+    setPaying(bal);
+    setPayAmount(String(bal.outstanding));
+    setPayMethod('Mobile Money');
+    setPayDate(toLocalInputDate());
+    setPayRef('');
+  };
+
+  const handlePaySupplier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paying) return;
+    const amt = Number(payAmount);
+    if (!amt || amt <= 0) {
+      showError('Enter the amount paid to the supplier.');
+      return;
+    }
+    if (amt > paying.outstanding) {
+      showError(`Only ${formatRWF(paying.outstanding)} is still owed on this purchase.`);
+      return;
+    }
+    const supplier = paying.purchase.supplier || 'Supplier';
+    try {
+      setIsSubmittingPay(true);
+      await addCashOut(activeSme.id, {
+        amount: amt,
+        category: SUPPLIER_SETTLEMENT,
+        description: `Payment to ${supplier}${paying.purchase.invoiceRef ? ` — ${paying.purchase.invoiceRef}` : ''}`,
+        paymentMethod: payMethod,
+        date: payDate,
+        metadata: {
+          purchaseId: paying.purchaseId,
+          payee: supplier,
+          invoiceRef: paying.purchase.invoiceRef || undefined,
+          voucherRef: payRef.trim() || undefined
+        }
+      });
+    } catch (err) {
+      showError(errorText(err, 'Failed to record the payment. Nothing was saved.'));
+      return;
+    } finally {
+      setIsSubmittingPay(false);
+    }
+    const left = paying.outstanding - amt;
+    showToast(left > 0 ? `${formatRWF(amt)} paid to ${supplier}. ${formatRWF(left)} still owed.` : `${supplier} is now paid in full for this purchase.`);
+    setPaying(null);
   };
 
   // ==========================================
@@ -582,6 +739,15 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     }
   };
 
+  const pickCashOutPurchase = (purchaseId: string) => {
+    setCashOutPurchaseId(purchaseId);
+    const bal = purchaseBalances.get(purchaseId);
+    if (bal) {
+      setCashOutAmount(String(bal.outstanding));
+      setCashOutDescription(`Payment to ${bal.purchase.supplier || 'supplier'}${bal.purchase.invoiceRef ? ` — ${bal.purchase.invoiceRef}` : ''}`);
+    }
+  };
+
   const handleRecordSingleCashOut = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = Number(cashOutAmount);
@@ -594,6 +760,11 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       return;
     }
     const maintEquipment = equipmentForMaintenance.find((item) => item.id === maintEquipmentId);
+    const linkPurchase = cashOutCategory === SUPPLIER_SETTLEMENT ? linkedCashOutPurchase : undefined;
+    if (linkPurchase && amt > linkPurchase.outstanding) {
+      showError(`Only ${formatRWF(linkPurchase.outstanding)} is still owed on this purchase.`);
+      return;
+    }
     if (isMaintenanceCashOut) {
       if (!maintEquipment) {
         showError('Choose the machine or equipment that was serviced.');
@@ -617,6 +788,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         metadata: {
           voucherRef: cashOutVoucherRef.trim() || undefined,
           approvedBy: cashOutApproval.trim() || undefined,
+          ...(linkPurchase
+            ? { purchaseId: linkPurchase.purchaseId, payee: linkPurchase.purchase.supplier || undefined, invoiceRef: linkPurchase.purchase.invoiceRef || undefined }
+            : {}),
           ...(isMaintenanceCashOut && maintEquipment
             ? {
                 equipmentId: maintEquipment.id,
@@ -651,6 +825,14 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         showError(errorText(err, `Payment recorded, but "${name}" could not be added to Machinery & Equipment. Add it in Business Profile.`));
       }
       setAssetName('');
+    } else if (linkPurchase) {
+      const left = linkPurchase.outstanding - amt;
+      showToast(
+        left > 0
+          ? `${formatRWF(amt)} paid to ${linkPurchase.purchase.supplier || 'the supplier'}. ${formatRWF(left)} still owed.`
+          : `${linkPurchase.purchase.supplier || 'The supplier'} is now paid in full for this purchase.`
+      );
+      setCashOutPurchaseId('');
     } else if (isMaintenanceCashOut && maintEquipment) {
       showToast(`Maintenance of ${formatRWF(amt)} recorded for "${maintEquipment.name}". See it in Business Profile → Machinery & Equipment.`);
       setMaintEquipmentId('');
@@ -769,7 +951,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // ==========================================
   // UNIFIED ACTIVITIES LEDGER & FILTERING
   // ==========================================
-  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'other'>('all');
+  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'unpaid' | 'unpaid_purchases' | 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'other'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Normalize all activities into a unified timeline
@@ -899,7 +1081,13 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   ];
 
   const filteredActivities = allActivities.filter(item => {
-    const matchesTab = ledgerFilter === 'all' || item.type === ledgerFilter;
+    const matchesTab =
+      ledgerFilter === 'all' ||
+      (ledgerFilter === 'unpaid'
+        ? item.type === 'sales' && (creditBalances.get(String(item.originalId))?.outstanding || 0) > 0
+        : ledgerFilter === 'unpaid_purchases'
+        ? item.type === 'purchases' && (purchaseBalances.get(String(item.originalId))?.outstanding || 0) > 0
+        : item.type === ledgerFilter);
     const matchesSearch =
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.party.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1743,6 +1931,35 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                       {CASH_IN_REASONS.find((r) => r.value === cashInReason)?.classification.note}
                     </p>
                   )}
+                  {cashInReason === RECEIVABLE_COLLECTED && (
+                    <div className="mt-2 border border-success-line border-l-4 border-l-success bg-success-soft p-3 text-xs text-success-ink">
+                      {openCreditSales.length === 0 ? (
+                        <p>No credit sale is waiting for payment.</p>
+                      ) : (
+                        <>
+                          <label className="accounting-label">Which sale is this payment for?</label>
+                          <select
+                            value={cashInSaleId}
+                            onChange={(e) => pickCashInSale(e.target.value)}
+                            className="accounting-select w-full"
+                          >
+                            <option value="">— Choose an unpaid sale —</option>
+                            {openCreditSales.map((b) => (
+                              <option key={b.saleId} value={b.saleId}>
+                                {b.sale.customer || 'Customer'} · {b.sale.invoiceNumber || b.sale.product} · {formatRWF(b.outstanding)} owed
+                              </option>
+                            ))}
+                          </select>
+                          {linkedCashInSale && (
+                            <p className="mt-1">
+                              Sale total {formatRWF(linkedCashInSale.total)} · already paid {formatRWF(linkedCashInSale.collected)} ·{' '}
+                              <strong>{formatRWF(linkedCashInSale.outstanding)} left</strong>
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="accounting-label">
@@ -1927,6 +2144,35 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         <p className="mt-1 text-xs text-slate-500">
                           {CASH_OUT_CATEGORIES.find((c) => c.value === cashOutCategory)?.classification.note}
                         </p>
+                      )}
+                      {cashOutCategory === SUPPLIER_SETTLEMENT && (
+                        <div className="mt-2 border border-warning-line border-l-4 border-l-warning bg-warning-soft p-3 text-xs text-warning-ink">
+                          {openCreditPurchases.length === 0 ? (
+                            <p>No credit purchase is waiting to be paid.</p>
+                          ) : (
+                            <>
+                              <label className="accounting-label">Which purchase are you paying for?</label>
+                              <select
+                                value={cashOutPurchaseId}
+                                onChange={(e) => pickCashOutPurchase(e.target.value)}
+                                className="accounting-select w-full"
+                              >
+                                <option value="">— Choose an unpaid supplier bill —</option>
+                                {openCreditPurchases.map((b) => (
+                                  <option key={b.purchaseId} value={b.purchaseId}>
+                                    {b.purchase.supplier || 'Supplier'} · {b.purchase.invoiceRef || b.purchase.date} · {formatRWF(b.outstanding)} owed
+                                  </option>
+                                ))}
+                              </select>
+                              {linkedCashOutPurchase && (
+                                <p className="mt-1">
+                                  Bill total {formatRWF(linkedCashOutPurchase.total)} · already paid {formatRWF(linkedCashOutPurchase.paid)} ·{' '}
+                                  <strong>{formatRWF(linkedCashOutPurchase.outstanding)} left</strong>
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
                       )}
                       {isMaintenanceCashOut && (
                         <div className="mt-2 border border-info-line border-l-4 border-l-info bg-info-soft p-3 text-xs text-info-ink">
@@ -2428,13 +2674,43 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
             <select value={ledgerFilter} onChange={(e) => setLedgerFilter(e.target.value as any)} className="w-64 px-3">
               <option value="all">All activities ({allActivities.length})</option>
+              <option value="unpaid">Unpaid credit sales ({openCreditSales.length})</option>
               <option value="sales">Sales ({salesList.length})</option>
+              <option value="unpaid_purchases">Unpaid supplier bills ({openCreditPurchases.length})</option>
               <option value="purchases">Purchases ({purchasesList.length})</option>
               <option value="cash_in">Cash in ({cashInsList.length})</option>
               <option value="cash_out">Cash out &amp; expenses ({cashOutsCombined.length})</option>
               <option value="other">Milestones ({otherList.length})</option>
             </select>
           </div>
+
+          {openCreditSales.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setLedgerFilter('unpaid')}
+              className="flex w-full items-center justify-between gap-3 border-b border-warning-line bg-warning-soft px-4 py-2.5 text-left text-sm text-warning-ink hover:bg-warning-soft/70"
+            >
+              <span>
+                <strong>Customers owe you {formatRWF(totalOwedByCustomers)}</strong> on {openCreditSales.length} credit sale
+                {openCreditSales.length === 1 ? '' : 's'}.
+              </span>
+              <span className="font-semibold underline">Show unpaid sales</span>
+            </button>
+          )}
+
+          {openCreditPurchases.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setLedgerFilter('unpaid_purchases')}
+              className="flex w-full items-center justify-between gap-3 border-b border-danger-line bg-danger-soft px-4 py-2.5 text-left text-sm text-danger-ink hover:bg-danger-soft/70"
+            >
+              <span>
+                <strong>You owe suppliers {formatRWF(totalOwedToSuppliers)}</strong> on {openCreditPurchases.length} credit purchase
+                {openCreditPurchases.length === 1 ? '' : 's'}.
+              </span>
+              <span className="font-semibold underline">Show unpaid bills</span>
+            </button>
+          )}
 
           <div className="overflow-x-auto">
             <table className="cell-table min-w-[960px]">
@@ -2501,7 +2777,61 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                           )}
                         </td>
                         <td>
-                          <span className="bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{act.status || 'Logged'}</span>
+                          {(() => {
+                            const bill = act.type === 'purchases' ? purchaseBalances.get(String(act.originalId)) : undefined;
+                            if (bill) {
+                              const billTone =
+                                bill.state === 'paid'
+                                  ? 'bg-success-soft text-success-ink border-success-line'
+                                  : bill.state === 'partial'
+                                  ? 'bg-warning-soft text-warning-ink border-warning-line'
+                                  : 'bg-danger-soft text-danger-ink border-danger-line';
+                              return (
+                                <div className="space-y-1">
+                                  <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${billTone}`}>{CREDIT_STATE_LABEL[bill.state]}</span>
+                                  {bill.state !== 'unpaid' && (
+                                    <div className="text-xs text-slate-500">
+                                      {formatRWF(bill.paid)} of {formatRWF(bill.total)}
+                                    </div>
+                                  )}
+                                  {bill.outstanding > 0 && (
+                                    <button type="button" onClick={() => openPaySupplier(bill.purchaseId)} className="cell-btn cell-btn-warning cell-btn-sm">
+                                      <Coins /> Pay supplier
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            }
+                            const credit = act.type === 'sales' ? creditBalances.get(String(act.originalId)) : undefined;
+                            if (!credit) {
+                              return <span className="bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{act.status || 'Logged'}</span>;
+                            }
+                            const tone =
+                              credit.state === 'paid'
+                                ? 'bg-success-soft text-success-ink border-success-line'
+                                : credit.state === 'partial'
+                                ? 'bg-warning-soft text-warning-ink border-warning-line'
+                                : 'bg-danger-soft text-danger-ink border-danger-line';
+                            return (
+                              <div className="space-y-1">
+                                <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${tone}`}>{CREDIT_STATE_LABEL[credit.state]}</span>
+                                {credit.state !== 'unpaid' && (
+                                  <div className="text-xs text-slate-500">
+                                    {formatRWF(credit.collected)} of {formatRWF(credit.total)}
+                                  </div>
+                                )}
+                                {credit.outstanding > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openReceivePayment(credit.saleId)}
+                                    className="cell-btn cell-btn-success cell-btn-sm"
+                                  >
+                                    <Coins /> Receive payment
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="text-center">
                           <button
@@ -2522,6 +2852,188 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </table>
           </div>
         </section>
+      )}
+
+      {/* Receive payment on a credit sale */}
+      {receiving && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+          <form onSubmit={handleReceivePayment} className="w-full max-w-lg border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch bg-success text-white">
+              <div className="flex flex-1 items-center gap-2 px-5 py-3">
+                <Coins className="h-5 w-5" />
+                <h2 className="font-bold !text-white">Receive payment</h2>
+              </div>
+              <button type="button" onClick={() => setReceiving(null)} className="cell-btn cell-btn-danger" aria-label="Close">
+                <X /> Close
+              </button>
+            </div>
+
+            <table className="w-full border-b border-slate-300 text-sm">
+              <tbody>
+                {[
+                  ['Customer', receiving.sale.customer || '—'],
+                  ['Sale', `${receiving.sale.product || 'Sale'}${receiving.sale.invoiceNumber ? ` · ${receiving.sale.invoiceNumber}` : ''}`],
+                  ['Sale date', receiving.sale.date],
+                  ['Sale total', formatRWF(receiving.total)],
+                  ['Already paid', formatRWF(receiving.collected)]
+                ].map(([k, v]) => (
+                  <tr key={k} className="border-b border-slate-200">
+                    <td className="w-36 bg-surface px-4 py-2 text-xs font-semibold text-slate-500">{k}</td>
+                    <td className="px-4 py-2 font-medium text-ink">{v}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="w-36 bg-warning-soft px-4 py-2 text-xs font-bold text-warning-ink">Still owed</td>
+                  <td className="bg-warning-soft px-4 py-2 font-mono text-base font-bold text-warning-ink">{formatRWF(receiving.outstanding)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+              <div>
+                <label className="accounting-label">Amount received (FRW) <span className="text-rose-600">*</span></label>
+                <input
+                  type="number"
+                  min="1"
+                  max={receiving.outstanding}
+                  value={receiveAmount}
+                  onChange={(e) => setReceiveAmount(e.target.value)}
+                  className="accounting-input w-full font-mono font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="accounting-label">Paid with</label>
+                <select value={receiveMethod} onChange={(e) => setReceiveMethod(e.target.value)} className="accounting-select w-full">
+                  <option value="Mobile Money">Mobile Money (MTN / Airtel)</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank transfer</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div>
+                <label className="accounting-label">Date received</label>
+                <input
+                  type="date"
+                  value={receiveDate}
+                  max={toLocalInputDate()}
+                  onChange={(e) => setReceiveDate(e.target.value)}
+                  className="accounting-input w-full"
+                />
+              </div>
+              <div>
+                <label className="accounting-label">Reference (optional)</label>
+                <input
+                  type="text"
+                  value={receiveRef}
+                  onChange={(e) => setReceiveRef(e.target.value)}
+                  placeholder="MoMo / bank reference"
+                  className="accounting-input w-full font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 border-t border-slate-400">
+              <button type="button" onClick={() => setReceiving(null)} className="cell-btn cell-btn-dark">
+                Cancel
+              </button>
+              <button type="submit" disabled={isSubmittingReceive} className="cell-btn cell-btn-success disabled:opacity-60">
+                <Check /> {isSubmittingReceive ? 'Saving…' : 'Record payment'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Pay a supplier for a credit purchase */}
+      {paying && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+          <form onSubmit={handlePaySupplier} className="w-full max-w-lg border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch bg-warning text-white">
+              <div className="flex flex-1 items-center gap-2 px-5 py-3">
+                <Coins className="h-5 w-5" />
+                <h2 className="font-bold !text-white">Pay supplier</h2>
+              </div>
+              <button type="button" onClick={() => setPaying(null)} className="cell-btn cell-btn-danger" aria-label="Close">
+                <X /> Close
+              </button>
+            </div>
+
+            <table className="w-full border-b border-slate-300 text-sm">
+              <tbody>
+                {[
+                  ['Supplier', paying.purchase.supplier || '—'],
+                  ['Bill / invoice', paying.purchase.invoiceRef || '—'],
+                  ['Purchase date', paying.purchase.date],
+                  ['Bill total', formatRWF(paying.total)],
+                  ['Already paid', formatRWF(paying.paid)]
+                ].map(([k, v]) => (
+                  <tr key={k} className="border-b border-slate-200">
+                    <td className="w-36 bg-surface px-4 py-2 text-xs font-semibold text-slate-500">{k}</td>
+                    <td className="px-4 py-2 font-medium text-ink">{v}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="w-36 bg-danger-soft px-4 py-2 text-xs font-bold text-danger-ink">Still owed</td>
+                  <td className="bg-danger-soft px-4 py-2 font-mono text-base font-bold text-danger-ink">{formatRWF(paying.outstanding)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+              <div>
+                <label className="accounting-label">Amount paid (FRW) <span className="text-rose-600">*</span></label>
+                <input
+                  type="number"
+                  min="1"
+                  max={paying.outstanding}
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="accounting-input w-full font-mono font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="accounting-label">Paid with</label>
+                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="accounting-select w-full">
+                  <option value="Mobile Money">Mobile Money (MTN / Airtel)</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank transfer</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div>
+                <label className="accounting-label">Date paid</label>
+                <input
+                  type="date"
+                  value={payDate}
+                  max={toLocalInputDate()}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="accounting-input w-full"
+                />
+              </div>
+              <div>
+                <label className="accounting-label">Reference (optional)</label>
+                <input
+                  type="text"
+                  value={payRef}
+                  onChange={(e) => setPayRef(e.target.value)}
+                  placeholder="MoMo / bank / voucher ref"
+                  className="accounting-input w-full font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 border-t border-slate-400">
+              <button type="button" onClick={() => setPaying(null)} className="cell-btn cell-btn-dark">
+                Cancel
+              </button>
+              <button type="submit" disabled={isSubmittingPay} className="cell-btn cell-btn-warning disabled:opacity-60">
+                <Check /> {isSubmittingPay ? 'Saving…' : 'Record payment'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Modal for Creating Master Products */}

@@ -41,7 +41,7 @@ export const CASH_OUT_CATEGORIES: { value: string; label: string; group: 'expens
   { value: 'Taxes', label: 'Taxes, levies & RRA', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'General Expenses', label: 'General office expenses', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Loan Repayment', label: 'Loan repayment', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'financing', note: 'Reduces the loan — not an expense' } },
-  { value: 'Supplier Settlement', label: 'Payment to supplier for an earlier credit purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'operating', note: 'The purchase was already recorded' } },
+  { value: 'Supplier Settlement', label: 'Paid a supplier for an earlier credit purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'operating', note: 'The purchase was already recorded' } },
   { value: 'Owner Drawing', label: 'Owner drawing / dividend', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'financing', note: 'Paid to the owner — not an expense' } },
   { value: 'Asset Purchase', label: 'Equipment / fixed asset purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'investing', note: 'Becomes an asset — not an expense' } }
 ];
