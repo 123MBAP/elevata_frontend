@@ -1,37 +1,53 @@
 // components/MainLayout.tsx
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import Header from "../Header";
+import { Menu } from "lucide-react";
 import Sidebar from "../SideBar";
 import ElevataBotWidget from "../AI/ElevataBotWidget";
+import ElevataLogo from "../../images/elevata.png";
 
+/**
+ * App shell: full-height sidebar on the left, scrolling page on the right.
+ * There is no top header — logo, organisation, profile and sign-out live in
+ * the sidebar. Phones get a slim menu strip to open the drawer.
+ */
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#eaeff5]">
-      {/* Top Header: Full width across the entire top, logo positioned at left corner over sidebar */}
-      <Header
-        onMenuClick={() => setSidebarOpen(true)}
+    <div className="flex h-screen overflow-hidden bg-slate-100">
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
         isCollapsed={isCollapsed}
+        onCollapse={() => setIsCollapsed(true)}
+        onExpand={() => setIsCollapsed(false)}
         onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
       />
 
-      {/* Main Workspace below Header */}
-      <div className="flex flex-1 min-h-0 relative overflow-hidden">
-        {/* Sidebar */}
-        <Sidebar
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          isCollapsed={isCollapsed}
-          onCollapse={() => setIsCollapsed(true)}
-          onExpand={() => setIsCollapsed(false)}
-          onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-        />
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-all duration-200 ${
+          isCollapsed ? "md:ml-14" : "md:ml-64"
+        }`}
+      >
+        {/* Phones only: open the menu drawer */}
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-300 bg-white px-3 shadow-sm md:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-body transition hover:bg-surface hover:text-ink"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <span className="flex size-9 items-center justify-center bg-white p-0.5">
+            <img src={ElevataLogo} alt="Elevata" className="h-full w-full object-contain" />
+          </span>
+          <span className="font-heading text-base font-bold tracking-wide text-brand-strong">ELEVATA</span>
+        </div>
 
-        {/* Main Content View with margin for desktop sidebar */}
-        <main className={`min-w-0 w-full flex-1 overflow-y-auto p-2 sm:p-4 md:p-6 bg-[#eaeff5] transition-all duration-200 ${isCollapsed ? 'md:ml-[68px]' : 'md:ml-64'}`}>
+        <main className="min-w-0 flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-4 md:p-6">
           <Outlet />
         </main>
       </div>

@@ -1007,97 +1007,106 @@ export default function PublishOpportunityForm({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] text-[#181818] font-sans pb-24">
-      {/* Top Fixed App Bar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#e5e7eb] px-4 sm:px-8 py-3.5 shadow-xs">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+    <div className="pub-form min-h-screen bg-surface pb-24 text-ink">
+      {/* Top bar — full brand colour */}
+      <header className="bg-gradient-to-r from-brand-strong via-brand to-brand px-4 py-5 text-white shadow-md sm:px-8">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setShowDiscardModal(true)}
-              className="p-1.5 rounded-md text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f4f6] transition-colors"
-              title="Return to Dashboard"
+              className="rounded-lg p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
+              title="Back to dashboard"
+              aria-label="Back to dashboard"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <div>
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 sm:flex">
+              {wizardTabs[activeTab - 1].icon}
+            </span>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold text-[#181818]">
-                  {isEditMode ? 'Edit Published Opportunity' : 'Publish Loan Opportunity'}
+                <h1 className="truncate text-xl font-bold !text-white">
+                  {isEditMode ? 'Edit opportunity' : 'Publish opportunity'}
                 </h1>
-                <span className="hidden sm:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-[#2998d6] border border-sky-200">
+                <span className="hidden rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-white ring-1 ring-white/30 sm:inline-flex">
                   {oppCategory || 'Loan'}
                 </span>
               </div>
-              <p className="text-[12px] text-[#5e5e5e]">
-                {wizardTabs[activeTab - 1].fullLabel}
+              <p className="truncate text-sm font-medium text-white/85">
+                Step {activeTab} of {wizardTabs.length} · {wizardTabs[activeTab - 1].fullLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             {draftSavedAt && (
-              <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-[#057642] font-medium bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
-                <Check className="w-3.5 h-3.5" />
-                Draft saved at {draftSavedAt}
+              <span className="hidden items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white md:inline-flex">
+                <Check className="h-3.5 w-3.5" />
+                Draft saved {draftSavedAt}
               </span>
             )}
             <button
               type="button"
-              onClick={handleSaveDraft}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] bg-white hover:bg-[#f9fafb] text-xs font-semibold text-[#374151] transition-colors"
+              onClick={onChangeType}
+              className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/90 transition hover:bg-white/15 hover:text-white"
             >
-              <Save className="w-3.5 h-3.5 text-[#5e5e5e]" />
-              <span className="hidden sm:inline">Save Draft</span>
+              <RefreshCw className="h-4 w-4" />
+              <span className="hidden sm:inline">Change type</span>
             </button>
             <button
               type="button"
-              onClick={onChangeType}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] bg-white hover:bg-[#f9fafb] text-xs font-semibold text-[#374151] transition-colors"
+              onClick={handleSaveDraft}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-brand-strong shadow-sm transition hover:bg-brand-soft"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#5e5e5e]" />
-              <span className="hidden sm:inline">Change Type</span>
+              <Save className="h-4 w-4" />
+              <span className="hidden sm:inline">Save draft</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Tabbed Container */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-8 pt-6">
-        {/* Navigation Tabs Bar */}
-        <div className="bg-white border border-[#e5e7eb] rounded-lg p-1.5 shadow-xs mb-6 overflow-x-auto">
-          <div className="flex items-center space-x-1 min-w-max">
+      {/* Main */}
+      <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-8">
+        {/* Step bar */}
+        <div className="no-scrollbar mb-6 overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-card">
+          <ol className="flex min-w-max items-stretch">
             {wizardTabs.map((tab) => {
               const isActive = tab.id === activeTab;
+              const isDone = tab.id < activeTab;
               return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabClick(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'bg-[#2998d6] text-white shadow-xs'
-                      : 'text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f4f6]'
-                  }`}
-                >
-                  <span className={isActive ? 'text-white' : 'text-[#2998d6]'}>
-                    {tab.icon}
-                  </span>
-                  <span>{tab.label}</span>
-                </button>
+                <li key={tab.id} className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => handleTabClick(tab.id)}
+                    className={`relative flex w-full items-center gap-2.5 whitespace-nowrap px-4 py-3.5 text-sm transition-colors ${
+                      isActive ? 'bg-brand-soft font-bold text-brand-strong' : isDone ? 'font-semibold text-success-ink hover:bg-success-soft/60' : 'font-semibold text-slate-600 hover:bg-surface hover:text-ink'
+                    }`}
+                  >
+                    <span
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isActive ? 'bg-brand text-white shadow-sm ring-4 ring-brand/20' : isDone ? 'bg-success text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {isDone ? <Check className="h-3.5 w-3.5" /> : tab.id}
+                    </span>
+                    {tab.label.replace(/^\d+\.\s*/, '')}
+                    {isActive && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-brand" />}
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
 
         {/* ==================================================================== */}
         {/* TAB 1: BASIC INFORMATION */}
         {/* ==================================================================== */}
         {activeTab === 1 && (
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-150">
-            <div className="border-b border-[#e5e7eb] pb-4">
-              <h2 className="text-base font-bold text-[#181818]">Basic Opportunity Details</h2>
-              <p className="text-xs text-[#5e5e5e] mt-0.5">
+          <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6 animate-in fade-in duration-150">
+            <div className="border-b border-line pb-4">
+              <h2 className="text-lg font-semibold text-ink">Basic Opportunity Details</h2>
+              <p className="text-xs text-body mt-0.5">
                 Provide the core identification, purpose, and targeted sectors for this credit product.
               </p>
             </div>
@@ -1105,8 +1114,8 @@ export default function PublishOpportunityForm({
             <div className="space-y-6">
               {/* 1. Opportunity Title */}
               <div>
-                <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                  Opportunity Title <span className="text-red-500">*</span>
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  Opportunity Title <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -1116,14 +1125,14 @@ export default function PublishOpportunityForm({
                     clearError('title');
                   }}
                   placeholder="e.g. SME Working Capital & Inventory Line"
-                  className={`w-full h-10 px-3.5 rounded-md border text-xs font-medium text-[#181818] bg-white outline-none transition-colors ${
+                  className={`w-full h-10 px-3.5 rounded-md border text-xs font-medium text-ink bg-white outline-none transition-colors ${
                     errors.title
-                      ? 'border-red-500 bg-red-50/20 focus:border-red-600 focus:ring-1 focus:ring-red-600'
-                      : 'border-[#d1d5db] focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]'
+                      ? 'border-danger bg-danger-soft/20 focus:border-danger focus:ring-1 focus:ring-danger'
+                      : 'border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand'
                   }`}
                 />
                 {errors.title && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
+                  <p className="mt-1 flex items-center gap-1 text-xs text-danger">
                     <AlertCircle className="w-3.5 h-3.5" /> {errors.title}
                   </p>
                 )}
@@ -1132,8 +1141,8 @@ export default function PublishOpportunityForm({
               {/* 2. Offering Financial Institution & Purpose */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Offering Financial Institution / Provider <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Offering Financial Institution / Provider <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -1142,21 +1151,21 @@ export default function PublishOpportunityForm({
                       setProvider(e.target.value);
                       clearError('provider');
                     }}
-                    className={`w-full h-10 px-3.5 rounded-md border text-xs font-medium text-[#181818] bg-white outline-none transition-colors ${
+                    className={`w-full h-10 px-3.5 rounded-md border text-xs font-medium text-ink bg-white outline-none transition-colors ${
                       errors.provider
-                        ? 'border-red-500'
-                        : 'border-[#d1d5db] focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]'
+                        ? 'border-danger'
+                        : 'border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand'
                     }`}
                   />
                   {errors.provider && (
-                    <p className="mt-1 text-xs text-red-600">{errors.provider}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.provider}</p>
                   )}
                 </div>
 
                 {/* Financing Purpose */}
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Financing Purpose <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Financing Purpose <span className="text-danger">*</span>
                   </label>
                   <select
                     value={financingPurpose}
@@ -1164,7 +1173,7 @@ export default function PublishOpportunityForm({
                       setFinancingPurpose(e.target.value);
                       clearError('customPurpose');
                     }}
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-medium text-[#181818] bg-white outline-none focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-medium text-ink bg-white outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   >
                     <option value="Working capital and inventory">Working capital and inventory</option>
                     <option value="Machinery and equipment financing">Machinery and equipment financing</option>
@@ -1178,9 +1187,9 @@ export default function PublishOpportunityForm({
 
               {/* Conditional Custom Purpose input */}
               {financingPurpose === 'Other' && (
-                <div className="p-3 bg-gray-50 border border-gray-200 rounded-md animate-in fade-in duration-150">
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Specify Custom Financing Purpose <span className="text-red-500">*</span>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-md animate-in fade-in duration-150">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Specify Custom Financing Purpose <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -1190,10 +1199,10 @@ export default function PublishOpportunityForm({
                       clearError('customPurpose');
                     }}
                     placeholder="e.g. Green Transition and Solar Energy Installation"
-                    className="w-full h-9 px-3 rounded border border-[#d1d5db] text-xs bg-white focus:border-[#2998d6] outline-none"
+                    className="w-full h-9 px-3 rounded border border-slate-300 text-xs bg-white focus:border-brand outline-none"
                   />
                   {errors.customPurpose && (
-                    <p className="mt-1 text-xs text-red-600">{errors.customPurpose}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.customPurpose}</p>
                   )}
                 </div>
               )}
@@ -1202,10 +1211,10 @@ export default function PublishOpportunityForm({
               <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818]">
-                      Opportunity Description <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-ink">
+                      Opportunity Description <span className="text-danger">*</span>
                     </label>
-                    <span className="text-[11px] text-[#6b7280]">
+                    <span className="text-xs text-slate-500">
                       Format text visually in real-time. Use tools below to apply bold, headings, and lists.
                     </span>
                   </div>
@@ -1213,7 +1222,7 @@ export default function PublishOpportunityForm({
                     <button
                       type="button"
                       onClick={insertTemplate}
-                      className="bg-white hover:bg-sky-50 border border-sky-200 text-[#2998d6] px-2.5 py-1 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-2xs"
+                      className="bg-white hover:bg-sky-50 border border-sky-200 text-brand px-2.5 py-1 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Auto-Fill Template</span>
@@ -1225,7 +1234,7 @@ export default function PublishOpportunityForm({
                           setDescription('');
                           if (editorRef.current) editorRef.current.innerHTML = '';
                         }}
-                        className="text-gray-500 hover:text-red-600 text-xs px-2 py-1 rounded transition-colors"
+                        className="text-slate-500 hover:text-danger text-xs px-2 py-1 rounded transition-colors"
                       >
                         Clear
                       </button>
@@ -1236,17 +1245,17 @@ export default function PublishOpportunityForm({
                 <div
                   className={`border rounded-lg overflow-hidden bg-white transition-all ${
                     errors.description
-                      ? 'border-red-500 ring-1 ring-red-500'
-                      : 'border-[#d1d5db] focus-within:border-[#2998d6] focus-within:ring-1 focus-within:ring-[#2998d6]'
+                      ? 'border-danger ring-1 ring-danger'
+                      : 'border-slate-300 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand'
                   }`}
                 >
                   {/* WYSIWYG Formatting Toolbar */}
-                  <div className="bg-[#f9fafb] border-b border-[#e5e7eb] px-3 py-2 flex flex-wrap items-center gap-1 text-xs">
+                  <div className="bg-surface border-b border-line px-3 py-2 flex flex-wrap items-center gap-1 text-xs">
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('bold')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors"
                       title="Bold (Select text & click)"
                     >
                       <Bold className="w-4 h-4 font-bold" />
@@ -1255,7 +1264,7 @@ export default function PublishOpportunityForm({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('italic')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors"
                       title="Italic (Select text & click)"
                     >
                       <Italic className="w-4 h-4" />
@@ -1264,63 +1273,63 @@ export default function PublishOpportunityForm({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('underline')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors"
                       title="Underline (Select text & click)"
                     >
                       <Underline className="w-4 h-4" />
                     </button>
 
-                    <div className="h-4 w-px bg-gray-300 mx-1" />
+                    <div className="h-4 w-px bg-slate-300 mx-1" />
 
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('formatBlock', '<h3>')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors flex items-center gap-1"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1"
                       title="Section Heading (H3)"
                     >
-                      <Heading3 className="w-4 h-4 text-[#2998d6]" />
-                      <span className="text-[11px] font-bold">Heading</span>
+                      <Heading3 className="w-4 h-4 text-brand" />
+                      <span className="text-xs font-bold">Heading</span>
                     </button>
 
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('insertUnorderedList')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors flex items-center gap-1"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1"
                       title="Bullet List"
                     >
-                      <List className="w-4 h-4 text-[#2998d6]" />
-                      <span className="text-[11px] font-medium hidden sm:inline">Bullets</span>
+                      <List className="w-4 h-4 text-brand" />
+                      <span className="text-xs font-medium hidden sm:inline">Bullets</span>
                     </button>
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('insertOrderedList')}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors flex items-center gap-1"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1"
                       title="Numbered List"
                     >
-                      <ListOrdered className="w-4 h-4 text-[#2998d6]" />
-                      <span className="text-[11px] font-medium hidden sm:inline">Numbered</span>
+                      <ListOrdered className="w-4 h-4 text-brand" />
+                      <span className="text-xs font-medium hidden sm:inline">Numbered</span>
                     </button>
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={insertCallout}
-                      className="p-1.5 hover:bg-white rounded text-[#374151] hover:text-[#181818] border border-transparent hover:border-gray-200 transition-colors flex items-center gap-1"
+                      className="p-1.5 hover:bg-white rounded text-body hover:text-ink border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1"
                       title="Insert Note / Callout Box"
                     >
                       <Quote className="w-4 h-4 text-emerald-600" />
-                      <span className="text-[11px] font-medium">Note Box</span>
+                      <span className="text-xs font-medium">Note Box</span>
                     </button>
 
-                    <div className="h-4 w-px bg-gray-300 mx-1" />
+                    <div className="h-4 w-px bg-slate-300 mx-1" />
 
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => executeFormat('removeFormat')}
-                      className="p-1.5 hover:bg-white rounded text-gray-500 hover:text-gray-800 border border-transparent hover:border-gray-200 transition-colors"
+                      className="p-1.5 hover:bg-white rounded text-slate-500 hover:text-slate-800 border border-transparent hover:border-slate-200 transition-colors"
                       title="Clear Formatting from selection"
                     >
                       <Eraser className="w-3.5 h-3.5" />
@@ -1335,14 +1344,14 @@ export default function PublishOpportunityForm({
                     onInput={handleEditorInput}
                     onBlur={handleEditorInput}
                     onPaste={handleEditorPaste}
-                    className="w-full p-4 text-xs sm:text-sm text-[#181818] leading-relaxed outline-none font-sans min-h-[260px] max-h-[520px] overflow-y-auto bg-white [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-[#181818] [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_h3]:border-b [&_h3]:border-gray-100 [&_h3]:pb-1 [&_p]:my-1.5 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 [&_li]:list-item [&_li]:my-1 [&_blockquote]:border-l-3 [&_blockquote]:border-[#2998d6] [&_blockquote]:bg-sky-50/60 [&_blockquote]:p-2.5 [&_blockquote]:my-2 [&_blockquote]:rounded-r [&_blockquote]:text-[#0369a1] [&_blockquote]:italic"
+                    className="w-full p-4 text-xs sm:text-sm text-ink leading-relaxed outline-none font-sans min-h-[260px] bg-white [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-ink [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_h3]:border-b [&_h3]:border-slate-100 [&_h3]:pb-1 [&_p]:my-1.5 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 [&_li]:list-item [&_li]:my-1 [&_blockquote]:border-l-3 [&_blockquote]:border-brand [&_blockquote]:bg-sky-50/60 [&_blockquote]:p-2.5 [&_blockquote]:my-2 [&_blockquote]:rounded-r [&_blockquote]:text-info-hover [&_blockquote]:italic"
                     style={{ minHeight: '260px' }}
                   />
 
                   {/* Live Status Bar */}
-                  <div className="bg-[#f9fafb] border-t border-[#e5e7eb] px-4 py-2 flex flex-wrap items-center justify-between text-[11px] text-[#6b7280]">
+                  <div className="bg-surface border-t border-line px-4 py-2 flex flex-wrap items-center justify-between text-xs text-slate-500">
                     <span>Visual Formatting: Live styled in-place.</span>
-                    <span className="font-mono font-semibold text-gray-700">
+                    <span className="font-mono font-semibold text-slate-700">
                       {editorRef.current?.innerText
                         ? `${editorRef.current.innerText.trim().split(/\s+/).filter(Boolean).length} words · ${editorRef.current.innerText.length} chars`
                         : '0 words'}
@@ -1350,7 +1359,7 @@ export default function PublishOpportunityForm({
                   </div>
                 </div>
                 {errors.description && (
-                  <p className="mt-1 text-xs text-red-600">{errors.description}</p>
+                  <p className="mt-1 text-xs text-danger">{errors.description}</p>
                 )}
               </div>
 
@@ -1358,15 +1367,15 @@ export default function PublishOpportunityForm({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818]">
+                    <label className="block text-xs font-semibold text-ink">
                       Opportunity Cover / Banner Image{' '}
-                      <span className="text-gray-400 font-normal text-[11px]">(Optional)</span>
+                      <span className="text-slate-400 font-normal text-xs">(Optional)</span>
                     </label>
-                    <span className="text-[11px] text-[#6b7280]">
+                    <span className="text-xs text-slate-500">
                       Attach a promotional banner or facility cover image to display on SME discovery feeds.
                     </span>
                   </div>
-                  <span className="text-[11px] text-gray-500 hidden sm:inline">Recommended: 1200×600px • Max 5MB</span>
+                  <span className="text-xs text-slate-500 hidden sm:inline">Recommended: 1200×600px • Max 5MB</span>
                 </div>
 
                 {!bannerImage ? (
@@ -1377,8 +1386,8 @@ export default function PublishOpportunityForm({
                     onClick={() => fileInputRef.current?.click()}
                     className={`border-2 border-dashed rounded-lg p-5 sm:p-6 text-center cursor-pointer transition-all ${
                       isDraggingImage
-                        ? 'border-[#2998d6] bg-sky-50/70 scale-[0.99]'
-                        : 'border-gray-300 hover:border-[#2998d6] bg-[#fafafa] hover:bg-[#f0f9ff]/40'
+                        ? 'border-brand bg-brand-soft ring-2 ring-brand scale-[0.99]'
+                        : 'border-slate-300 hover:border-brand bg-surface hover:bg-info-soft/40'
                     }`}
                   >
                     <input
@@ -1388,18 +1397,18 @@ export default function PublishOpportunityForm({
                       onChange={handleImageInputChange}
                       className="hidden"
                     />
-                    <div className="w-10 h-10 rounded-full bg-sky-50 text-[#2998d6] flex items-center justify-center mx-auto mb-2 border border-sky-100 shadow-2xs">
+                    <div className="w-10 h-10 rounded-full bg-sky-50 text-brand flex items-center justify-center mx-auto mb-2 border border-sky-100 shadow-sm">
                       <UploadCloud className="w-5 h-5" />
                     </div>
-                    <div className="text-xs font-semibold text-gray-800 mb-0.5">
-                      <span className="text-[#2998d6] hover:underline font-bold">Click to upload banner image</span> or drag and drop
+                    <div className="text-xs font-semibold text-slate-800 mb-0.5">
+                      <span className="text-brand hover:underline font-bold">Click to upload banner image</span> or drag and drop
                     </div>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-xs text-slate-500">
                       PNG, JPG, or WEBP up to 5MB (1200×600px recommended)
                     </p>
                   </div>
                 ) : (
-                  <div className="relative border border-gray-200 rounded-lg overflow-hidden bg-gray-50 group">
+                  <div className="relative border border-slate-200 rounded-lg overflow-hidden bg-slate-50 group">
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -1417,8 +1426,8 @@ export default function PublishOpportunityForm({
 
                       {/* Top Badges */}
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-2">
-                        <span className="bg-white/95 backdrop-blur-xs text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs border border-gray-200/80 flex items-center gap-1.5">
-                          <ImageIcon className="w-3.5 h-3.5 text-[#2998d6]" />
+                        <span className="bg-white/95 backdrop-blur-xs text-slate-800 text-xs font-bold px-2 py-0.5 rounded-md shadow-sm border border-slate-200/80 flex items-center gap-1.5">
+                          <ImageIcon className="w-3.5 h-3.5 text-brand" />
                           <span>Cover Banner Attached</span>
                         </span>
                       </div>
@@ -1431,9 +1440,9 @@ export default function PublishOpportunityForm({
                             e.stopPropagation();
                             fileInputRef.current?.click();
                           }}
-                          className="px-2.5 py-1 bg-white/95 hover:bg-white text-slate-800 text-xs font-semibold rounded-md shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 bg-white/95 hover:bg-white text-slate-800 text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center gap-1 cursor-pointer"
                         >
-                          <Edit3 className="w-3.5 h-3.5 text-[#2998d6]" />
+                          <Edit3 className="w-3.5 h-3.5 text-brand" />
                           <span>Replace</span>
                         </button>
                         <button
@@ -1442,7 +1451,7 @@ export default function PublishOpportunityForm({
                             e.stopPropagation();
                             setBannerImage(null);
                           }}
-                          className="p-1 bg-white/95 hover:bg-red-50 text-slate-700 hover:text-red-600 rounded-md shadow-xs transition-colors cursor-pointer"
+                          className="p-1 bg-white/95 hover:bg-danger-soft text-slate-700 hover:text-danger rounded-md shadow-sm transition-colors cursor-pointer"
                           title="Remove image"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1456,9 +1465,9 @@ export default function PublishOpportunityForm({
                     </div>
 
                     {/* Image footer status strip */}
-                    <div className="p-2.5 bg-white border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+                    <div className="p-2.5 bg-white border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                       <span>Cover photo ready for publication</span>
-                      <span className="text-[#057642] font-semibold flex items-center gap-1">
+                      <span className="text-success font-semibold flex items-center gap-1">
                         <Check className="w-3 h-3" /> Attached
                       </span>
                     </div>
@@ -1466,33 +1475,33 @@ export default function PublishOpportunityForm({
                 )}
 
                 {imageError && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 animate-in fade-in">
+                  <p className="mt-1.5 flex items-center gap-1 text-xs text-danger animate-in fade-in">
                     <AlertCircle className="w-3.5 h-3.5" /> {imageError}
                   </p>
                 )}
               </div>
 
               {/* Optional Expandable Additional Terms and Conditions */}
-              <div className="border border-gray-200 rounded-md overflow-hidden bg-gray-50/50">
+              <div className="border border-slate-200 rounded-md overflow-hidden bg-slate-50/50">
                 <button
                   type="button"
                   onClick={() => setShowTermsSection(!showTermsSection)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-[#374151] hover:bg-gray-100/70 transition-colors"
+                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-body hover:bg-slate-100/70 transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#5e5e5e]" />
+                    <FileText className="w-4 h-4 text-body" />
                     <span>Additional Terms, Covenants &amp; Conditions (Optional)</span>
                   </div>
                   {showTermsSection ? (
-                    <ChevronUp className="w-4 h-4 text-[#5e5e5e]" />
+                    <ChevronUp className="w-4 h-4 text-body" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#5e5e5e]" />
+                    <ChevronDown className="w-4 h-4 text-body" />
                   )}
                 </button>
 
                 {showTermsSection && (
-                  <div className="p-4 bg-white border-t border-gray-200 space-y-2 animate-in fade-in duration-150">
-                    <p className="text-[11px] text-[#6b7280]">
+                  <div className="p-4 bg-white border-t border-slate-200 space-y-2 animate-in fade-in duration-150">
+                    <p className="text-xs text-slate-500">
                       Include any special clauses, disbursement milestones, audit covenants, or insurance requirements.
                     </p>
                     <textarea
@@ -1500,7 +1509,7 @@ export default function PublishOpportunityForm({
                       value={additionalTerms}
                       onChange={(e) => setAdditionalTerms(e.target.value)}
                       placeholder="• Borrower must maintain active digital bookkeeping on Elevata&#10;• Quarterly monitoring report required&#10;• Facility disbursed in two tranches upon milestone verification..."
-                      className="w-full p-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                      className="w-full p-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                     />
                   </div>
                 )}
@@ -1510,33 +1519,33 @@ export default function PublishOpportunityForm({
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818]">
-                      Eligible Business Sectors <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-ink">
+                      Eligible Business Sectors <span className="text-danger">*</span>
                     </label>
-                    <span className="text-[11px] text-[#6b7280]">
+                    <span className="text-xs text-slate-500">
                       SMEs in matching sectors will be highlighted and notified.
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-[#2998d6] bg-sky-50 px-2 py-0.5 rounded text-[11px]">
+                    <span className="font-semibold text-brand bg-sky-50 px-2 py-0.5 rounded text-xs">
                       {selectedSectors.length} selected
                     </span>
-                    <span className="text-gray-300">|</span>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedSectors([...DEFAULT_SECTORS]);
                         clearError('sectors');
                       }}
-                      className="text-xs font-medium text-[#2998d6] hover:underline"
+                      className="text-xs font-medium text-brand hover:underline"
                     >
                       Select All
                     </button>
-                    <span className="text-gray-300">|</span>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
                       onClick={() => setSelectedSectors([])}
-                      className="text-xs font-medium text-gray-500 hover:text-gray-800"
+                      className="text-xs font-medium text-slate-500 hover:text-slate-800"
                     >
                       Clear All
                     </button>
@@ -1545,18 +1554,18 @@ export default function PublishOpportunityForm({
 
                 {/* Compact Search Bar for Sectors */}
                 <div className="relative mb-2.5">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
                   <input
                     type="text"
                     value={sectorSearchQuery}
                     onChange={(e) => setSectorSearchQuery(e.target.value)}
                     placeholder="Search sectors (e.g. Agriculture, Retail, Tech)..."
-                    className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#2998d6] outline-none"
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand outline-none"
                   />
                 </div>
 
                 {/* Sector Pills Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2 bg-gray-50/50 border border-gray-200 rounded-md">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 p-2 bg-slate-50/50 border border-slate-200 rounded-md">
                   {filteredSectorsList.map((sec) => {
                     const isSelected = selectedSectors.includes(sec);
                     return (
@@ -1573,22 +1582,22 @@ export default function PublishOpportunityForm({
                         }}
                         className={`flex items-center justify-between p-2 rounded text-xs text-left transition-all border ${
                           isSelected
-                            ? 'bg-white border-[#2998d6] text-[#2998d6] font-semibold shadow-2xs'
-                            : 'bg-white border-gray-200 text-[#4b5563] hover:border-gray-300'
+                            ? 'bg-brand-soft border-brand text-brand-strong font-semibold ring-1 ring-brand shadow-sm'
+                            : 'bg-white border-slate-200 text-body hover:border-slate-300'
                         }`}
                       >
                         <span className="truncate pr-1">{sec}</span>
                         {isSelected ? (
-                          <CheckSquare className="w-3.5 h-3.5 shrink-0 text-[#2998d6]" />
+                          <CheckSquare className="w-3.5 h-3.5 shrink-0 text-brand" />
                         ) : (
-                          <Square className="w-3.5 h-3.5 shrink-0 text-gray-300" />
+                          <Square className="w-3.5 h-3.5 shrink-0 text-slate-300" />
                         )}
                       </button>
                     );
                   })}
                 </div>
                 {errors.sectors && (
-                  <p className="mt-1 text-xs text-red-600">{errors.sectors}</p>
+                  <p className="mt-1 text-xs text-danger">{errors.sectors}</p>
                 )}
               </div>
 
@@ -1596,18 +1605,18 @@ export default function PublishOpportunityForm({
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818]">
-                      Eligible Geographical Locations <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-ink">
+                      Eligible Geographical Locations <span className="text-danger">*</span>
                     </label>
-                    <span className="text-[11px] text-[#6b7280]">
+                    <span className="text-xs text-slate-500">
                       Selecting a province includes all its districts. You can also exclude specific districts.
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-[#2998d6] bg-sky-50 px-2 py-0.5 rounded text-[11px]">
+                    <span className="font-semibold text-brand bg-sky-50 px-2 py-0.5 rounded text-xs">
                       {selectedLocations.length} locations
                     </span>
-                    <span className="text-gray-300">|</span>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1615,15 +1624,15 @@ export default function PublishOpportunityForm({
                         setSelectedLocations(all);
                         clearError('locations');
                       }}
-                      className="text-xs font-medium text-[#2998d6] hover:underline"
+                      className="text-xs font-medium text-brand hover:underline"
                     >
                       All Rwanda
                     </button>
-                    <span className="text-gray-300">|</span>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
                       onClick={() => setSelectedLocations([])}
-                      className="text-xs font-medium text-gray-500 hover:text-gray-800"
+                      className="text-xs font-medium text-slate-500 hover:text-slate-800"
                     >
                       Clear All
                     </button>
@@ -1632,18 +1641,18 @@ export default function PublishOpportunityForm({
 
                 {/* Location Search */}
                 <div className="relative mb-2.5">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
                   <input
                     type="text"
                     value={locationSearchQuery}
                     onChange={(e) => setLocationSearchQuery(e.target.value)}
                     placeholder="Search province or district (e.g. Kigali, Musanze, Huye)..."
-                    className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#2998d6] outline-none"
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand outline-none"
                   />
                 </div>
 
                 {/* Hierarchical Accordions for Provinces & Districts */}
-                <div className="space-y-2 border border-gray-200 rounded-md p-2 bg-gray-50/40 max-h-64 overflow-y-auto">
+                <div className="space-y-2 border border-slate-200 rounded-md p-2 bg-slate-50/40">
                   {RWANDA_GEOGRAPHY.map((geo) => {
                     const isProvinceActive = selectedLocations.includes(geo.province);
                     const matchingDistricts = geo.districts.filter((d) =>
@@ -1660,26 +1669,26 @@ export default function PublishOpportunityForm({
                     ).length;
 
                     return (
-                      <div key={geo.province} className="bg-white border border-gray-200 rounded-md p-3">
+                      <div key={geo.province} className="bg-white border border-slate-200 rounded-md p-3">
                         <div className="flex items-center justify-between">
                           <label className="flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={isProvinceActive || selectedCountInProvince === geo.districts.length}
                               onChange={() => handleToggleProvince(geo.province, geo.districts)}
-                              className="w-4 h-4 rounded text-[#2998d6] accent-[#2998d6] cursor-pointer"
+                              className="w-4 h-4 rounded text-brand accent-brand cursor-pointer"
                             />
-                            <span className="text-xs font-bold text-[#181818]">
+                            <span className="text-xs font-bold text-ink">
                               {geo.province}
                             </span>
                           </label>
-                          <span className="text-[11px] text-[#6b7280]">
+                          <span className="text-xs text-slate-500">
                             {selectedCountInProvince} of {geo.districts.length} districts
                           </span>
                         </div>
 
                         {/* Districts Pills */}
-                        <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-gray-100">
+                        <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
                           {geo.districts.map((district) => {
                             const isDistSelected = selectedLocations.includes(district);
                             return (
@@ -1689,10 +1698,10 @@ export default function PublishOpportunityForm({
                                 onClick={() =>
                                   handleToggleDistrict(geo.province, district, geo.districts)
                                 }
-                                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors border ${
+                                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors border ${
                                   isDistSelected
-                                    ? 'bg-sky-50 text-[#2998d6] border-[#2998d6]/30 font-semibold'
-                                    : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
+                                    ? 'bg-brand-soft text-brand-strong border-brand font-semibold'
+                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                                 }`}
                               >
                                 {isDistSelected ? '✓ ' : ''}
@@ -1706,20 +1715,20 @@ export default function PublishOpportunityForm({
                   })}
                 </div>
                 {errors.locations && (
-                  <p className="mt-1 text-xs text-red-600">{errors.locations}</p>
+                  <p className="mt-1 text-xs text-danger">{errors.locations}</p>
                 )}
               </div>
 
               {/* 7. Target Stage & Application Deadline */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Target Business Stage (Optional)
                   </label>
                   <select
                     value={targetStage}
                     onChange={(e) => setTargetStage(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-medium text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-medium text-ink bg-white outline-none focus:border-brand"
                   >
                     <option value="All Stages">All Business Stages</option>
                     <option value="Early Stage (0-2 Years)">Early Stage (0 - 2 Years)</option>
@@ -1730,10 +1739,10 @@ export default function PublishOpportunityForm({
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#181818]">
+                    <label className="block text-xs font-semibold text-ink">
                       Application Deadline (Optional)
                     </label>
-                    <label className="flex items-center gap-1.5 text-[11px] text-[#5e5e5e] cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-body cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isRollingDeadline}
@@ -1741,7 +1750,7 @@ export default function PublishOpportunityForm({
                           setIsRollingDeadline(e.target.checked);
                           if (e.target.checked) setDeadline('');
                         }}
-                        className="w-3.5 h-3.5 accent-[#2998d6]"
+                        className="w-3.5 h-3.5 accent-brand"
                       />
                       <span>Continuous / Rolling</span>
                     </label>
@@ -1752,10 +1761,10 @@ export default function PublishOpportunityForm({
                       type="date"
                       value={deadline}
                       onChange={(e) => setDeadline(e.target.value)}
-                      className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                     />
                   ) : (
-                    <div className="h-10 px-3 rounded-md border border-gray-200 bg-gray-50 flex items-center text-xs text-gray-500">
+                    <div className="h-10 px-3 rounded-md border border-slate-200 bg-slate-50 flex items-center text-xs text-slate-500">
                       Applications open continuously with no fixed cutoff date
                     </div>
                   )}
@@ -1769,15 +1778,15 @@ export default function PublishOpportunityForm({
         {/* TAB 2: LOAN TERMS */}
         {/* ==================================================================== */}
         {activeTab === 2 && (
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-150">
-            <div className="border-b border-[#e5e7eb] pb-4 flex justify-between items-center">
+          <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6 animate-in fade-in duration-150">
+            <div className="border-b border-line pb-4 flex justify-between items-center">
               <div>
-                <h2 className="text-base font-bold text-[#181818]">Financial Terms &amp; Conditions</h2>
-                <p className="text-xs text-[#5e5e5e] mt-0.5">
+                <h2 className="text-lg font-semibold text-ink">Financial Terms &amp; Conditions</h2>
+                <p className="text-xs text-body mt-0.5">
                   Define loan amounts, pricing structure, repayment schedules, and security requirements.
                 </p>
               </div>
-              <span className="text-xs font-semibold text-[#2998d6] bg-sky-50 px-2.5 py-1 rounded">
+              <span className="text-xs font-semibold text-brand bg-sky-50 px-2.5 py-1 rounded">
                 Currency: RWF
               </span>
             </div>
@@ -1786,8 +1795,8 @@ export default function PublishOpportunityForm({
               {/* 1. Loan Amount Range (RWF) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Minimum Loan Amount (RWF) <span className="text-[#6b7280] font-normal">(Optional)</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Minimum Loan Amount (RWF) <span className="text-slate-500 font-normal">(Optional)</span>
                   </label>
                   <div className="relative">
                     <input
@@ -1798,19 +1807,19 @@ export default function PublishOpportunityForm({
                         clearError('maxAmount');
                       }}
                       placeholder="e.g. 1000000"
-                      className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                     />
                   </div>
                   {minAmount && Number(minAmount) > 0 && (
-                    <p className="mt-1 text-[11px] text-[#057642] font-medium">
+                    <p className="mt-1 text-xs text-success font-medium">
                       {formatRWF(Number(minAmount))}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Maximum Loan Amount (RWF) <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Maximum Loan Amount (RWF) <span className="text-danger">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -1821,29 +1830,29 @@ export default function PublishOpportunityForm({
                         clearError('maxAmount');
                       }}
                       placeholder="e.g. 25000000"
-                      className={`w-full h-10 px-3 rounded-md border text-xs font-mono text-[#181818] bg-white outline-none transition-colors ${
+                      className={`w-full h-10 px-3 rounded-md border text-xs font-mono text-ink bg-white outline-none transition-colors ${
                         errors.maxAmount
-                          ? 'border-red-500 bg-red-50/20'
-                          : 'border-[#d1d5db] focus:border-[#2998d6]'
+                          ? 'border-danger bg-danger-soft/20'
+                          : 'border-slate-300 focus:border-brand'
                       }`}
                     />
                   </div>
                   {maxAmount && Number(maxAmount) > 0 && (
-                    <p className="mt-1 text-[11px] text-[#2998d6] font-medium">
+                    <p className="mt-1 text-xs text-brand font-medium">
                       Up to {formatRWF(Number(maxAmount))}
                     </p>
                   )}
                   {errors.maxAmount && (
-                    <p className="mt-1 text-xs text-red-600">{errors.maxAmount}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.maxAmount}</p>
                   )}
                 </div>
               </div>
 
               {/* 2. Interest Rate Structure & Percentage */}
-              <div className="p-4 bg-gray-50/60 border border-gray-200 rounded-md space-y-4">
+              <div className="p-4 bg-slate-50/60 border border-slate-200 rounded-md space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-2">
-                    Interest Rate Pricing Structure <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink mb-2">
+                    Interest Rate Pricing Structure <span className="text-danger">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
@@ -1860,12 +1869,12 @@ export default function PublishOpportunityForm({
                         }}
                         className={`p-3 rounded-md border text-left transition-all ${
                           interestRateStructure === struct.id
-                            ? 'bg-white border-[#2998d6] text-[#2998d6] ring-1 ring-[#2998d6] shadow-2xs'
-                            : 'bg-white border-gray-200 text-[#374151] hover:border-gray-300'
+                            ? 'bg-brand-soft border-brand text-brand-strong ring-2 ring-brand shadow-sm'
+                            : 'bg-white border-slate-200 text-body hover:border-slate-300'
                         }`}
                       >
                         <div className="text-xs font-bold">{struct.label}</div>
-                        <div className="text-[11px] text-[#6b7280] mt-0.5">{struct.desc}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{struct.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -1874,9 +1883,9 @@ export default function PublishOpportunityForm({
                 {/* Conditionally Display Interest Rate % */}
                 {interestRateStructure !== 'assessed' && (
                   <div className="max-w-xs animate-in fade-in duration-150">
-                    <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
                       {interestRateStructure === 'fixed' ? 'Annual Fixed Rate (%)' : 'Indicative Benchmark Rate (%)'}{' '}
-                      <span className="text-red-500">*</span>
+                      <span className="text-danger">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -1888,12 +1897,12 @@ export default function PublishOpportunityForm({
                           clearError('interestRate');
                         }}
                         placeholder="e.g. 14.5"
-                        className="w-full h-10 px-3 pr-8 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                        className="w-full h-10 px-3 pr-8 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                       />
-                      <span className="absolute right-3 top-3 text-xs text-gray-500 font-bold">%</span>
+                      <span className="absolute right-3 top-3 text-xs text-slate-500 font-bold">%</span>
                     </div>
                     {errors.interestRate && (
-                      <p className="mt-1 text-xs text-red-600">{errors.interestRate}</p>
+                      <p className="mt-1 text-xs text-danger">{errors.interestRate}</p>
                     )}
                   </div>
                 )}
@@ -1903,17 +1912,17 @@ export default function PublishOpportunityForm({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#181818]">
-                      Repayment Period (Months) <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-ink">
+                      Repayment Period (Months) <span className="text-danger">*</span>
                     </label>
-                    <div className="flex items-center gap-2 text-[11px]">
+                    <div className="flex items-center gap-2 text-xs">
                       <button
                         type="button"
                         onClick={() => setRepaymentTermType('single')}
                         className={`px-2 py-0.5 rounded transition-colors ${
                           repaymentTermType === 'single'
-                            ? 'bg-[#2998d6] text-white font-bold'
-                            : 'text-gray-500 hover:text-gray-800'
+                            ? 'bg-brand text-white font-bold'
+                            : 'text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         Single Term
@@ -1923,8 +1932,8 @@ export default function PublishOpportunityForm({
                         onClick={() => setRepaymentTermType('range')}
                         className={`px-2 py-0.5 rounded transition-colors ${
                           repaymentTermType === 'range'
-                            ? 'bg-[#2998d6] text-white font-bold'
-                            : 'text-gray-500 hover:text-gray-800'
+                            ? 'bg-brand text-white font-bold'
+                            : 'text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         Min - Max Range
@@ -1942,9 +1951,9 @@ export default function PublishOpportunityForm({
                           clearError('singleTermMonths');
                         }}
                         placeholder="e.g. 24"
-                        className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                       />
-                      <span className="text-[11px] text-[#6b7280] mt-1 block">
+                      <span className="text-xs text-slate-500 mt-1 block">
                         Standard duration: {singleTermMonths || 0} months ({Math.round(((Number(singleTermMonths) || 0) / 12) * 10) / 10} years)
                       </span>
                     </div>
@@ -1956,7 +1965,7 @@ export default function PublishOpportunityForm({
                           value={minTermMonths}
                           onChange={(e) => setMinTermMonths(e.target.value)}
                           placeholder="Min (e.g. 6)"
-                          className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                         />
                       </div>
                       <div>
@@ -1968,27 +1977,27 @@ export default function PublishOpportunityForm({
                             clearError('maxTermMonths');
                           }}
                           placeholder="Max (e.g. 36)"
-                          className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                         />
                       </div>
                     </div>
                   )}
                   {errors.maxTermMonths && (
-                    <p className="mt-1 text-xs text-red-600">{errors.maxTermMonths}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.maxTermMonths}</p>
                   )}
                 </div>
 
                 {/* 4. Grace Period */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#181818]">
+                    <label className="block text-xs font-semibold text-ink">
                       Grace Period (Months)
                     </label>
                     <button
                       type="button"
                       onClick={() => setGracePeriodMonths('0')}
-                      className={`text-[11px] font-medium ${
-                        gracePeriodMonths === '0' ? 'text-[#2998d6] font-bold' : 'text-gray-500 hover:text-gray-800'
+                      className={`text-xs font-medium ${
+                        gracePeriodMonths === '0' ? 'text-brand font-bold' : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
                       No Grace Period (0 mos)
@@ -1999,9 +2008,9 @@ export default function PublishOpportunityForm({
                     value={gracePeriodMonths}
                     onChange={(e) => setGracePeriodMonths(e.target.value)}
                     placeholder="e.g. 2"
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                   />
-                  <span className="text-[11px] text-[#6b7280] mt-1 block">
+                  <span className="text-xs text-slate-500 mt-1 block">
                     {Number(gracePeriodMonths) > 0
                       ? `${gracePeriodMonths} months principal deferral before amortisation`
                       : 'Repayment commences immediately in month 1'}
@@ -2013,8 +2022,8 @@ export default function PublishOpportunityForm({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                      Collateral Requirement <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Collateral Requirement <span className="text-danger">*</span>
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
@@ -2031,8 +2040,8 @@ export default function PublishOpportunityForm({
                           }}
                           className={`p-2 rounded-md border text-center text-xs transition-colors cursor-pointer ${
                             collateralRequirement === item.id
-                              ? 'bg-sky-50 border-[#2998d6] text-[#2998d6] font-bold ring-1 ring-[#2998d6]'
-                              : 'bg-white border-gray-200 text-[#4b5563] hover:bg-gray-50'
+                              ? 'bg-brand-soft border-brand text-brand-strong font-bold ring-2 ring-brand'
+                              : 'bg-white border-slate-200 text-body hover:bg-slate-50'
                           }`}
                         >
                           {item.label}
@@ -2042,13 +2051,13 @@ export default function PublishOpportunityForm({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
                       Repayment Frequency
                     </label>
                     <select
                       value={repaymentFrequency}
                       onChange={(e) => setRepaymentFrequency(e.target.value)}
-                      className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-medium text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-medium text-ink bg-white outline-none focus:border-brand"
                     >
                       <option value="Monthly">Monthly Amortisation</option>
                       <option value="Quarterly">Quarterly Amortisation</option>
@@ -2065,14 +2074,14 @@ export default function PublishOpportunityForm({
                   <div className="p-4 bg-sky-50/30 border border-sky-200/90 rounded-lg space-y-3 animate-in fade-in duration-150">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <div>
-                        <label className="block text-xs font-bold text-[#181818]">
-                          Collateral Requirement Description <span className="text-red-500">*</span>
+                        <label className="block text-xs font-bold text-ink">
+                          Collateral Requirement Description <span className="text-danger">*</span>
                         </label>
-                        <span className="text-[11px] text-[#5e5e5e]">
+                        <span className="text-xs text-body">
                           Describe acceptable pledged assets, maximum LTV ratios, valuation, or guarantee terms.
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-gray-500">
+                      <span className="text-xs font-mono text-slate-500">
                         {collateralDescription.trim()
                           ? `${collateralDescription.trim().split(/\s+/).filter(Boolean).length} words · ${collateralDescription.length} chars`
                           : '0 words'}
@@ -2081,7 +2090,7 @@ export default function PublishOpportunityForm({
 
                     {/* Quick Rwanda Collateral Presets */}
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-semibold text-gray-600 block">
+                      <span className="text-xs font-semibold text-slate-600 block">
                         Quick Preset Suggestions (Click to add):
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -2105,7 +2114,7 @@ export default function PublishOpportunityForm({
                               });
                               clearError('collateralDescription');
                             }}
-                            className="text-[11px] px-2.5 py-1 bg-white hover:bg-sky-50 text-gray-700 hover:text-[#2998d6] border border-gray-200 hover:border-sky-300 rounded-md font-medium transition-colors cursor-pointer shadow-2xs text-left"
+                            className="text-xs px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-brand border border-slate-200 hover:border-sky-300 rounded-md font-medium transition-colors cursor-pointer shadow-sm text-left"
                           >
                             + {preset.split('(')[0].trim()}
                           </button>
@@ -2121,14 +2130,14 @@ export default function PublishOpportunityForm({
                         clearError('collateralDescription');
                       }}
                       placeholder="Detail all acceptable collateral criteria, e.g.:&#10;• Registered commercial or residential property title deed (UPI) within Rwanda&#10;• Maximum Loan-to-Value (LTV) ratio of 75% based on an approved independent valuation&#10;• Original title deed deposited with the bank and registered at the Rwanda Land Management and Use Authority&#10;• Comprehensive fire and peril insurance assigned in favor of the lender"
-                      className={`w-full p-3.5 rounded-lg border text-xs sm:text-sm text-[#181818] bg-white outline-none min-h-[160px] leading-relaxed transition-colors font-sans ${
+                      className={`w-full p-3.5 rounded-lg border text-xs sm:text-sm text-ink bg-white outline-none min-h-[160px] leading-relaxed transition-colors font-sans ${
                         errors.collateralDescription
-                          ? 'border-red-500 ring-1 ring-red-500 bg-red-50/20'
-                          : 'border-[#d1d5db] focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]'
+                          ? 'border-danger ring-1 ring-danger bg-danger-soft/20'
+                          : 'border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand'
                       }`}
                     />
                     {errors.collateralDescription && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-red-600 animate-in fade-in">
+                      <p className="mt-1 flex items-center gap-1 text-xs text-danger animate-in fade-in">
                         <AlertCircle className="w-3.5 h-3.5" /> {errors.collateralDescription}
                       </p>
                     )}
@@ -2139,7 +2148,7 @@ export default function PublishOpportunityForm({
               {/* 6. Optional Additional Fees & Loan Conditions */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Additional Fees or Charges (Optional)
                   </label>
                   <input
@@ -2147,12 +2156,12 @@ export default function PublishOpportunityForm({
                     value={additionalFees}
                     onChange={(e) => setAdditionalFees(e.target.value)}
                     placeholder="e.g. 1% arrangement fee, no early settlement penalty"
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Special Loan Conditions / Eligibility Note (Optional)
                   </label>
                   <input
@@ -2160,7 +2169,7 @@ export default function PublishOpportunityForm({
                     value={additionalConditions}
                     onChange={(e) => setAdditionalConditions(e.target.value)}
                     placeholder="e.g. Must have verified bank account in Rwanda"
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -2172,10 +2181,10 @@ export default function PublishOpportunityForm({
         {/* TAB 3: ELIGIBILITY REQUIREMENTS */}
         {/* ==================================================================== */}
         {activeTab === 3 && (
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-150">
-            <div className="border-b border-[#e5e7eb] pb-4">
-              <h2 className="text-base font-bold text-[#181818]">SME Eligibility Criteria</h2>
-              <p className="text-xs text-[#5e5e5e] mt-0.5">
+          <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6 animate-in fade-in duration-150">
+            <div className="border-b border-line pb-4">
+              <h2 className="text-lg font-semibold text-ink">SME Eligibility Criteria</h2>
+              <p className="text-xs text-body mt-0.5">
                 Specify qualifying legal structures, turnover requirements, and matching rules.
               </p>
             </div>
@@ -2183,8 +2192,8 @@ export default function PublishOpportunityForm({
             <div className="space-y-6">
               {/* 1. Legal Structures */}
               <div>
-                <label className="block text-xs font-semibold text-[#181818] mb-2">
-                  Permitted Business Legal Structures <span className="text-red-500">*</span>
+                <label className="block text-xs font-semibold text-ink mb-2">
+                  Permitted Business Legal Structures <span className="text-danger">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {[
@@ -2208,38 +2217,38 @@ export default function PublishOpportunityForm({
                         }}
                         className={`p-3 rounded-md border text-left text-xs transition-all flex items-center justify-between ${
                           isChecked
-                            ? 'bg-sky-50 border-[#2998d6] text-[#2998d6] font-semibold'
-                            : 'bg-white border-gray-200 text-[#4b5563] hover:border-gray-300'
+                            ? 'bg-brand-soft border-brand text-brand-strong font-semibold ring-1 ring-brand'
+                            : 'bg-white border-slate-200 text-body hover:border-slate-300'
                         }`}
                       >
                         <span>{typeItem}</span>
                         {isChecked ? (
-                          <CheckSquare className="w-3.5 h-3.5 text-[#2998d6]" />
+                          <CheckSquare className="w-3.5 h-3.5 text-brand" />
                         ) : (
-                          <Square className="w-3.5 h-3.5 text-gray-300" />
+                          <Square className="w-3.5 h-3.5 text-slate-300" />
                         )}
                       </button>
                     );
                   })}
                 </div>
                 {errors.legalStructures && (
-                  <p className="mt-1 text-xs text-red-600">{errors.legalStructures}</p>
+                  <p className="mt-1 text-xs text-danger">{errors.legalStructures}</p>
                 )}
               </div>
 
               {/* 2. Turnover Requirement */}
-              <div className="p-4 bg-gray-50/60 border border-gray-200 rounded-md space-y-3">
+              <div className="p-4 bg-slate-50/60 border border-slate-200 rounded-md space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#181818]">
+                    <label className="block text-xs font-semibold text-ink">
                       Turnover &amp; Revenue Requirement
                     </label>
-                    <span className="text-[11px] text-[#6b7280]">
+                    <span className="text-xs text-slate-500">
                       Define a minimum revenue threshold on either a monthly or annual basis.
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 p-1 bg-white border border-gray-200 rounded-md">
+                  <div className="flex items-center gap-1.5 p-1 bg-white border border-slate-200 rounded-md">
                     {(['monthly', 'annual', 'none'] as const).map((b) => (
                       <button
                         key={b}
@@ -2247,8 +2256,8 @@ export default function PublishOpportunityForm({
                         onClick={() => setTurnoverBasis(b)}
                         className={`px-3 py-1 rounded text-xs font-semibold transition-colors capitalize ${
                           turnoverBasis === b
-                            ? 'bg-[#2998d6] text-white shadow-2xs'
-                            : 'text-gray-600 hover:text-gray-900'
+                            ? 'bg-brand text-white shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         {b === 'none' ? 'No Requirement' : `${b} Basis`}
@@ -2259,7 +2268,7 @@ export default function PublishOpportunityForm({
 
                 {turnoverBasis !== 'none' && (
                   <div className="max-w-md pt-1 animate-in fade-in duration-150">
-                    <label className="block text-xs font-medium text-[#374151] mb-1">
+                    <label className="block text-xs font-medium text-body mb-1">
                       Minimum {turnoverBasis === 'monthly' ? 'Monthly' : 'Annual'} Turnover (RWF)
                     </label>
                     <input
@@ -2270,20 +2279,20 @@ export default function PublishOpportunityForm({
                         clearError('turnoverAmount');
                       }}
                       placeholder="e.g. 2000000"
-                      className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                     />
                     {turnoverAmount && Number(turnoverAmount) > 0 && (
-                      <div className="mt-1 flex items-center justify-between text-[11px]">
-                        <span className="text-[#057642] font-semibold">
+                      <div className="mt-1 flex items-center justify-between text-xs">
+                        <span className="text-success font-semibold">
                           {formatRWF(Number(turnoverAmount))} / {turnoverBasis === 'monthly' ? 'month' : 'year'}
                         </span>
-                        <span className="text-[#6b7280]">
+                        <span className="text-slate-500">
                           Equivalent to {formatRWF(turnoverBasis === 'monthly' ? Number(turnoverAmount) * 12 : Math.round(Number(turnoverAmount) / 12))} / {turnoverBasis === 'monthly' ? 'year' : 'month'}
                         </span>
                       </div>
                     )}
                     {errors.turnoverAmount && (
-                      <p className="mt-1 text-xs text-red-600">{errors.turnoverAmount}</p>
+                      <p className="mt-1 text-xs text-danger">{errors.turnoverAmount}</p>
                     )}
                   </div>
                 )}
@@ -2292,17 +2301,17 @@ export default function PublishOpportunityForm({
               {/* 3. Operating Age & Other Eligibility */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Minimum Operating Age (Years) <span className="text-[#6b7280] font-normal">(Optional)</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Minimum Operating Age (Years) <span className="text-slate-500 font-normal">(Optional)</span>
                   </label>
                   <input
                     type="number"
                     value={minOperatingAge}
                     onChange={(e) => setMinOperatingAge(e.target.value)}
                     placeholder="e.g. 1"
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs font-mono text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-mono text-ink bg-white outline-none focus:border-brand"
                   />
-                  <span className="text-[11px] text-[#6b7280] mt-1 block">
+                  <span className="text-xs text-slate-500 mt-1 block">
                     {Number(minOperatingAge) > 0
                       ? `Business must have operated for at least ${minOperatingAge} years`
                       : 'Open to new and early stage businesses'}
@@ -2310,29 +2319,29 @@ export default function PublishOpportunityForm({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#181818] mb-1.5">
-                    Other Eligibility Conditions <span className="text-[#6b7280] font-normal">(Optional)</span>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Other Eligibility Conditions <span className="text-slate-500 font-normal">(Optional)</span>
                   </label>
                   <input
                     type="text"
                     value={otherEligibility}
                     onChange={(e) => setOtherEligibility(e.target.value)}
                     placeholder="e.g. Must have a dedicated physical trading premises"
-                    className="w-full h-10 px-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               {/* 4. Sectors & Locations Summary */}
-              <div className="bg-gray-50 border border-gray-200 rounded-md p-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-md p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-[#181818] uppercase tracking-wide">
+                  <span className="text-xs font-bold text-ink uppercase tracking-wide">
                     Targeted Sectors &amp; Locations Summary
                   </span>
                   <button
                     type="button"
                     onClick={() => setActiveTab(1)}
-                    className="text-xs font-semibold text-[#2998d6] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Edit in Tab 1</span>
@@ -2340,15 +2349,15 @@ export default function PublishOpportunityForm({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-[11px] text-gray-500 font-medium block">Sectors:</span>
-                    <p className="text-gray-800 font-medium truncate mt-0.5">
+                    <span className="text-xs text-slate-500 font-medium block">Sectors:</span>
+                    <p className="text-slate-800 font-medium truncate mt-0.5">
                       {selectedSectors.slice(0, 3).join(', ')}
                       {selectedSectors.length > 3 ? ` +${selectedSectors.length - 3} more` : ''}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[11px] text-gray-500 font-medium block">Locations:</span>
-                    <p className="text-gray-800 font-medium truncate mt-0.5">
+                    <span className="text-xs text-slate-500 font-medium block">Locations:</span>
+                    <p className="text-slate-800 font-medium truncate mt-0.5">
                       {selectedLocations.slice(0, 4).join(', ')}
                       {selectedLocations.length > 4 ? ` +${selectedLocations.length - 4} more` : ''}
                     </p>
@@ -2357,32 +2366,32 @@ export default function PublishOpportunityForm({
               </div>
 
               {/* 5. Collapsible Advanced Matching Settings */}
-              <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
+              <div className="border border-slate-200 rounded-md overflow-hidden bg-white">
                 <button
                   type="button"
                   onClick={() => setShowAdvancedMatching(!showAdvancedMatching)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-[#374151] hover:bg-gray-50 transition-colors"
+                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-body hover:bg-slate-50 transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-[#2998d6]" />
+                    <Sliders className="w-4 h-4 text-brand" />
                     <span>Advanced Matching Settings &amp; Thresholds (Optional)</span>
                   </div>
                   {showAdvancedMatching ? (
-                    <ChevronUp className="w-4 h-4 text-[#5e5e5e]" />
+                    <ChevronUp className="w-4 h-4 text-body" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#5e5e5e]" />
+                    <ChevronDown className="w-4 h-4 text-body" />
                   )}
                 </button>
 
                 {showAdvancedMatching && (
-                  <div className="p-5 border-t border-gray-200 space-y-4 bg-gray-50/40 animate-in fade-in duration-150">
-                    <p className="text-[11px] text-[#6b7280]">
+                  <div className="p-5 border-t border-slate-200 space-y-4 bg-slate-50/40 animate-in fade-in duration-150">
+                    <p className="text-xs text-slate-500">
                       These thresholds are optional. If left blank or set to 0, no artificial restriction is applied.
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1">
+                        <label className="block text-xs font-medium text-body mb-1">
                           Min Loan Readiness Score (%)
                         </label>
                         <input
@@ -2392,12 +2401,12 @@ export default function PublishOpportunityForm({
                           value={minReadinessScore}
                           onChange={(e) => setMinReadinessScore(e.target.value)}
                           placeholder="0"
-                          className="w-full h-9 px-2.5 rounded border border-gray-300 text-xs font-mono bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-9 px-2.5 rounded border border-slate-300 text-xs font-mono bg-white outline-none focus:border-brand"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1">
+                        <label className="block text-xs font-medium text-body mb-1">
                           Min Business Health Score (%)
                         </label>
                         <input
@@ -2407,12 +2416,12 @@ export default function PublishOpportunityForm({
                           value={minHealthScore}
                           onChange={(e) => setMinHealthScore(e.target.value)}
                           placeholder="0"
-                          className="w-full h-9 px-2.5 rounded border border-gray-300 text-xs font-mono bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-9 px-2.5 rounded border border-slate-300 text-xs font-mono bg-white outline-none focus:border-brand"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1">
+                        <label className="block text-xs font-medium text-body mb-1">
                           Min Employee Count
                         </label>
                         <input
@@ -2421,12 +2430,12 @@ export default function PublishOpportunityForm({
                           value={minEmployees}
                           onChange={(e) => setMinEmployees(e.target.value)}
                           placeholder="Optional"
-                          className="w-full h-9 px-2.5 rounded border border-gray-300 text-xs font-mono bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-9 px-2.5 rounded border border-slate-300 text-xs font-mono bg-white outline-none focus:border-brand"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1">
+                        <label className="block text-xs font-medium text-body mb-1">
                           Max Debt-to-Revenue (%)
                         </label>
                         <input
@@ -2436,14 +2445,14 @@ export default function PublishOpportunityForm({
                           value={maxDebtToRevenue}
                           onChange={(e) => setMaxDebtToRevenue(e.target.value)}
                           placeholder="Optional"
-                          className="w-full h-9 px-2.5 rounded border border-gray-300 text-xs font-mono bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-9 px-2.5 rounded border border-slate-300 text-xs font-mono bg-white outline-none focus:border-brand"
                         />
                       </div>
                     </div>
 
                     {/* Matching Mode Selector */}
-                    <div className="pt-2 border-t border-gray-200">
-                      <label className="block text-xs font-semibold text-[#181818] mb-2">
+                    <div className="pt-2 border-t border-slate-200">
+                      <label className="block text-xs font-semibold text-ink mb-2">
                         Matching Engine Significance Modes
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -2455,9 +2464,9 @@ export default function PublishOpportunityForm({
                         ].map((crit) => (
                           <div
                             key={crit.id}
-                            className="flex items-center justify-between p-2.5 bg-white border border-gray-200 rounded-md"
+                            className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-md"
                           >
-                            <span className="text-xs font-medium text-[#374151]">{crit.label}</span>
+                            <span className="text-xs font-medium text-body">{crit.label}</span>
                             <div className="flex gap-1">
                               {(['Required', 'Preferred'] as const).map((mode) => (
                                 <button
@@ -2466,12 +2475,12 @@ export default function PublishOpportunityForm({
                                   onClick={() =>
                                     setMatchingModes((prev) => ({ ...prev, [crit.id]: mode }))
                                   }
-                                  className={`px-2.5 py-0.5 rounded text-[11px] font-semibold border transition-colors ${
+                                  className={`px-2.5 py-0.5 rounded text-xs font-semibold border transition-colors ${
                                     matchingModes[crit.id] === mode
                                       ? mode === 'Required'
-                                        ? 'bg-[#2998d6] text-white border-[#2998d6]'
+                                        ? 'bg-brand text-white border-brand'
                                         : 'bg-emerald-600 text-white border-emerald-600'
-                                      : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
+                                      : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
                                   }`}
                                 >
                                   {mode}
@@ -2493,18 +2502,18 @@ export default function PublishOpportunityForm({
         {/* TAB 4: REQUIRED DOCUMENTS */}
         {/* ==================================================================== */}
         {activeTab === 4 && (
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-150">
-            <div className="border-b border-[#e5e7eb] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6 animate-in fade-in duration-150">
+            <div className="border-b border-line pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#181818]">Required Supporting Documents</h2>
-                <p className="text-xs text-[#5e5e5e] mt-0.5">
+                <h2 className="text-lg font-semibold text-ink">Required Supporting Documents</h2>
+                <p className="text-xs text-body mt-0.5">
                   Configure which verified verification documents the applicant SME must provide.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCustomDocInput(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#2998d6] text-xs font-semibold text-[#2998d6] bg-sky-50 hover:bg-sky-100 transition-colors self-start sm:self-auto"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand text-xs font-semibold text-brand bg-sky-50 hover:bg-sky-100 transition-colors self-start sm:self-auto"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Custom Document</span>
@@ -2519,7 +2528,7 @@ export default function PublishOpportunityForm({
                   value={customDocName}
                   onChange={(e) => setCustomDocName(e.target.value)}
                   placeholder="Enter document title (e.g. Export License, Mining Lease)..."
-                  className="w-full sm:flex-1 h-9 px-3 text-xs bg-white border border-gray-300 rounded outline-none focus:border-[#2998d6]"
+                  className="w-full sm:flex-1 h-9 px-3 text-xs bg-white border border-slate-300 rounded outline-none focus:border-brand"
                 />
                 <div className="flex items-center gap-2 self-end sm:self-auto">
                   <button
@@ -2538,7 +2547,7 @@ export default function PublishOpportunityForm({
                         setShowCustomDocInput(false);
                       }
                     }}
-                    className="px-3 py-1.5 bg-[#2998d6] text-white text-xs font-semibold rounded hover:bg-[#1f85be]"
+                    className="px-3 py-1.5 bg-brand text-white text-xs font-semibold rounded hover:bg-brand-hover"
                   >
                     Add
                   </button>
@@ -2548,7 +2557,7 @@ export default function PublishOpportunityForm({
                       setCustomDocName('');
                       setShowCustomDocInput(false);
                     }}
-                    className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-800"
+                    className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800"
                   >
                     Cancel
                   </button>
@@ -2565,24 +2574,24 @@ export default function PublishOpportunityForm({
                     key={docItem.id}
                     className={`p-3.5 rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                       docItem.status === 'Required'
-                        ? 'bg-white border-[#2998d6]/40 shadow-2xs'
+                        ? 'bg-brand-soft border-brand shadow-sm'
                         : docItem.status === 'Optional'
-                        ? 'bg-white border-gray-200'
-                        : 'bg-gray-50/60 border-gray-200 opacity-60'
+                        ? 'bg-white border-slate-200'
+                        : 'bg-slate-50/60 border-slate-200 opacity-60'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FileText
                         className={`w-4 h-4 shrink-0 ${
                           docItem.status === 'Required'
-                            ? 'text-[#2998d6]'
+                            ? 'text-brand'
                             : docItem.status === 'Optional'
-                            ? 'text-[#057642]'
-                            : 'text-gray-400'
+                            ? 'text-success'
+                            : 'text-slate-400'
                         }`}
                       />
                       <div className="min-w-0">
-                        <span className="text-xs font-bold text-[#181818] block truncate">
+                        <span className="text-xs font-bold text-ink block truncate">
                           {docItem.name}
                         </span>
                       </div>
@@ -2590,7 +2599,7 @@ export default function PublishOpportunityForm({
 
                     <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                       {/* 3-way toggle buttons */}
-                      <div className="flex items-center border border-gray-200 rounded-md p-0.5 bg-gray-50">
+                      <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-50">
                         {(['Required', 'Optional', 'Not required'] as const).map((st) => (
                           <button
                             key={st}
@@ -2600,14 +2609,14 @@ export default function PublishOpportunityForm({
                                 prev.map((d) => (d.id === docItem.id ? { ...d, status: st } : d))
                               );
                             }}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors ${
+                            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
                               docItem.status === st
                                 ? st === 'Required'
-                                  ? 'bg-[#2998d6] text-white shadow-2xs'
+                                  ? 'bg-brand text-white shadow-sm'
                                   : st === 'Optional'
-                                  ? 'bg-[#057642] text-white shadow-2xs'
-                                  : 'bg-gray-600 text-white shadow-2xs'
-                                : 'text-gray-600 hover:text-gray-900'
+                                  ? 'bg-success text-white shadow-sm'
+                                  : 'bg-slate-600 text-white shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
                             }`}
                           >
                             {st}
@@ -2621,7 +2630,7 @@ export default function PublishOpportunityForm({
                           onClick={() => {
                             setDocumentDossier((prev) => prev.filter((d) => d.id !== docItem.id));
                           }}
-                          className="p-1 text-gray-400 hover:text-red-600 transition-colors"
+                          className="p-1 text-slate-400 hover:text-danger transition-colors"
                           title="Remove custom document"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2639,29 +2648,29 @@ export default function PublishOpportunityForm({
         {/* TAB 5: GUIDE ACCESSORIES & EXPLAINER MEDIA */}
         {/* ==================================================================== */}
         {activeTab === 5 && (
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-150">
-            <div className="border-b border-[#e5e7eb] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6 animate-in fade-in duration-150">
+            <div className="border-b border-line pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold text-[#181818]">Applicant Guide Accessories &amp; Explainer Media</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#2998d6] border border-sky-200">
+                  <h2 className="text-lg font-semibold text-ink">Applicant Guide Accessories &amp; Explainer Media</h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-brand border border-sky-200">
                     Optional Step
                   </span>
                 </div>
-                <p className="text-xs text-[#5e5e5e] mt-1">
+                <p className="text-xs text-body mt-1">
                   Attach official applicant guidance materials: an explainer document (PDF, DOCX, spreadsheet) and/or an explainer video URL (YouTube, Vimeo, Loom, MP4). If a video is provided, the live interactive preview will be shown to applicants.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
                 {(guideDoc || guideDocUrlInput.trim()) && (
-                  <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-2xs">
+                  <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-sm">
                     <Check className="w-3.5 h-3.5 text-emerald-600" /> Guide Document Ready
                   </span>
                 )}
                 {videoUrlInput.trim() && (
-                  <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1 shadow-2xs">
-                    <Video className="w-3.5 h-3.5 text-indigo-600" /> Video URL Ready
+                  <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-brand-soft text-brand-strong border border-brand-line flex items-center gap-1 shadow-sm">
+                    <Video className="w-3.5 h-3.5 text-brand" /> Video URL Ready
                   </span>
                 )}
               </div>
@@ -2669,24 +2678,24 @@ export default function PublishOpportunityForm({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* LEFT: GUIDE DOCUMENT (UPLOAD OR LINK) */}
-              <div className="p-5 rounded-xl bg-slate-50/50 border border-gray-200 space-y-4 flex flex-col justify-between shadow-2xs">
+              <div className="p-5 rounded-xl bg-slate-50/50 border border-slate-200 space-y-4 flex flex-col justify-between shadow-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-[#181818] flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-[#2998d6]" />
+                    <label className="text-xs font-bold text-ink flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-brand" />
                       <span>1. Official Guide Document</span>
                     </label>
                     {!guideDoc && (
                       <button
                         type="button"
                         onClick={() => setShowDocUrlInput(!showDocUrlInput)}
-                        className="text-[11px] text-[#2998d6] hover:underline font-semibold cursor-pointer"
+                        className="text-xs text-brand hover:underline font-semibold cursor-pointer"
                       >
                         {showDocUrlInput ? 'Upload File Instead' : 'Or Paste Web Link'}
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#6b7280] mb-3">
+                  <p className="text-xs text-slate-500 mb-3">
                     Attach application guidelines handbook, checklist PDF, or eligibility instructions for SMEs.
                   </p>
 
@@ -2700,9 +2709,9 @@ export default function PublishOpportunityForm({
                       />
                     </div>
                   ) : showDocUrlInput ? (
-                    <div className="space-y-3 p-3.5 bg-white rounded-lg border border-gray-200 animate-in fade-in">
+                    <div className="space-y-3 p-3.5 bg-white rounded-lg border border-slate-200 animate-in fade-in">
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Document Title
                         </label>
                         <input
@@ -2710,11 +2719,11 @@ export default function PublishOpportunityForm({
                           value={guideDocNameInput}
                           onChange={(e) => setGuideDocNameInput(e.target.value)}
                           placeholder="e.g. Credit Application Guidelines 2026.pdf"
-                          className="w-full h-8 px-2.5 text-xs rounded border border-gray-300 bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-8 px-2.5 text-xs rounded border border-slate-300 bg-white outline-none focus:border-brand"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Document Web Link (URL)
                         </label>
                         <input
@@ -2722,7 +2731,7 @@ export default function PublishOpportunityForm({
                           value={guideDocUrlInput}
                           onChange={(e) => setGuideDocUrlInput(e.target.value)}
                           placeholder="https://example.com/guidelines.pdf"
-                          className="w-full h-8 px-2.5 text-xs rounded border border-gray-300 bg-white outline-none focus:border-[#2998d6]"
+                          className="w-full h-8 px-2.5 text-xs rounded border border-slate-300 bg-white outline-none focus:border-brand"
                         />
                       </div>
                       {guideDocUrlInput && (
@@ -2749,8 +2758,8 @@ export default function PublishOpportunityForm({
                       onClick={() => docFileInputRef.current?.click()}
                       className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
                         isDraggingDoc
-                          ? 'border-[#2998d6] bg-sky-50'
-                          : 'border-gray-300 hover:border-[#2998d6] bg-white hover:bg-sky-50/30'
+                          ? 'border-brand bg-brand-soft ring-1 ring-brand'
+                          : 'border-slate-300 hover:border-brand bg-white hover:bg-sky-50/30'
                       }`}
                     >
                       <input
@@ -2760,26 +2769,26 @@ export default function PublishOpportunityForm({
                         onChange={handleDocInputChange}
                         className="hidden"
                       />
-                      <div className="w-10 h-10 rounded-full bg-sky-100 text-[#2998d6] flex items-center justify-center mx-auto mb-2">
+                      <div className="w-10 h-10 rounded-full bg-sky-100 text-brand flex items-center justify-center mx-auto mb-2">
                         <UploadCloud className="w-5 h-5" />
                       </div>
-                      <p className="text-xs font-semibold text-gray-800">
-                        <span className="text-[#2998d6] hover:underline font-bold">Click to upload document</span> or drag &amp; drop
+                      <p className="text-xs font-semibold text-slate-800">
+                        <span className="text-brand hover:underline font-bold">Click to upload document</span> or drag &amp; drop
                       </p>
-                      <p className="text-[10px] text-gray-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         PDF, Word (DOC/DOCX), Excel, or Slides up to 25MB
                       </p>
                     </div>
                   )}
 
                   {docUploadError && (
-                    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600">
+                    <p className="mt-1.5 flex items-center gap-1 text-xs text-danger">
                       <AlertCircle className="w-3.5 h-3.5" /> {docUploadError}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-2.5 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
+                <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
                   <span>Status: {guideDoc || guideDocUrlInput.trim() ? 'Document Attached' : 'No document attached'}</span>
                   {(guideDoc || guideDocUrlInput.trim()) && (
                     <span className="text-emerald-700 font-bold flex items-center gap-1">
@@ -2790,24 +2799,24 @@ export default function PublishOpportunityForm({
               </div>
 
               {/* RIGHT: VIDEO EXPLAINER (URL WITH LIVE PREVIEW) */}
-              <div className="p-5 rounded-xl bg-slate-50/50 border border-gray-200 space-y-4 flex flex-col justify-between shadow-2xs">
+              <div className="p-5 rounded-xl bg-slate-50/50 border border-slate-200 space-y-4 flex flex-col justify-between shadow-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-[#181818] flex items-center gap-1.5">
-                      <Video className="w-4 h-4 text-indigo-600" />
+                    <label className="text-xs font-bold text-ink flex items-center gap-1.5">
+                      <Video className="w-4 h-4 text-brand" />
                       <span>2. Video Explainer &amp; Walkthrough URL</span>
                     </label>
                     {videoUrlInput && (
                       <button
                         type="button"
                         onClick={() => setVideoUrlInput('')}
-                        className="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer"
+                        className="text-xs text-danger hover:underline font-semibold cursor-pointer"
                       >
                         Clear Video
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#6b7280] mb-2.5">
+                  <p className="text-xs text-slate-500 mb-2.5">
                     Paste an explainer or walkthrough video link (YouTube, Vimeo, Loom, or direct MP4).
                   </p>
 
@@ -2817,13 +2826,13 @@ export default function PublishOpportunityForm({
                       value={videoUrlInput}
                       onChange={(e) => setVideoUrlInput(e.target.value)}
                       placeholder="e.g. https://www.youtube.com/watch?v=... or https://youtu.be/..."
-                      className="w-full h-9 px-3 text-xs rounded-md border border-gray-300 bg-white outline-none focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6] pr-20"
+                      className="w-full h-9 px-3 text-xs rounded-md border border-slate-300 bg-white outline-none focus:border-brand focus:ring-1 focus:ring-brand pr-20"
                     />
                     {!videoUrlInput && (
                       <button
                         type="button"
                         onClick={() => setVideoUrlInput('https://www.youtube.com/watch?v=dQw4w9WgXcQ')}
-                        className="absolute right-1.5 top-1.5 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2 py-1 rounded transition-colors cursor-pointer"
+                        className="absolute right-1.5 top-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2 py-1 rounded transition-colors cursor-pointer"
                         title="Paste sample YouTube video link"
                       >
                         Sample URL
@@ -2832,21 +2841,21 @@ export default function PublishOpportunityForm({
                   </div>
 
                   {/* Video Quick Platform Badges */}
-                  <div className="flex items-center gap-1.5 mt-2 text-[10px] text-gray-500 flex-wrap">
-                    <span className="font-semibold text-gray-400">Supported:</span>
-                    <span className="px-1.5 py-0.2 rounded bg-white border border-gray-200 text-gray-700 font-mono">YouTube</span>
-                    <span className="px-1.5 py-0.2 rounded bg-white border border-gray-200 text-gray-700 font-mono">Vimeo</span>
-                    <span className="px-1.5 py-0.2 rounded bg-white border border-gray-200 text-gray-700 font-mono">Loom</span>
-                    <span className="px-1.5 py-0.2 rounded bg-white border border-gray-200 text-gray-700 font-mono">Direct MP4</span>
+                  <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-500 flex-wrap">
+                    <span className="font-semibold text-slate-400">Supported:</span>
+                    <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700 font-mono">YouTube</span>
+                    <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700 font-mono">Vimeo</span>
+                    <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700 font-mono">Loom</span>
+                    <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-700 font-mono">Direct MP4</span>
                   </div>
                 </div>
 
                 {/* LIVE VIDEO PREVIEW DISPLAY */}
                 {videoUrlInput.trim() ? (
-                  <div className="mt-3 pt-3 border-t border-gray-200 space-y-1.5">
+                  <div className="mt-3 pt-3 border-t border-slate-200 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-[#2998d6]" />
+                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-brand" />
                         Live Video Preview:
                       </span>
                     </div>
@@ -2856,9 +2865,9 @@ export default function PublishOpportunityForm({
                     />
                   </div>
                 ) : (
-                  <div className="pt-2.5 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
+                  <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
                     <span>Status: No video attached</span>
-                    <span className="text-gray-400">Preview appears when URL is entered</span>
+                    <span className="text-slate-400">Preview appears when URL is entered</span>
                   </div>
                 )}
               </div>
@@ -2872,10 +2881,10 @@ export default function PublishOpportunityForm({
         {activeTab === 6 && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Application Method Config */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-5">
-              <div className="border-b border-[#e5e7eb] pb-4">
-                <h2 className="text-base font-bold text-[#181818]">Application Method &amp; Instructions</h2>
-                <p className="text-xs text-[#5e5e5e] mt-0.5">
+            <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-5">
+              <div className="border-b border-line pb-4">
+                <h2 className="text-lg font-semibold text-ink">Application Method &amp; Instructions</h2>
+                <p className="text-xs text-body mt-0.5">
                   Select how applicant SMEs should submit their loan applications.
                 </p>
               </div>
@@ -2915,24 +2924,24 @@ export default function PublishOpportunityForm({
                     }}
                     className={`p-3.5 rounded-md border text-left transition-all ${
                       applicationMethod === m.id
-                        ? 'bg-sky-50/70 border-[#2998d6] text-[#2998d6] ring-1 ring-[#2998d6] shadow-2xs'
-                        : 'bg-white border-gray-200 text-[#374151] hover:border-gray-300'
+                        ? 'bg-brand-soft border-brand text-brand-strong ring-2 ring-brand shadow-sm'
+                        : 'bg-white border-slate-200 text-body hover:border-slate-300'
                     }`}
                   >
                     <div className="text-xs font-bold">{m.title}</div>
-                    <div className="text-[11px] text-[#6b7280] mt-0.5">{m.desc}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{m.desc}</div>
                   </button>
                 ))}
               </div>
 
               {/* Conditional Fields based on method */}
               {applicationMethod === 'external' && (
-                <div className="p-4 bg-gray-50 border border-gray-200 rounded-md space-y-2 animate-in fade-in duration-150">
-                  <label className="block text-xs font-semibold text-[#181818]">
-                    External Application URL <span className="text-red-500">*</span>
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-2 animate-in fade-in duration-150">
+                  <label className="block text-xs font-semibold text-ink">
+                    External Application URL <span className="text-danger">*</span>
                   </label>
                   <div className="relative">
-                    <ExternalLink className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                    <ExternalLink className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
                     <input
                       type="url"
                       value={externalUrl}
@@ -2941,19 +2950,19 @@ export default function PublishOpportunityForm({
                         clearError('externalUrl');
                       }}
                       placeholder="https://www.yourbank.rw/apply/sme-credit"
-                      className="w-full h-10 pl-9 pr-3 rounded-md border border-[#d1d5db] text-xs bg-white focus:border-[#2998d6] outline-none"
+                      className="w-full h-10 pl-9 pr-3 rounded-md border border-slate-300 text-xs bg-white focus:border-brand outline-none"
                     />
                   </div>
                   {errors.externalUrl && (
-                    <p className="mt-1 text-xs text-red-600">{errors.externalUrl}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.externalUrl}</p>
                   )}
                 </div>
               )}
 
               {applicationMethod === 'contact' && (
-                <div className="p-4 bg-gray-50 border border-gray-200 rounded-md space-y-3 animate-in fade-in duration-150">
-                  <label className="block text-xs font-semibold text-[#181818]">
-                    Loan Officer Contact Details <span className="text-red-500">*</span>
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-3 animate-in fade-in duration-150">
+                  <label className="block text-xs font-semibold text-ink">
+                    Loan Officer Contact Details <span className="text-danger">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -2962,7 +2971,7 @@ export default function PublishOpportunityForm({
                         value={contactPerson}
                         onChange={(e) => setContactPerson(e.target.value)}
                         placeholder="Contact Officer / Team"
-                        className="w-full h-9 px-3 rounded border border-gray-300 text-xs bg-white outline-none focus:border-[#2998d6]"
+                        className="w-full h-9 px-3 rounded border border-slate-300 text-xs bg-white outline-none focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2974,7 +2983,7 @@ export default function PublishOpportunityForm({
                           clearError('contact');
                         }}
                         placeholder="Email: credit@bank.rw"
-                        className="w-full h-9 px-3 rounded border border-gray-300 text-xs bg-white outline-none focus:border-[#2998d6]"
+                        className="w-full h-9 px-3 rounded border border-slate-300 text-xs bg-white outline-none focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2986,20 +2995,20 @@ export default function PublishOpportunityForm({
                           clearError('contact');
                         }}
                         placeholder="Phone: +250 788 123 456"
-                        className="w-full h-9 px-3 rounded border border-gray-300 text-xs bg-white outline-none focus:border-[#2998d6]"
+                        className="w-full h-9 px-3 rounded border border-slate-300 text-xs bg-white outline-none focus:border-brand"
                       />
                     </div>
                   </div>
                   {errors.contact && (
-                    <p className="mt-1 text-xs text-red-600">{errors.contact}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.contact}</p>
                   )}
                 </div>
               )}
 
               {applicationMethod === 'branch' && (
-                <div className="p-4 bg-gray-50 border border-gray-200 rounded-md space-y-2 animate-in fade-in duration-150">
-                  <label className="block text-xs font-semibold text-[#181818]">
-                    Branch Visit Instructions &amp; Desk Addresses <span className="text-red-500">*</span>
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-2 animate-in fade-in duration-150">
+                  <label className="block text-xs font-semibold text-ink">
+                    Branch Visit Instructions &amp; Desk Addresses <span className="text-danger">*</span>
                   </label>
                   <textarea
                     rows={3}
@@ -3009,17 +3018,17 @@ export default function PublishOpportunityForm({
                       clearError('branchInstructions');
                     }}
                     placeholder="Visit any commercial branch in Kigali, Musanze, or Rubavu. Request the SME Credit Desk with your business registration certificate."
-                    className="w-full p-3 rounded-md border border-gray-300 text-xs bg-white outline-none focus:border-[#2998d6]"
+                    className="w-full p-3 rounded-md border border-slate-300 text-xs bg-white outline-none focus:border-brand"
                   />
                   {errors.branchInstructions && (
-                    <p className="mt-1 text-xs text-red-600">{errors.branchInstructions}</p>
+                    <p className="mt-1 text-xs text-danger">{errors.branchInstructions}</p>
                   )}
                 </div>
               )}
 
               {/* Optional General Instructions */}
               <div>
-                <label className="block text-xs font-semibold text-[#181818] mb-1.5">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
                   Special Application Guidelines for SMEs (Optional)
                 </label>
                 <textarea
@@ -3027,33 +3036,33 @@ export default function PublishOpportunityForm({
                   value={applicationInstructions}
                   onChange={(e) => setApplicationInstructions(e.target.value)}
                   placeholder="e.g. Ensure bank statements reflect transactions over the past 6 months before submitting."
-                  className="w-full p-3 rounded-md border border-[#d1d5db] text-xs text-[#181818] bg-white outline-none focus:border-[#2998d6]"
+                  className="w-full p-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             {/* PRE-PUBLICATION SUMMARY REVIEW CARDS */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 sm:p-8 shadow-xs space-y-6">
-              <div className="border-b border-[#e5e7eb] pb-3 flex items-center justify-between">
+            <div className="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-card space-y-6">
+              <div className="border-b border-line pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-[#181818]">Opportunity Review</h3>
-                  <p className="text-xs text-[#5e5e5e]">
+                  <h3 className="text-base font-bold text-ink">Opportunity Review</h3>
+                  <p className="text-xs text-body">
                     Verify all product details before publishing to the SME network.
                   </p>
                 </div>
-                <span className="text-xs font-bold text-[#057642] bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
+                <span className="text-xs font-bold text-success bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
                   Ready to Publish
                 </span>
               </div>
 
               {/* Review Section 1: Overview */}
-              <div className="p-4 bg-gray-50 rounded-md border border-gray-200">
+              <div className="p-4 bg-slate-50 rounded-md border border-slate-200">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-gray-700 uppercase">1. Basic Information</span>
+                  <span className="text-xs font-bold text-slate-700 uppercase">1. Basic Information</span>
                   <button
                     type="button"
                     onClick={() => setActiveTab(1)}
-                    className="text-xs font-semibold text-[#2998d6] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -3061,56 +3070,56 @@ export default function PublishOpportunityForm({
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                   {bannerImage && (
                     <div className="sm:col-span-2 md:col-span-3 mb-1">
-                      <span className="text-gray-500 text-[11px] block mb-1 font-medium">Cover Banner:</span>
-                      <div className="relative w-full h-36 rounded-md overflow-hidden border border-gray-200 bg-gray-100">
+                      <span className="text-slate-500 text-xs block mb-1 font-medium">Cover Banner:</span>
+                      <div className="relative w-full h-36 rounded-md overflow-hidden border border-slate-200 bg-slate-100">
                         <img src={bannerImage} alt="Cover Preview" className="w-full h-full object-cover" />
                       </div>
                     </div>
                   )}
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Title:</span>
-                    <strong className="text-[#181818] font-bold">{title || '—'}</strong>
+                    <span className="text-slate-500 text-xs block">Title:</span>
+                    <strong className="text-ink font-bold">{title || '—'}</strong>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Provider:</span>
-                    <span className="text-[#181818]">{provider || '—'}</span>
+                    <span className="text-slate-500 text-xs block">Provider:</span>
+                    <span className="text-ink">{provider || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Purpose:</span>
-                    <span className="text-[#181818]">
+                    <span className="text-slate-500 text-xs block">Purpose:</span>
+                    <span className="text-ink">
                       {financingPurpose === 'Other' ? customPurpose : financingPurpose}
                     </span>
                   </div>
                   <div className="sm:col-span-2 md:col-span-3">
-                    <span className="text-gray-500 text-[11px] block">Description:</span>
+                    <span className="text-slate-500 text-xs block">Description:</span>
                     <div
-                      className="text-gray-700 mt-1 text-xs leading-relaxed [&>h3]:font-bold [&>h3]:text-xs [&>h3]:mt-2 [&>h3]:text-gray-900 [&>ul]:list-disc [&>ul]:pl-4 [&>ol]:list-decimal [&>ol]:pl-4 [&>blockquote]:border-l-2 [&>blockquote]:border-sky-500 [&>blockquote]:pl-2 [&>blockquote]:italic"
+                      className="text-slate-700 mt-1 text-xs leading-relaxed [&>h3]:font-bold [&>h3]:text-xs [&>h3]:mt-2 [&>h3]:text-slate-900 [&>ul]:list-disc [&>ul]:pl-4 [&>ol]:list-decimal [&>ol]:pl-4 [&>blockquote]:border-l-2 [&>blockquote]:border-sky-500 [&>blockquote]:pl-2 [&>blockquote]:italic"
                       dangerouslySetInnerHTML={{ __html: description }}
                     />
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Deadline:</span>
-                    <span className="text-gray-800">{isRollingDeadline ? 'Continuous / Rolling' : deadline}</span>
+                    <span className="text-slate-500 text-xs block">Deadline:</span>
+                    <span className="text-slate-800">{isRollingDeadline ? 'Continuous / Rolling' : deadline}</span>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-gray-500 text-[11px] block">Target Sectors ({selectedSectors.length}):</span>
-                    <span className="text-gray-800 truncate block">{selectedSectors.join(', ')}</span>
+                    <span className="text-slate-500 text-xs block">Target Sectors ({selectedSectors.length}):</span>
+                    <span className="text-slate-800 truncate block">{selectedSectors.join(', ')}</span>
                   </div>
                 </div>
               </div>
 
               {/* Review Section: Guidance Resources (Guide Doc & Video) */}
               {(guideDoc || guideDocUrlInput.trim() || videoUrlInput.trim()) ? (
-                <div className="p-4 bg-gray-50 rounded-md border border-gray-200 space-y-3">
+                <div className="p-4 bg-slate-50 rounded-md border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-700 uppercase flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#2998d6]" />
+                    <span className="text-xs font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-brand" />
                       <span>5. Guide Accessories &amp; Explainer Media</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab(5)}
-                      className="text-xs font-semibold text-[#2998d6] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-brand hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit
                     </button>
@@ -3119,7 +3128,7 @@ export default function PublishOpportunityForm({
                   {/* Guide Document Review Card */}
                   {(guideDoc || guideDocUrlInput.trim()) && (
                     <div>
-                      <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                         Guide Document:
                       </span>
                       <GuideDocumentCard
@@ -3134,7 +3143,7 @@ export default function PublishOpportunityForm({
                   {/* Video Walkthrough Preview Player */}
                   {videoUrlInput.trim() && (
                     <div>
-                      <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                         Video Walkthrough Preview:
                       </span>
                       <VideoPreviewPlayer
@@ -3147,79 +3156,79 @@ export default function PublishOpportunityForm({
               ) : null}
 
               {/* Review Section 2: Loan Terms */}
-              <div className="p-4 bg-gray-50 rounded-md border border-gray-200">
+              <div className="p-4 bg-slate-50 rounded-md border border-slate-200">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-gray-700 uppercase">2. Financial Terms</span>
+                  <span className="text-xs font-bold text-slate-700 uppercase">2. Financial Terms</span>
                   <button
                     type="button"
                     onClick={() => setActiveTab(2)}
-                    className="text-xs font-semibold text-[#2998d6] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Max Funding:</span>
-                    <strong className="text-[#2998d6] font-bold">{formatRWF(Number(maxAmount) || 0)}</strong>
+                    <span className="text-slate-500 text-xs block">Max Funding:</span>
+                    <strong className="text-brand font-bold">{formatRWF(Number(maxAmount) || 0)}</strong>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Interest Structure:</span>
-                    <span className="text-gray-800 font-semibold">
+                    <span className="text-slate-500 text-xs block">Interest Structure:</span>
+                    <span className="text-slate-800 font-semibold">
                       {interestRateStructure === 'assessed' ? 'Assessed' : `${interestRate}% (${interestRateStructure})`}
                     </span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Repayment Term:</span>
-                    <span className="text-gray-800">
+                    <span className="text-slate-500 text-xs block">Repayment Term:</span>
+                    <span className="text-slate-800">
                       {repaymentTermType === 'single' ? `${singleTermMonths} Months` : `${minTermMonths} - ${maxTermMonths} Months`}
                     </span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Grace Period:</span>
-                    <span className="text-gray-800">{Number(gracePeriodMonths) > 0 ? `${gracePeriodMonths} Months` : 'None'}</span>
+                    <span className="text-slate-500 text-xs block">Grace Period:</span>
+                    <span className="text-slate-800">{Number(gracePeriodMonths) > 0 ? `${gracePeriodMonths} Months` : 'None'}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Collateral:</span>
-                    <span className="text-gray-800 capitalize font-medium">{collateralRequirement.replace('_', ' ')}</span>
+                    <span className="text-slate-500 text-xs block">Collateral:</span>
+                    <span className="text-slate-800 capitalize font-medium">{collateralRequirement.replace('_', ' ')}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Repayment Frequency:</span>
-                    <span className="text-gray-800">{repaymentFrequency}</span>
+                    <span className="text-slate-500 text-xs block">Repayment Frequency:</span>
+                    <span className="text-slate-800">{repaymentFrequency}</span>
                   </div>
                   {collateralRequirement === 'required' && collateralDescription && (
-                    <div className="col-span-2 sm:col-span-4 bg-white p-3 rounded-md border border-gray-200 mt-1">
-                      <span className="text-gray-500 text-[11px] block font-semibold mb-0.5">Collateral Requirement Description:</span>
-                      <p className="text-gray-800 text-xs leading-relaxed">{collateralDescription}</p>
+                    <div className="col-span-2 sm:col-span-4 bg-white p-3 rounded-md border border-slate-200 mt-1">
+                      <span className="text-slate-500 text-xs block font-semibold mb-0.5">Collateral Requirement Description:</span>
+                      <p className="text-slate-800 text-xs leading-relaxed">{collateralDescription}</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Review Section 3: Eligibility & Documents */}
-              <div className="p-4 bg-gray-50 rounded-md border border-gray-200">
+              <div className="p-4 bg-slate-50 rounded-md border border-slate-200">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-gray-700 uppercase">3 &amp; 4. Eligibility &amp; Required Documents</span>
+                  <span className="text-xs font-bold text-slate-700 uppercase">3 &amp; 4. Eligibility &amp; Required Documents</span>
                   <button
                     type="button"
                     onClick={() => setActiveTab(3)}
-                    className="text-xs font-semibold text-[#2998d6] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Turnover Threshold:</span>
-                    <span className="text-gray-800 font-semibold">
+                    <span className="text-slate-500 text-xs block">Turnover Threshold:</span>
+                    <span className="text-slate-800 font-semibold">
                       {turnoverBasis === 'none'
                         ? 'No Minimum'
                         : `${formatRWF(Number(turnoverAmount))} / ${turnoverBasis}`}
                     </span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-[11px] block">Required Documents ({documentDossier.filter(d => d.status === 'Required').length}):</span>
-                    <span className="text-gray-800">
+                    <span className="text-slate-500 text-xs block">Required Documents ({documentDossier.filter(d => d.status === 'Required').length}):</span>
+                    <span className="text-slate-800">
                       {documentDossier.filter(d => d.status === 'Required').map(d => d.name).join(', ') || 'None'}
                     </span>
                   </div>
@@ -3229,55 +3238,57 @@ export default function PublishOpportunityForm({
           </div>
         )}
 
-        {/* Tab Footer Navigation Actions */}
-        <div className="mt-8 pt-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            {activeTab > 1 && (
+        {/* Wizard navigation */}
+        <div className="mt-8 flex flex-col items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-card sm:flex-row">
+          <div className="w-full sm:w-auto">
+            {activeTab > 1 ? (
               <button
                 type="button"
                 onClick={handlePrevTab}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#d1d5db] bg-white hover:bg-gray-50 text-xs font-bold text-[#374151] transition-colors"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-body transition hover:border-slate-300 hover:text-ink"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Previous Tab</span>
+                <ArrowLeft className="h-4 w-4" />
+                Back
               </button>
+            ) : (
+              <span className="text-sm text-slate-500">Step 1 of {wizardTabs.length}</span>
             )}
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="px-4 py-2.5 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-body transition hover:bg-surface hover:text-ink"
             >
-              Save Draft
+              Save draft
             </button>
 
-            {activeTab < 6 ? (
+            {activeTab < wizardTabs.length ? (
               <button
                 type="button"
                 onClick={handleNextTab}
-                className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold transition-all shadow-xs"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"
               >
-                <span>Next Tab: {wizardTabs[activeTab]?.label?.replace(/^\d+\.\s*/, '') || 'Review'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                Next: {wizardTabs[activeTab]?.label?.replace(/^\d+\.\s*/, '') || 'Review'}
+                <ArrowRight className="h-4 w-4" />
               </button>
             ) : (
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleSubmitPublish}
-                className="flex items-center justify-center gap-2 px-8 py-2.5 rounded-md bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-success px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-success-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>{isEditMode ? 'Saving Changes...' : 'Publishing Opportunity...'}</span>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    {isEditMode ? 'Saving…' : 'Publishing…'}
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{isEditMode ? 'Save Opportunity Changes' : 'Publish Loan Opportunity'}</span>
+                    <CheckCircle2 className="h-4 w-4" />
+                    {isEditMode ? 'Save changes' : 'Publish opportunity'}
                   </>
                 )}
               </button>
@@ -3288,22 +3299,36 @@ export default function PublishOpportunityForm({
 
       {/* Discard / Cancel Confirmation Modal */}
       {showDiscardModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 max-w-md w-full shadow-xl animate-in zoom-in-95 duration-150">
-            <h3 className="text-base font-bold text-[#181818]">Discard Publishing Changes?</h3>
-            <p className="text-xs text-[#5e5e5e] mt-1.5 leading-relaxed">
-              You have unsaved changes in this loan publishing form. Would you like to save a draft before returning to the dashboard?
-            </p>
-            <div className="flex items-center justify-end gap-2.5 mt-6">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-white shadow-modal">
+            <div className="flex items-start gap-3.5 px-6 pt-6">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+                <AlertCircle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-lg font-semibold text-ink">Leave without publishing?</h3>
+                <p className="mt-1 text-sm leading-relaxed text-body">
+                  You have unsaved changes. Save a draft so you can finish later, or discard them.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-2 border-t border-line bg-surface px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setShowDiscardModal(false)}
+                className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-body transition hover:bg-white hover:text-ink"
+              >
+                Keep editing
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setShowDiscardModal(false);
                   onCancel();
                 }}
-                className="px-3.5 py-2 rounded text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+                className="inline-flex h-10 items-center rounded-lg border border-danger-line bg-white px-4 text-sm font-semibold text-danger transition hover:bg-danger-soft"
               >
-                Discard &amp; Exit
+                Discard
               </button>
               <button
                 type="button"
@@ -3312,9 +3337,9 @@ export default function PublishOpportunityForm({
                   setShowDiscardModal(false);
                   onCancel();
                 }}
-                className="px-4 py-2 rounded bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold transition-colors"
+                className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"
               >
-                Save Draft &amp; Exit
+                Save draft &amp; exit
               </button>
             </div>
           </div>

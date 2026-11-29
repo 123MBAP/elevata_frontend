@@ -112,6 +112,8 @@ export interface CashInTransaction {
   paymentMethod: string;
   date: string;
   notes?: string;
+  status?: string;
+  metadata?: Record<string, any>;
 }
 
 export interface CashOutTransaction {
@@ -122,6 +124,8 @@ export interface CashOutTransaction {
   paymentMethod: string;
   date: string;
   notes?: string;
+  status?: string;
+  metadata?: Record<string, any>;
 }
 
 export interface OtherActivity {
@@ -140,6 +144,10 @@ export interface SmeProfile {
   id: string;
   name: string;
   sector: 'Retail' | 'Agriculture' | 'Logistics' | 'Technology';
+  /** Exact business category name (drives the category template). */
+  businessType?: string;
+  /** Self-declared operational profile (staff, balance sheet, sectorDetails...). */
+  operational?: Record<string, unknown>;
   ownerName: string;
   email: string;
   healthScore: number;

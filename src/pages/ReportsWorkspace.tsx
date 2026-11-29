@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CalendarDays,
   Download,
@@ -6,685 +6,671 @@ import {
   FileText,
   TrendingUp,
   BarChart3,
-  DollarSign,
-  PieChart,
   ShoppingBag,
   Truck,
   ArrowDownLeft,
-  ArrowUpRight,
-  ShieldCheck,
+  ListChecks,
   Search,
-  Filter,
-  RefreshCw,
-  Printer
+  AlertCircle
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
-  Cell
+  Legend
 } from 'recharts';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
+import { toLocalInputDate, type CashFlowClass, type PnlClass } from '../lib/ledgerClassification';
+import { buildLedger, type LedgerRow, type RowType } from '../lib/ledger';
+import { useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
+import { colors } from '../lib/tokens';
 
 type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
-export type ReportTab = 'pnl' | 'cashflow' | 'sales_journal' | 'purchases_cogs' | 'tax_audit';
+export type ReportTab = 'pnl' | 'cashflow' | 'sales_journal' | 'purchases_cogs' | 'activity_log';
+type PaymentFilter = 'all' | 'settled' | 'unsettled';
 
-type LedgerRow = {
-  date: Date;
-  type: string;
-  typeBadge: 'sale' | 'purchase' | 'cash_in' | 'cash_out' | 'expense' | 'other';
-  description: string;
-  counterparty?: string;
-  category?: string;
-  invoiceRef?: string;
-  paymentMethod?: string;
-  revenue: number;
-  expense: number;
-  net: number;
+const TYPE_BADGE: Record<RowType, string> = {
+  Sale: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Purchase: 'bg-brand-soft text-brand-strong border-brand-line',
+  'Cash In': 'bg-teal-50 text-teal-700 border-teal-200',
+  'Cash Out': 'bg-amber-50 text-amber-700 border-amber-200',
+  Expense: 'bg-amber-50 text-amber-700 border-amber-200',
+  Activity: 'bg-purple-50 text-purple-700 border-purple-200'
 };
 
-const toInputDate = (date: Date) => date.toISOString().slice(0, 10);
-const safeDate = (value: string | undefined) => {
-  const date = value ? new Date(value) : new Date();
-  return Number.isNaN(date.getTime()) ? new Date() : date;
+const PNL_LABEL: Record<PnlClass, string> = {
+  revenue: 'Revenue',
+  other_income: 'Other income',
+  cogs: 'Cost of goods sold',
+  opex: 'Operating expense',
+  none: 'Not in P&L'
+};
+
+const CASHFLOW_LABEL: Record<CashFlowClass, string> = {
+  operating: 'Operating',
+  investing: 'Investing',
+  financing: 'Financing'
 };
 
 const periodStart = (period: Period) => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
-  if (period === 'day') date.setDate(date.getDate() - 1);
   if (period === 'week') date.setDate(date.getDate() - 6);
   if (period === 'month') date.setDate(1);
-  if (period === 'quarter') date.setMonth(date.getMonth() - 3, 1);
+  if (period === 'quarter') date.setMonth(Math.floor(date.getMonth() / 3) * 3, 1);
   if (period === 'year') date.setMonth(0, 1);
   return date;
 };
 
+/** Monday of the week containing `date`, as YYYY-MM-DD. */
+const weekKey = (date: Date) => {
+  const monday = new Date(date);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return monday;
+};
+
+type Totals = {
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  opex: number;
+  netProfit: number;
+  receivables: number;
+  salesCount: number;
+};
+
+const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : null);
+const perUnit = (amount: number, units: number) => (units > 0 ? formatRWF(Math.round(amount / units)) : null);
+
+/** Computes the template's KPI list for the selected period. Missing inputs show a hint instead of a number. */
+const computeHighlights = (template: CategoryTemplate, t: Totals, operational: Record<string, unknown>) => {
+  const details = (operational.sectorDetails || {}) as Record<string, unknown>;
+  const employees = Number(operational.totalEmployees || 0) || Number(operational.fullTimeEmployees || 0) + Number(operational.partTimeEmployees || 0);
+  return template.kpis.map((kpi) => {
+    let value: string | null = null;
+    let hint: string | undefined;
+    switch (kpi.formula) {
+      case 'gross_margin':
+        value = pct(t.grossProfit, t.revenue);
+        break;
+      case 'net_margin':
+        value = pct(t.netProfit, t.revenue);
+        break;
+      case 'cogs_ratio':
+        value = pct(t.cogs, t.revenue);
+        hint = 'Cost of goods sold ÷ revenue';
+        break;
+      case 'expense_ratio':
+        value = pct(t.opex, t.revenue);
+        break;
+      case 'receivables_ratio':
+        value = pct(t.receivables, t.revenue);
+        hint = t.receivables > 0 ? `${formatRWF(t.receivables)} still to collect` : undefined;
+        break;
+      case 'average_sale':
+        value = t.salesCount > 0 ? formatRWF(Math.round(t.revenue / t.salesCount)) : null;
+        break;
+      case 'revenue_per_employee':
+        value = perUnit(t.revenue, employees);
+        if (!employees) hint = 'Add your staff numbers in Business Profile → Workforce';
+        break;
+      case 'revenue_per_unit': {
+        const units = Number(details[kpi.field || ''] || 0);
+        value = perUnit(t.revenue, units);
+        if (!units) {
+          const field = template.profileFields.find((f) => f.key === kpi.field);
+          hint = `Add "${field?.label || kpi.field}" in Business Profile`;
+        }
+        break;
+      }
+    }
+    if (value === null && !hint && t.revenue <= 0) hint = 'No revenue in this period';
+    return { key: kpi.key, label: kpi.label, value, hint };
+  });
+};
+
+const signed = (row: LedgerRow) => (row.direction === 'in' ? row.amount : row.direction === 'out' ? -row.amount : 0);
+
 export default function ReportsWorkspace() {
-  const { activeSme } = useApp();
+  const { activeSme, products } = useApp();
+  const { template } = useBusinessTemplate(activeSme.businessType);
   const [activeTab, setActiveTab] = useState<ReportTab>('pnl');
   const [period, setPeriod] = useState<Period>('month');
-  const [from, setFrom] = useState(toInputDate(periodStart('month')));
-  const [to, setTo] = useState(toInputDate(new Date()));
+  const [from, setFrom] = useState(toLocalInputDate(periodStart('month')));
+  const [to, setTo] = useState(toLocalInputDate(new Date()));
   const [exportOpen, setExportOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | RowType>('all');
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
 
-  // Unified ledger calculation
-  const ledger = useMemo<LedgerRow[]>(() => {
-    const rows: LedgerRow[] = [];
+  // Unified ledger: every money movement, classified (shared with the balance sheet).
+  const ledger = useMemo<LedgerRow[]>(() => buildLedger(activeSme, products), [activeSme, products]);
 
-    // 1. Sales
-    activeSme.sales.forEach((sale) => {
-      const rev = Number(sale.total) || 0;
-      rows.push({
-        date: safeDate(sale.date),
-        type: 'Sale',
-        typeBadge: 'sale',
-        description: sale.product || 'Sale Transaction',
-        counterparty: sale.customer,
-        category: sale.status || 'Completed',
-        invoiceRef: sale.invoiceNumber,
-        paymentMethod: sale.paymentMethod || 'Cash',
-        revenue: rev,
-        expense: 0,
-        net: rev
-      });
-    });
-
-    // 2. Purchases / Restock
-    (activeSme.purchases || []).forEach((purchase) => {
-      const exp = Number(purchase.totalAmount) || 0;
-      rows.push({
-        date: safeDate(purchase.date),
-        type: 'Purchase',
-        typeBadge: 'purchase',
-        description: purchase.items && purchase.items.length > 0 ? `${purchase.items[0].productName}${purchase.items.length > 1 ? ` (+${purchase.items.length - 1} items)` : ''}` : 'Inventory Restock',
-        counterparty: purchase.supplier,
-        category: 'COGS / Inventory',
-        invoiceRef: purchase.invoiceRef,
-        paymentMethod: purchase.paymentMethod || 'Cash',
-        revenue: 0,
-        expense: exp,
-        net: -exp
-      });
-    });
-
-    // 3. Cash Inflows
-    (activeSme.cashIns || []).forEach((cash) => {
-      const rev = Number(cash.amount) || 0;
-      rows.push({
-        date: safeDate(cash.date),
-        type: 'Cash In',
-        typeBadge: 'cash_in',
-        description: cash.reason,
-        counterparty: cash.source,
-        category: cash.category || 'Capital Inflow',
-        paymentMethod: cash.paymentMethod || 'Bank Transfer',
-        revenue: rev,
-        expense: 0,
-        net: rev
-      });
-    });
-
-    // 4. Cash Outflows & OPEX
-    (activeSme.cashOuts || []).forEach((cash) => {
-      const exp = Number(cash.amount) || 0;
-      rows.push({
-        date: safeDate(cash.date),
-        type: 'Cash Out',
-        typeBadge: 'cash_out',
-        description: cash.description,
-        counterparty: cash.category,
-        category: cash.category || 'OPEX',
-        paymentMethod: cash.paymentMethod || 'Cash',
-        revenue: 0,
-        expense: exp,
-        net: -exp
-      });
-    });
-
-    // 5. Legacy Expenses
-    (activeSme.expenses || []).forEach((expense) => {
-      const exp = Number(expense.amount) || 0;
-      rows.push({
-        date: safeDate(expense.date),
-        type: 'Expense',
-        typeBadge: 'expense',
-        description: expense.description,
-        counterparty: expense.category,
-        category: expense.category,
-        revenue: 0,
-        expense: exp,
-        net: -exp
-      });
-    });
-
-    // 6. Other Milestones
-    (activeSme.otherActivities || []).forEach((act) => {
-      const amt = Number(act.amount) || 0;
-      if (amt > 0) {
-        rows.push({
-          date: safeDate(act.date),
-          type: 'Milestone',
-          typeBadge: 'other',
-          description: act.title,
-          counterparty: act.category,
-          category: act.status || 'Milestone',
-          revenue: amt,
-          expense: 0,
-          net: amt
-        });
-      }
-    });
-
-    return rows.sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [activeSme]);
-
-  // Date filtering
   const filteredByDate = useMemo(() => {
     const start = new Date(`${from}T00:00:00`);
-    const end = new Date(`${to}T23:59:59`);
+    const end = new Date(`${to}T23:59:59.999`);
     return ledger.filter((row) => row.date >= start && row.date <= end);
   }, [ledger, from, to]);
 
-  // Tab-specific filtered rows
-  const tabFiltered = useMemo(() => {
-    let rows = filteredByDate;
-    if (activeTab === 'pnl') {
-      rows = filteredByDate;
-    } else if (activeTab === 'cashflow') {
-      rows = filteredByDate.filter(r => ['Sale', 'Purchase', 'Cash In', 'Cash Out'].includes(r.type));
-    } else if (activeTab === 'sales_journal') {
-      rows = filteredByDate.filter(r => r.type === 'Sale');
-    } else if (activeTab === 'purchases_cogs') {
-      rows = filteredByDate.filter(r => r.type === 'Purchase');
-    } else if (activeTab === 'tax_audit') {
-      rows = filteredByDate;
-    }
+  const tabRows = (tab: ReportTab, rows: LedgerRow[]) => {
+    if (tab === 'pnl') return rows.filter((r) => r.pnl !== 'none' || r.type === 'Sale');
+    if (tab === 'cashflow') return rows.filter((r) => r.cashMoved);
+    if (tab === 'sales_journal') return rows.filter((r) => r.type === 'Sale');
+    if (tab === 'purchases_cogs') return rows.filter((r) => r.type === 'Purchase');
+    return rows;
+  };
 
+  const tabFiltered = useMemo(() => {
+    let rows = tabRows(activeTab, filteredByDate);
+    if (typeFilter !== 'all') rows = rows.filter((r) => r.type === typeFilter);
+    if (paymentFilter === 'settled') rows = rows.filter((r) => r.cashMoved);
+    if (paymentFilter === 'unsettled') rows = rows.filter((r) => !r.cashMoved && r.direction !== 'none');
     if (searchTerm.trim()) {
-      const query = searchTerm.toLowerCase();
-      rows = rows.filter(r =>
-        r.description.toLowerCase().includes(query) ||
-        (r.counterparty && r.counterparty.toLowerCase().includes(query)) ||
-        (r.category && r.category.toLowerCase().includes(query)) ||
-        (r.invoiceRef && r.invoiceRef.toLowerCase().includes(query))
+      const q = searchTerm.toLowerCase();
+      rows = rows.filter((r) =>
+        [r.description, r.counterparty, r.category, r.invoiceRef, r.paymentMethod]
+          .some((field) => field && field.toLowerCase().includes(q))
       );
     }
-
-    if (categoryFilter !== 'all') {
-      rows = rows.filter(r => r.type === categoryFilter);
-    }
-
     return rows;
-  }, [filteredByDate, activeTab, searchTerm, categoryFilter]);
+  }, [filteredByDate, activeTab, typeFilter, paymentFilter, searchTerm]);
 
-  // Time-series Chart Data
-  const chartData = useMemo(() => {
-    const buckets = new Map<string, { label: string; Revenue: number; Expenses: number; Net: number }>();
-    filteredByDate.slice().reverse().forEach((row) => {
-      const key = period === 'day'
-        ? toInputDate(row.date)
-        : period === 'week'
-          ? `${row.date.getFullYear()}-W${Math.ceil(row.date.getDate() / 7)}-${row.date.getMonth()}`
-          : period === 'year'
-            ? String(row.date.getFullYear())
-            : `${row.date.getFullYear()}-${row.date.getMonth()}`;
-      const label = period === 'day'
-        ? row.date.toLocaleDateString([], { day: '2-digit', month: 'short' })
-        : period === 'week'
-          ? `Week ${Math.ceil(row.date.getDate() / 7)}, ${row.date.toLocaleDateString([], { month: 'short' })}`
-          : period === 'year'
-            ? String(row.date.getFullYear())
-            : row.date.toLocaleDateString([], { month: 'short', year: '2-digit' });
-
-      const bucket = buckets.get(key) || { label, Revenue: 0, Expenses: 0, Net: 0 };
-      bucket.Revenue += row.revenue;
-      bucket.Expenses += row.expense;
-      bucket.Net += (row.revenue - row.expense);
-      buckets.set(key, bucket);
-    });
-
-    return Array.from(buckets.values());
-  }, [filteredByDate, period]);
-
-  // Aggregated Summary Stats
+  // Financial statements for the selected period.
   const totals = useMemo(() => {
-    const grossRevenue = filteredByDate.reduce((sum, row) => sum + row.revenue, 0);
-    const totalExpenses = filteredByDate.reduce((sum, row) => sum + row.expense, 0);
-    const cogs = filteredByDate.filter(r => r.type === 'Purchase').reduce((sum, r) => sum + r.expense, 0);
-    const opex = filteredByDate.filter(r => ['Expense', 'Cash Out'].includes(r.type)).reduce((sum, r) => sum + r.expense, 0);
-    const netProfit = grossRevenue - totalExpenses;
-    const grossMargin = grossRevenue > 0 ? Math.round(((grossRevenue - cogs) / grossRevenue) * 100) : 0;
-    const netMargin = grossRevenue > 0 ? Math.round((netProfit / grossRevenue) * 100) : 0;
+    const rows = filteredByDate;
+    const sum = (list: LedgerRow[], pick: (r: LedgerRow) => number = (r) => r.amount) => list.reduce((s, r) => s + pick(r), 0);
+
+    const revenue = sum(rows.filter((r) => r.pnl === 'revenue'));
+    const cogs = sum(rows.filter((r) => r.type === 'Sale'), (r) => r.cogs);
+    const cogsMissingLines = sum(rows.filter((r) => r.type === 'Sale'), (r) => r.cogsMissingLines);
+    const grossProfit = revenue - cogs;
+    const opexRows = rows.filter((r) => r.pnl === 'opex');
+    const opex = sum(opexRows);
+    const opexByCategory = Array.from(
+      opexRows.reduce((map, r) => map.set(r.category || 'Other', (map.get(r.category || 'Other') || 0) + r.amount), new Map<string, number>())
+    ).sort((a, b) => b[1] - a[1]);
+    const otherIncome = sum(rows.filter((r) => r.pnl === 'other_income'));
+    const operatingProfit = grossProfit - opex;
+    const netProfit = operatingProfit + otherIncome;
+
+    const cashRows = rows.filter((r) => r.cashMoved);
+    const flow = (section: CashFlowClass) => {
+      const list = cashRows.filter((r) => r.cashFlow === section);
+      const inflow = sum(list.filter((r) => r.direction === 'in'));
+      const outflow = sum(list.filter((r) => r.direction === 'out'));
+      return { inflow, outflow, net: inflow - outflow };
+    };
+    const operating = flow('operating');
+    const investing = flow('investing');
+    const financing = flow('financing');
+
+    const receivables = sum(rows.filter((r) => r.type === 'Sale' && r.direction === 'in' && !r.cashMoved));
+    const payables = sum(rows.filter((r) => r.type === 'Purchase' && r.direction === 'out' && !r.cashMoved));
+    const purchasesTotal = sum(rows.filter((r) => r.type === 'Purchase' && r.direction === 'out'));
+    const salesCount = rows.filter((r) => r.type === 'Sale' && r.direction === 'in').length;
 
     return {
-      grossRevenue,
-      totalExpenses,
+      revenue,
       cogs,
+      cogsMissingLines,
+      grossProfit,
+      grossMargin: revenue > 0 ? Math.round((grossProfit / revenue) * 100) : 0,
       opex,
+      opexByCategory,
+      otherIncome,
+      operatingProfit,
       netProfit,
-      grossMargin,
-      netMargin,
-      count: filteredByDate.length
+      netMargin: revenue > 0 ? Math.round((netProfit / revenue) * 100) : 0,
+      operating,
+      investing,
+      financing,
+      netCash: operating.net + investing.net + financing.net,
+      receivables,
+      payables,
+      purchasesTotal,
+      salesCount
     };
   }, [filteredByDate]);
 
+  const highlights = useMemo(
+    () => computeHighlights(template, totals, (activeSme.operational || {}) as Record<string, unknown>),
+    [template, totals, activeSme.operational]
+  );
+
+  // Chart: P&L view per bucket (revenue, costs = COGS + opex, profit).
+  const chartData = useMemo(() => {
+    const buckets = new Map<string, { label: string; Revenue: number; Costs: number; Profit: number }>();
+    filteredByDate.slice().reverse().forEach((row) => {
+      const revenue = row.pnl === 'revenue' || row.pnl === 'other_income' ? row.amount : 0;
+      const costs = row.cogs + (row.pnl === 'opex' ? row.amount : 0);
+      if (!revenue && !costs) return;
+      let key: string;
+      let label: string;
+      if (period === 'day' || period === 'week') {
+        key = toLocalInputDate(row.date);
+        label = row.date.toLocaleDateString([], { day: '2-digit', month: 'short' });
+      } else if (period === 'month') {
+        const monday = weekKey(row.date);
+        key = toLocalInputDate(monday);
+        label = `Week of ${monday.toLocaleDateString([], { day: '2-digit', month: 'short' })}`;
+      } else {
+        key = `${row.date.getFullYear()}-${String(row.date.getMonth() + 1).padStart(2, '0')}`;
+        label = row.date.toLocaleDateString([], { month: 'short', year: '2-digit' });
+      }
+      const bucket = buckets.get(key) || { label, Revenue: 0, Costs: 0, Profit: 0 };
+      bucket.Revenue += revenue;
+      bucket.Costs += costs;
+      bucket.Profit += revenue - costs;
+      buckets.set(key, bucket);
+    });
+    return Array.from(buckets.values());
+  }, [filteredByDate, period]);
+
   const selectPeriod = (next: Period) => {
     setPeriod(next);
-    setFrom(toInputDate(periodStart(next)));
-    setTo(toInputDate(new Date()));
+    setFrom(toLocalInputDate(periodStart(next)));
+    setTo(toLocalInputDate(new Date()));
   };
 
-  // Export handlers
+  const tabsConfig: { id: ReportTab; label: string; icon: React.ReactNode; color: string }[] = [
+    { id: 'pnl', label: 'Profit & Loss', icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-600' },
+    { id: 'cashflow', label: 'Cash Flow', icon: <ArrowDownLeft className="w-4 h-4" />, color: 'text-teal-600' },
+    { id: 'sales_journal', label: template.journals.sales.label, icon: <ShoppingBag className="w-4 h-4" />, color: 'text-brand' },
+    { id: 'purchases_cogs', label: template.tracksStock ? `${template.journals.purchases.label} & Stock Cost` : template.journals.purchases.label, icon: <Truck className="w-4 h-4" />, color: 'text-amber-600' },
+    { id: 'activity_log', label: 'Full Activity Log', icon: <ListChecks className="w-4 h-4" />, color: 'text-purple-600' }
+  ];
+  const activeTabLabel = tabsConfig.find((t) => t.id === activeTab)?.label || 'Report';
+
+  // Statement lines for the active tab (used on screen and in exports).
+  const statementLines = useMemo<{ label: string; amount: number; strong?: boolean; indent?: boolean }[]>(() => {
+    if (activeTab === 'pnl') {
+      return [
+        { label: 'Sales revenue', amount: totals.revenue },
+        { label: 'Cost of goods sold', amount: -totals.cogs },
+        { label: 'Gross profit', amount: totals.grossProfit, strong: true },
+        ...totals.opexByCategory.map(([label, amount]) => ({ label, amount: -amount, indent: true })),
+        { label: 'Total operating expenses', amount: -totals.opex },
+        { label: 'Operating profit', amount: totals.operatingProfit, strong: true },
+        { label: 'Other income (grants, other)', amount: totals.otherIncome },
+        { label: 'Net profit', amount: totals.netProfit, strong: true }
+      ];
+    }
+    if (activeTab === 'cashflow') {
+      const section = (name: string, f: { inflow: number; outflow: number; net: number }) => [
+        { label: `${name} — money in`, amount: f.inflow, indent: true },
+        { label: `${name} — money out`, amount: -f.outflow, indent: true },
+        { label: `Net ${name.toLowerCase()} cash`, amount: f.net, strong: true }
+      ];
+      return [
+        ...section('Operating', totals.operating),
+        ...section('Investing', totals.investing),
+        ...section('Financing', totals.financing),
+        { label: 'Net change in cash', amount: totals.netCash, strong: true }
+      ];
+    }
+    if (activeTab === 'sales_journal') {
+      return [
+        { label: 'Total sales', amount: totals.revenue, strong: true },
+        { label: 'Paid', amount: totals.revenue - totals.receivables, indent: true },
+        { label: 'Not paid yet (owed by customers)', amount: totals.receivables, indent: true },
+        { label: 'Cost of goods sold', amount: -totals.cogs },
+        { label: 'Gross profit', amount: totals.grossProfit, strong: true }
+      ];
+    }
+    if (activeTab === 'purchases_cogs') {
+      return [
+        { label: 'Stock purchased in period', amount: totals.purchasesTotal, strong: true },
+        { label: 'Paid', amount: totals.purchasesTotal - totals.payables, indent: true },
+        { label: 'Not paid yet (owed to suppliers)', amount: totals.payables, indent: true },
+        { label: 'Cost of goods actually sold', amount: totals.cogs, strong: true }
+      ];
+    }
+    return [];
+  }, [activeTab, totals]);
+
+  const fileBase = `${activeSme.name.replace(/\W+/g, '_')}_${activeTab}_${from}_${to}`;
   const exportRows = tabFiltered.map((row) => ({
-    Date: row.date.toLocaleDateString(),
+    Date: toLocalInputDate(row.date),
     Type: row.type,
-    Counterparty: row.counterparty || '—',
     Description: row.description,
-    Reference: row.invoiceRef || '—',
-    Payment_Method: row.paymentMethod || '—',
-    Revenue_RWF: row.revenue,
-    Expense_RWF: row.expense,
-    Net_RWF: row.net
+    Counterparty: row.counterparty || '',
+    Category: row.category || '',
+    Reference: row.invoiceRef || '',
+    Payment_Method: row.paymentMethod || '',
+    Status: row.status,
+    PnL_Line: PNL_LABEL[row.pnl],
+    Cash_Flow_Section: row.cashMoved ? CASHFLOW_LABEL[row.cashFlow] : 'No cash moved',
+    Amount_RWF: signed(row),
+    Note: row.note || ''
   }));
 
   const exportExcel = () => {
     const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.json_to_sheet(exportRows);
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Financial Report');
-    XLSX.writeFile(workbook, `${activeSme.name.replace(/\W+/g, '_')}_Financial_Report_${from}_${to}.xlsx`);
+    if (statementLines.length) {
+      const sheet = XLSX.utils.json_to_sheet(statementLines.map((l) => ({ Line: l.label, Amount_RWF: l.amount })));
+      XLSX.utils.book_append_sheet(workbook, sheet, 'Statement');
+    }
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportRows), 'Entries');
+    XLSX.writeFile(workbook, `${fileBase}.xlsx`);
     setExportOpen(false);
   };
 
   const exportPdf = () => {
     const doc = new jsPDF({ orientation: 'landscape' });
     doc.setFontSize(16);
-    doc.text(`${activeSme.name} — Financial & Accounting Report`, 14, 15);
+    doc.text(`${activeSme.name} — ${activeTabLabel}`, 14, 15);
     doc.setFontSize(9);
-    doc.text(`Reporting Period: ${from} to ${to} | Generated on: ${new Date().toLocaleDateString()}`, 14, 21);
-    doc.text(`Total Revenue: ${formatRWF(totals.grossRevenue)} | Expenses: ${formatRWF(totals.totalExpenses)} | Net Operating Income: ${formatRWF(totals.netProfit)}`, 14, 26);
-
+    doc.text(`Period: ${from} to ${to} | Generated: ${toLocalInputDate(new Date())} | Unaudited, prepared from recorded activities`, 14, 21);
+    let startY = 26;
+    if (statementLines.length) {
+      autoTable(doc, {
+        startY,
+        head: [['Statement line', 'Amount (FRW)']],
+        body: statementLines.map((l) => [`${l.indent ? '   ' : ''}${l.label}`, l.amount.toLocaleString()]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [41, 152, 214] },
+        tableWidth: 140
+      });
+      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
+    }
     autoTable(doc, {
-      startY: 30,
-      head: [['Date', 'Type', 'Entity / Party', 'Description', 'Ref #', 'Payment', 'Revenue (FRW)', 'Expense (FRW)', 'Net (FRW)']],
-      body: exportRows.map((r) => [
-        r.Date,
-        r.Type,
-        r.Counterparty,
-        r.Description,
-        r.Reference,
-        r.Payment_Method,
-        r.Revenue_RWF.toLocaleString(),
-        r.Expense_RWF.toLocaleString(),
-        r.Net_RWF.toLocaleString()
-      ]),
-      styles: { fontSize: 8 },
+      startY,
+      head: [['Date', 'Type', 'Description', 'Party', 'Ref #', 'Payment', 'Status', 'P&L line', 'Amount (FRW)']],
+      body: exportRows.map((r) => [r.Date, r.Type, r.Description, r.Counterparty, r.Reference, r.Payment_Method, r.Status, r.PnL_Line, r.Amount_RWF.toLocaleString()]),
+      styles: { fontSize: 7 },
       headStyles: { fillColor: [41, 152, 214] }
     });
-    doc.save(`${activeSme.name.replace(/\W+/g, '_')}_Financial_Report_${from}_${to}.pdf`);
+    doc.save(`${fileBase}.pdf`);
     setExportOpen(false);
   };
 
-  const tabsConfig = [
-    { id: 'pnl' as ReportTab, label: 'Income Statement (P&L)', icon: <TrendingUp className="w-4 h-4" />, count: filteredByDate.length, color: 'text-emerald-600' },
-    { id: 'cashflow' as ReportTab, label: 'Cashflow Statement', icon: <ArrowDownLeft className="w-4 h-4" />, count: filteredByDate.filter(r => ['Sale', 'Purchase', 'Cash In', 'Cash Out'].includes(r.type)).length, color: 'text-teal-600' },
-    { id: 'sales_journal' as ReportTab, label: 'Sales Book Analysis', icon: <ShoppingBag className="w-4 h-4" />, count: filteredByDate.filter(r => r.type === 'Sale').length, color: 'text-blue-600' },
-    { id: 'purchases_cogs' as ReportTab, label: 'Purchases & COGS', icon: <Truck className="w-4 h-4" />, count: filteredByDate.filter(r => r.type === 'Purchase').length, color: 'text-amber-600' },
-    { id: 'tax_audit' as ReportTab, label: 'Audit & Compliance Log', icon: <ShieldCheck className="w-4 h-4" />, count: filteredByDate.length, color: 'text-purple-600' }
-  ];
+  const tabCount = (tab: ReportTab) => tabRows(tab, filteredByDate).length;
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* ========================================================================= */}
-      {/* 1. TOP HEADER TITLE & EXPORT WORKSPACE BAR */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-            Financial &amp; Accounting Intelligence Reports
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Audit-grade reporting, financial statements, and real-time cashflow analytics for <span className="font-semibold text-slate-700">{activeSme.name}</span>.
-          </p>
+    <div className="space-y-5 pb-12">
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BarChart3 className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Financial reports</h1>
+            <p className="truncate text-sm text-white/80">
+              Profit, cash flow and journals for {activeSme.name} — prepared from your records (not audited).
+            </p>
+          </div>
         </div>
-
-        <div className="relative flex items-center gap-2 self-start sm:self-auto">
+        <div className="relative flex items-stretch bg-brand-strong">
           <button
             type="button"
-            onClick={() => setExportOpen(v => !v)}
-            disabled={!tabFiltered.length}
-            className="accounting-btn-primary"
+            onClick={() => setExportOpen((v) => !v)}
+            disabled={!tabFiltered.length && !statementLines.length}
+            className="cell-btn cell-btn-warning flex-1 border-l border-white/40 disabled:opacity-60"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export Statement</span>
+            <Download /> Export {activeTabLabel}
           </button>
-
           {exportOpen && (
-            <div className="absolute right-0 top-10 z-30 w-48 rounded-[4px] border border-[#cbd5e1] bg-white p-1.5 shadow-xl">
-              <button
-                type="button"
-                onClick={exportPdf}
-                className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                <FileText className="h-4 w-4 text-[#2998d6]" />
-                <span>Export Audit PDF</span>
+            <div className="absolute right-0 top-full z-30 w-52 border border-slate-400 bg-white shadow-modal">
+              <button type="button" onClick={exportPdf} className="flex w-full items-center gap-2 border-b border-line px-3 py-2.5 text-sm font-medium text-ink hover:bg-brand-soft">
+                <FileText className="h-4 w-4 text-brand" /> Export PDF
               </button>
-              <button
-                type="button"
-                onClick={exportExcel}
-                className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                <span>Export Excel (.XLSX)</span>
+              <button type="button" onClick={exportExcel} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-medium text-ink hover:bg-brand-soft">
+                <FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel (.xlsx)
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. MAIN FOLDER TAB NAVIGATION CARD (Connected to Card Body) */}
-      {/* ========================================================================= */}
-      <div className="relative">
-
-        {/* MAIN WHITE CARD CONTAINER */}
-        <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none space-y-6">
-          {/* Top 3 Solid Cyan Select / Filter Dropdowns Bar */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            <div>
-              <label className="accounting-label">Reporting Period Scope</label>
-              <select
-                value={period}
-                onChange={(e) => selectPeriod(e.target.value as Period)}
-                className="accounting-select w-full"
+      {/* ===== Report tabs + filters ===== */}
+      <section className="cell-panel">
+        <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400">
+          {tabsConfig.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                  isActive ? 'bg-brand text-white' : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
+                }`}
               >
-                <option value="day">Today (24 Hours)</option>
-                <option value="week">Past 7 Days</option>
-                <option value="month">Current Month to Date</option>
-                <option value="quarter">Current Quarter (3 Months)</option>
-                <option value="year">Full Year (12 Months)</option>
-              </select>
-            </div>
+                <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                {tab.label}
+                <span className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {tabCount(tab.id)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-            <div>
-              <label className="accounting-label">Activity Category Filter</label>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="accounting-select w-full"
-              >
-                <option value="all">All Transaction Types</option>
-                <option value="Sale">Sales Revenue Only</option>
-                <option value="Purchase">Purchases &amp; Restock Only</option>
-                <option value="Cash In">Cash Inflows Only</option>
-                <option value="Cash Out">Cash Outflows &amp; OPEX Only</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="accounting-label">Ledger Audit Status</label>
-              <select
-                value="Confirmed"
-                className="accounting-select w-full opacity-85 cursor-not-allowed"
-                disabled
-              >
-                <option value="Confirmed">Audited &amp; Reconciled (100%)</option>
-                <option value="Draft">Draft Ledgers</option>
-              </select>
-            </div>
+        <div className="cell-toolbar">
+          <select value={period} onChange={(e) => selectPeriod(e.target.value as Period)} className="w-48 px-3" aria-label="Reporting period">
+            <option value="day">Today</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">This month to date</option>
+            <option value="quarter">This quarter to date</option>
+            <option value="year">This year to date</option>
+          </select>
+          <label className="flex items-center bg-white pl-3 text-xs font-semibold text-slate-500">
+            From
+            <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40 px-2" />
+          </label>
+          <label className="flex items-center bg-white pl-3 text-xs font-semibold text-slate-500">
+            To
+            <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40 px-2" />
+          </label>
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | RowType)} className="w-44 px-3" aria-label="Entry type">
+            <option value="all">All entry types</option>
+            <option value="Sale">Sales</option>
+            <option value="Purchase">Purchases</option>
+            <option value="Cash In">Cash in</option>
+            <option value="Cash Out">Cash out</option>
+            <option value="Expense">Expenses (older)</option>
+            <option value="Activity">Activities</option>
+          </select>
+          <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)} className="w-48 px-3" aria-label="Payment status">
+            <option value="all">Any payment status</option>
+            <option value="settled">Paid / cash moved</option>
+            <option value="unsettled">Not paid yet</option>
+          </select>
+          <div className="relative min-w-[200px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input type="text" placeholder="Search description, party, ref…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3" />
           </div>
+        </div>
+        <div className="flex items-center gap-2 border-b border-slate-300 bg-surface px-4 py-2 text-sm text-slate-600">
+          <CalendarDays className="h-4 w-4 text-brand" />
+          <strong className="font-mono text-ink">{filteredByDate.length}</strong> entries between {from} and {to}
+        </div>
 
-          {/* Date Range Selection & Search Row */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 pb-2 border-b border-[#e2e8f0]">
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <label className="accounting-label">Date From</label>
-                <input
-                  type="date"
-                  value={from}
-                  max={to}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="accounting-input w-36 text-xs"
-                />
-              </div>
-              <div>
-                <label className="accounting-label">Date To</label>
-                <input
-                  type="date"
-                  value={to}
-                  min={from}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="accounting-input w-36 text-xs"
-                />
-              </div>
-              <div className="self-end pb-0.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
-                  <CalendarDays className="w-3.5 h-3.5 text-[#2998d6]" />
-                  <span>{filteredByDate.length} ledger entries</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="relative w-full sm:w-64 self-end">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search transactions, ref, parties..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="accounting-input w-full pl-8 text-xs"
-              />
-            </div>
+        {/* KPIs */}
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head">{template.terms.sales} revenue</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(totals.revenue)}</div>
+            <div className="stat-hint">{totals.salesCount} {template.terms.sales.toLowerCase()} · {formatRWF(totals.receivables)} unpaid</div>
           </div>
-
-          {/* ========================================================================= */}
-          {/* 3. EXECUTIVE FINANCIAL KPI METRIC CARDS */}
-          {/* ========================================================================= */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Gross Operating Revenue</span>
-              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-emerald-700">
-                {formatRWF(totals.grossRevenue)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span className="text-emerald-600 font-semibold">Inflow Credit</span> · {filteredByDate.filter(r => r.revenue > 0).length} transactions
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Total Operating Expenses (COGS+OPEX)</span>
-              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-rose-700">
-                {formatRWF(totals.totalExpenses)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span>COGS: {formatRWF(totals.cogs)}</span> · <span>OPEX: {formatRWF(totals.opex)}</span>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Net Operating Income (EBIT)</span>
-              <div className={`mt-1 text-lg sm:text-xl font-bold font-mono ${totals.netProfit >= 0 ? 'text-[#2998d6]' : 'text-rose-700'}`}>
-                {formatRWF(totals.netProfit)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span className={`font-semibold ${totals.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {totals.netProfit >= 0 ? 'Net Surplus' : 'Net Deficit'}
-                </span>
-                <span>· Cash generation</span>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Operating Profit Margin</span>
-              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-purple-700">
-                {totals.netMargin}%
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span>Gross Margin: <strong className="text-slate-700">{totals.grossMargin}%</strong></span>
-              </div>
-            </div>
+          <div>
+            <div className="stat-head">Gross profit</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.grossProfit >= 0 ? '' : 'text-danger'}`}>{formatRWF(totals.grossProfit)}</div>
+            <div className="stat-hint">Margin {totals.grossMargin}% · cost of goods {formatRWF(totals.cogs)}</div>
           </div>
+          <div>
+            <div className="stat-head">Net profit</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.netProfit >= 0 ? 'text-brand' : 'text-danger'}`}>{formatRWF(totals.netProfit)}</div>
+            <div className="stat-hint">Margin {totals.netMargin}% · expenses {formatRWF(totals.opex)}</div>
+          </div>
+          <div>
+            <div className="stat-head">Net change in cash</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.netCash >= 0 ? 'text-teal-700' : 'text-danger'}`}>{formatRWF(totals.netCash)}</div>
+            <div className="stat-hint">Includes loans & owner money ({formatRWF(totals.financing.net)})</div>
+          </div>
+        </div>
+      </section>
 
-          {/* ========================================================================= */}
-          {/* 4. FINANCIAL PERFORMANCE & TREND VISUALIZATION */}
-          {/* ========================================================================= */}
-          <div className="accounting-card p-4 sm:p-5 border-[#cbd5e1]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-[#e2e8f0]">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#2998d6]" />
-                <h3 className="text-sm font-bold text-slate-800">
-                  Financial Performance Trajectory ({from} to {to})
-                </h3>
+      {/* Highlights from the business category template */}
+      {highlights.length > 0 && (
+        <section className="cell-panel">
+          <div className="cell-title"><h2>Highlights for {activeSme.businessType || 'your business'}</h2></div>
+          <div className="grid grid-cols-1 sm:grid-cols-3">
+            {highlights.map((h) => (
+              <div key={h.key} className="border-b border-r border-slate-300 px-4 py-3 last:border-r-0">
+                <div className="text-sm font-semibold text-slate-600">{h.label}</div>
+                <div className="mt-1 font-mono text-xl font-bold text-ink">{h.value ?? '—'}</div>
+                {h.hint && <div className="mt-0.5 text-xs text-slate-500">{h.hint}</div>}
               </div>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1 text-emerald-700 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-[#2998d6] rounded-xs" /> Revenue Inflow
-                </span>
-                <span className="flex items-center gap-1 text-slate-500 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-slate-400 rounded-xs" /> Expense Outflow
-                </span>
-                <span className="flex items-center gap-1 text-emerald-600 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-emerald-500 rounded-xs" /> Net Surplus
-                </span>
-              </div>
-            </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-            <div className="h-64 sm:h-72 w-full">
+      {totals.cogsMissingLines > 0 && (
+        <div className="flex items-start gap-2 border border-warning-line border-l-4 border-l-warning bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {totals.cogsMissingLines} sold item line(s) have no cost price, so cost of goods is understated and profit overstated.
+            Add a cost price to those products to fix this.
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        {/* Statement */}
+        {statementLines.length > 0 && (
+          <section className="cell-panel">
+            <div className="cell-title"><h2>{activeTabLabel} statement</h2><small>{from} → {to}</small></div>
+            <table className="cell-table">
+              <tbody>
+                {statementLines.map((line, idx) => (
+                  <tr key={`${line.label}-${idx}`} className={line.strong ? '!bg-brand-soft' : ''}>
+                    <td className={`${line.indent ? 'pl-8 text-slate-600' : ''} ${line.strong ? 'font-bold text-ink' : ''}`}>{line.label}</td>
+                    <td className={`w-44 whitespace-nowrap text-right font-mono ${line.strong ? 'font-bold' : ''} ${line.amount < 0 ? 'text-danger' : ''}`}>
+                      {line.amount < 0 ? `(${formatRWF(Math.abs(line.amount))})` : formatRWF(line.amount || 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {activeTab === 'cashflow' && (
+              <p className="border-t border-slate-300 px-4 py-3 text-xs text-slate-600">
+                Only money that actually moved is counted. Credit sales and purchases appear when you record the payment.
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Trend chart */}
+        {(activeTab === 'pnl' || activeTab === 'sales_journal') && (
+          <section className={`cell-panel ${statementLines.length > 0 ? '' : 'xl:col-span-2'}`}>
+            <div className="cell-title"><h2 className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Revenue, costs and profit</h2><small>{from} → {to}</small></div>
+            <div className="h-72 w-full p-4">
               {chartData.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} />
                     <YAxis
-                      tick={{ fontSize: 10, fill: '#64748b' }}
-                      axisLine={{ stroke: '#cbd5e1' }}
+                      tick={{ fontSize: 11, fill: colors.axis }}
+                      axisLine={{ stroke: colors.line }}
                       tickLine={false}
-                      tickFormatter={(value) => `${(value / 1000000).toFixed(1)}M`}
+                      tickFormatter={(value) => (Math.abs(value) >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : `${Math.round(value / 1000)}K`)}
                     />
-                    <Tooltip
-                      formatter={(value: any) => formatRWF(Number(value))}
-                      contentStyle={{ borderRadius: 4, border: '1px solid #cbd5e1', fontSize: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
-                    />
+                    <Tooltip formatter={(value) => formatRWF(Number(value))} contentStyle={{ borderRadius: 0, border: `1px solid ${colors.line}`, fontSize: 12 }} />
                     <Legend />
-                    <Bar dataKey="Revenue" fill="#2998d6" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="Expenses" fill="#94a3b8" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="Net" fill="#10b981" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Revenue" fill={colors.brand} />
+                    <Bar dataKey="Costs" fill={colors.muted} />
+                    <Bar dataKey="Profit" fill={colors.success} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No activity recorded for this period. Use the Business Activities journal to log sales and expenses.
+                <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                  No sales or expenses in this period. Record them in Business Activities.
                 </div>
               )}
             </div>
-          </div>
+          </section>
+        )}
+      </div>
 
-          {/* ========================================================================= */}
-          {/* 5. AUDITED FINANCIAL STATEMENT & LEDGER TABLE */}
-          {/* ========================================================================= */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="accounting-label font-bold text-slate-800 text-sm">
-                Audited Financial Statement Log ({tabFiltered.length} entries)
-              </label>
-            </div>
-
-            <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Journal Type</th>
-                    <th className="py-2.5 px-3">Description / Item</th>
-                    <th className="py-2.5 px-3">Counterparty</th>
-                    <th className="py-2.5 px-3">Reference / Ref #</th>
-                    <th className="py-2.5 px-3 text-right">Revenue (FRW)</th>
-                    <th className="py-2.5 px-3 text-right">Expense (FRW)</th>
-                    <th className="py-2.5 px-3 text-right">Net Cashflow (FRW)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#e2e8f0] bg-white">
-                  {tabFiltered.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">
-                        No transactions found matching the selected filters.
+      {/* Entries */}
+      <section className="cell-panel">
+        <div className="cell-title"><h2>Entries ({tabFiltered.length})</h2><small>{activeTabLabel}</small></div>
+        <div className="overflow-x-auto">
+          <table className="cell-table min-w-[980px]">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Party</th>
+                <th>Category</th>
+                <th>Payment</th>
+                <th>Treated as</th>
+                <th className="text-right">Amount (FRW)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tabFiltered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-slate-500">No entries match the selected filters.</td>
+                </tr>
+              ) : (
+                tabFiltered.map((row) => {
+                  const value = signed(row);
+                  return (
+                    <tr key={row.key} className="align-top">
+                      <td className="whitespace-nowrap font-mono text-sm">
+                        {row.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className={`border px-2 py-0.5 text-xs font-semibold ${TYPE_BADGE[row.type]}`}>{row.type}</span>
+                      </td>
+                      <td className="max-w-xs">
+                        <div className="truncate font-semibold">{row.description}</div>
+                        {row.invoiceRef && <div className="font-mono text-xs text-slate-500">{row.invoiceRef}</div>}
+                      </td>
+                      <td className="text-slate-700">{row.counterparty || '—'}</td>
+                      <td className="text-slate-700">{row.category || '—'}</td>
+                      <td className="whitespace-nowrap">
+                        <div className="text-slate-700">{row.paymentMethod || '—'}</div>
+                        {row.direction !== 'none' && (
+                          <div className={`text-xs font-semibold ${row.cashMoved ? 'text-success' : 'text-warning'}`}>
+                            {row.cashMoved ? 'Paid' : row.status === 'Cancelled' ? 'Cancelled' : 'Not paid yet'}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-slate-700">
+                        <div>{PNL_LABEL[row.pnl]}</div>
+                        {row.note && <div className="text-xs text-slate-500">{row.note}</div>}
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">
+                        {row.direction === 'none' ? (
+                          <span className="text-slate-400">{row.amount ? formatRWF(row.amount) : '—'}</span>
+                        ) : value >= 0 ? (
+                          <span className="text-success">+{formatRWF(value)}</span>
+                        ) : (
+                          <span className="text-danger">-{formatRWF(Math.abs(value))}</span>
+                        )}
                       </td>
                     </tr>
-                  ) : (
-                    tabFiltered.map((row, idx) => {
-                      const getBadge = () => {
-                        switch (row.typeBadge) {
-                          case 'sale':
-                            return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                          case 'purchase':
-                            return 'bg-blue-50 text-blue-700 border-blue-200';
-                          case 'cash_in':
-                            return 'bg-teal-50 text-teal-700 border-teal-200';
-                          case 'cash_out':
-                          case 'expense':
-                            return 'bg-amber-50 text-amber-700 border-amber-200';
-                          case 'other':
-                            return 'bg-purple-50 text-purple-700 border-purple-200';
-                        }
-                      };
-
-                      return (
-                        <tr key={`${row.date.toISOString()}-${idx}`} className="hover:bg-slate-50/70">
-                          <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
-                            {row.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </td>
-                          <td className="py-2 px-3 whitespace-nowrap">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBadge()}`}>
-                              {row.type}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-semibold text-slate-900 max-w-xs truncate">
-                            {row.description}
-                          </td>
-                          <td className="py-2 px-3 text-slate-600 font-medium">
-                            {row.counterparty || '—'}
-                          </td>
-                          <td className="py-2 px-3 font-mono text-slate-400 text-[11px]">
-                            {row.invoiceRef || '—'}
-                          </td>
-                          <td className="py-2 px-3 text-right font-mono font-semibold text-emerald-700">
-                            {row.revenue ? formatRWF(row.revenue) : '—'}
-                          </td>
-                          <td className="py-2 px-3 text-right font-mono font-semibold text-rose-700">
-                            {row.expense ? formatRWF(row.expense) : '—'}
-                          </td>
-                          <td className="py-2 px-3 text-right font-mono font-bold whitespace-nowrap">
-                            {row.net > 0 ? (
-                              <span className="text-emerald-700">+{formatRWF(row.net)}</span>
-                            ) : row.net < 0 ? (
-                              <span className="text-rose-700">-{formatRWF(Math.abs(row.net))}</span>
-                            ) : (
-                              <span className="text-slate-400">0 FRW</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

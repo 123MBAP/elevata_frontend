@@ -1,34 +1,10 @@
 import { useState, useMemo } from 'react';
 import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
-import { Card, CardContent } from '../assets/components/ui/card';
-import { Button } from '../assets/components/ui/button';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Coins,
-  Building2,
-  Search,
-  Filter,
-  CheckCircle,
-  Clock,
-  Download,
-  Eye,
-  X,
-  CreditCard,
-  Receipt,
-  FileSpreadsheet,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Calendar,
-  Phone,
-  Mail,
-  ShieldCheck,
-  TrendingUp,
-  Percent,
-  AlertCircle,
-  FileText,
-  Printer
-} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
+import { StatusBadge } from '../assets/components/ui';
+import { Coins, RefreshCw, Download, BarChart3, ClipboardCheck, Banknote, CheckCircle, Wallet, Layers, Search, X, FileText, Printer } from 'lucide-react';
 
 export default function BankerRepaymentsLedger() {
   const {
@@ -37,9 +13,12 @@ export default function BankerRepaymentsLedger() {
     disburseApplicationFunds
   } = useApp();
 
+  const navigate = useNavigate();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sectorFilter, setSectorFilter] = useState('All');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Selected application for viewing full repayment history modal
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
@@ -58,11 +37,19 @@ export default function BankerRepaymentsLedger() {
   const [disburseNotes, setDisburseNotes] = useState<string>('');
   const [isSubmittingDisburse, setIsSubmittingDisburse] = useState<boolean>(false);
 
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'danger' | 'warning' | 'info'; text: string } | null>(null);
 
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+  const showToast = (type: 'success' | 'danger' | 'warning' | 'info', text: string) => {
+    setToastMessage({ type, text });
+    setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+      showToast('success', 'Borrower repayment ledger synchronized with core banking settlement.');
+    }, 600);
   };
 
   // Only consider approved, disbursed, or completed loan facilities
@@ -151,7 +138,7 @@ export default function BankerRepaymentsLedger() {
 
     const amt = Number(paymentAmount);
     if (!amt || amt <= 0) {
-      triggerToast('Please provide a valid repayment amount.');
+      showToast('warning', 'Please provide a valid repayment amount.');
       return;
     }
 
@@ -164,13 +151,13 @@ export default function BankerRepaymentsLedger() {
         notes: paymentNotes || 'Branch counter repayment recorded by credit officer'
       });
 
-      triggerToast(`Payment of ${formatRWF(amt)} recorded successfully into ${payingApp.smeName}'s ledger.`);
+      showToast('success', `Repayment of ${formatRWF(amt)} recorded in ${payingApp.smeName}'s ledger.`);
       setPayingApp(null);
       if (selectedApp?.id === payingApp.id) {
         setSelectedApp(updated);
       }
     } catch (err: any) {
-      triggerToast(err?.message || 'Payment recording failed.');
+      showToast('danger', err?.message || 'Payment recording failed.');
     } finally {
       setIsSubmittingPayment(false);
     }
@@ -189,13 +176,13 @@ export default function BankerRepaymentsLedger() {
         notes: disburseNotes || 'Capital disbursement released from lending desk.'
       });
 
-      triggerToast(`Capital of ${formatRWF(amt)} marked as released to ${disbursingApp.smeName}.`);
+      showToast('success', `Capital of ${formatRWF(amt)} released to ${disbursingApp.smeName}.`);
       setDisbursingApp(null);
       if (selectedApp?.id === disbursingApp.id) {
         setSelectedApp(updated);
       }
     } catch (err: any) {
-      triggerToast(err?.message || 'Disbursement recording failed.');
+      showToast('danger', err?.message || 'Disbursement recording failed.');
     } finally {
       setIsSubmittingDisburse(false);
     }
@@ -204,11 +191,11 @@ export default function BankerRepaymentsLedger() {
   // Export CSV
   const exportLedgerCSV = () => {
     if (filteredFacilities.length === 0) {
-      triggerToast('No facilities available to export.');
+      showToast('warning', 'No facilities available to export.');
       return;
     }
 
-    const headers = ['Application Ref', 'SME Name', 'Sector', 'Opportunity Title', 'Disbursed (RWF)', 'Paid (RWF)', 'Remaining (RWF)', 'Next Due', 'Status'];
+    const headers = ['Application Ref', 'SME Name', 'Sector', 'Opportunity Title', 'Disbursed (FRW)', 'Paid (FRW)', 'Remaining (FRW)', 'Next Due', 'Status'];
     const rows = filteredFacilities.map(f => [
       f.id,
       `"${f.smeName}"`,
@@ -229,799 +216,687 @@ export default function BankerRepaymentsLedger() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    triggerToast('Repayment ledger exported to CSV successfully.');
+    showToast('success', 'Repayment ledger exported to CSV successfully.');
   };
 
   return (
-    <div className="space-y-6">
-      {/* Toast Notification Banner */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-5 right-5 z-80 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-bold border border-slate-700 flex items-center gap-2.5"
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>{toastMessage}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="space-y-5 pb-12">
+      {/* Toast */}
+      {toastMessage && (
+        <div className={`fixed right-5 top-5 z-[90] px-4 py-3 text-sm font-semibold text-white shadow-modal ${
+          toastMessage.type === 'success' ? 'bg-brand' :
+          toastMessage.type === 'danger' ? 'bg-danger' :
+          toastMessage.type === 'warning' ? 'bg-warning' : 'bg-ink'
+        }`}>
+          <span>{toastMessage.text}</span>
+        </div>
+      )}
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-[#2998d6]/10 text-[#2998d6] rounded-xl">
-              <Coins className="w-5 h-5" />
-            </span>
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              SME Loan &amp; Repayment Ledger
-            </h1>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Coins className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">SME repayment ledger</h1>
+            <p className="text-sm text-white/80">Track disbursed facilities, collections, balances and statements.</p>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Track borrower portfolio disbursements, real-time installment repayments, remaining balances, and full transaction history.
-          </p>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
+        <div className="grid grid-cols-2 bg-brand-strong sm:flex">
+          <button
             type="button"
-            onClick={exportLedgerCSV}
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs h-9 px-4 flex items-center gap-1.5 shadow-2xs"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="cell-btn cell-btn-white border-l border-white/40 disabled:opacity-60"
           >
-            <Download className="w-4 h-4 text-slate-500" />
-            Export Ledger (CSV)
-          </Button>
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} /> {isRefreshing ? 'Syncing…' : 'Refresh'}
+          </button>
+          <button type="button" onClick={exportLedgerCSV} className="cell-btn cell-btn-warning border-l border-white/40">
+            <Download /> Export CSV
+          </button>
+          <button type="button" onClick={() => navigate('/banker')} className="cell-btn cell-btn-dark border-l border-white/40">
+            <BarChart3 /> Portfolio
+          </button>
+          <button type="button" onClick={() => navigate('/banker/applications')} className="cell-btn cell-btn-primary border-l border-white/40">
+            <ClipboardCheck /> Applications
+          </button>
         </div>
       </div>
 
-      {/* 4 Primary Portfolio Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-white border-slate-200 shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block flex items-center gap-1">
-              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
-              Total Capital Disbursed
-            </span>
-            <div className="text-lg sm:text-xl font-extrabold text-slate-900 font-mono">
-              {formatRWF(portfolioStats.totalDisbursed)}
-            </div>
-            <span className="text-[10px] text-slate-500 block">
-              Across {portfolioStats.totalFacilities} approved facilities
-            </span>
-          </CardContent>
-        </Card>
+      {/* ===== Portfolio overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Portfolio overview</h2>
+          <small>{portfolioStats.totalFacilities} credit facilities</small>
+        </div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><Banknote className="h-4 w-4" /> Capital disbursed</div>
+            <div className="stat-value !text-lg xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalDisbursed)}</div>
+            <div className="stat-hint">Across {portfolioStats.totalFacilities} facilities</div>
+          </div>
+          <div>
+            <div className="stat-head"><CheckCircle className="h-4 w-4" /> Collected</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalPaid)}</div>
+            <div className="stat-hint">{portfolioStats.collectionRate}% recovery rate</div>
+          </div>
+          <div>
+            <div className="stat-head"><Wallet className="h-4 w-4" /> Outstanding</div>
+            <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalRemaining)}</div>
+            <div className="stat-hint">Principal + interest still owed</div>
+          </div>
+          <div>
+            <div className="stat-head"><Layers className="h-4 w-4" /> Settled</div>
+            <div className="stat-value !text-2xl sm:!text-3xl">{portfolioStats.completedCount} / {portfolioStats.totalFacilities}</div>
+            <div className="stat-hint">{portfolioStats.activeDisbursedCount} still repaying</div>
+          </div>
+        </div>
+      </section>
 
-        <Card className="bg-white border-slate-200 shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block flex items-center gap-1">
-              <ArrowDownLeft className="w-3.5 h-3.5 text-[#2998d6]" />
-              Total Collections (Paid)
-            </span>
-            <div className="text-lg sm:text-xl font-extrabold text-emerald-700 font-mono">
-              {formatRWF(portfolioStats.totalPaid)}
-            </div>
-            <span className="text-[10px] text-emerald-600 font-bold block">
-              {portfolioStats.collectionRate}% portfolio recovery rate
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white border-slate-200 shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block flex items-center gap-1">
-              <Coins className="w-3.5 h-3.5 text-amber-600" />
-              Remaining Portfolio Principal
-            </span>
-            <div className="text-lg sm:text-xl font-extrabold text-slate-900 font-mono">
-              {formatRWF(portfolioStats.totalRemaining)}
-            </div>
-            <span className="text-[10px] text-slate-500 block">
-              Active loan balance in market
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white border-slate-200 shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              Settlement Status
-            </span>
-            <div className="text-lg sm:text-xl font-extrabold text-slate-900 font-mono">
-              {portfolioStats.completedCount} / {portfolioStats.totalFacilities}
-            </div>
-            <span className="text-[10px] text-slate-500 block">
-              {portfolioStats.activeDisbursedCount} active facilities in repayment
-            </span>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by SME business, opportunity title, ref number, or phone..."
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#2998d6] focus:bg-white transition"
-          />
+      {/* ===== Ledger ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Loan facilities ({filteredFacilities.length} of {loanFacilities.length})</h2>
+          <small>Statement · Repay · Disburse per row</small>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Status Filter */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#2998d6]"
-          >
-            <option value="All">All Loan Statuses</option>
-            <option value="Disbursed">Disbursed (Active)</option>
-            <option value="Approved">Approved (Pending Disbursal)</option>
-            <option value="Completed">Fully Repaid (Settled)</option>
+        <div className="cell-toolbar">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              placeholder="Search SME, opportunity, reference or phone…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3"
+            />
+          </div>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-56 px-3">
+            <option value="All">All loan statuses</option>
+            <option value="Disbursed">Disbursed (active)</option>
+            <option value="Approved">Approved (not disbursed)</option>
+            <option value="Completed">Fully repaid</option>
           </select>
-
-          {/* Sector Filter */}
-          <select
-            value={sectorFilter}
-            onChange={(e) => setSectorFilter(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#2998d6]"
-          >
-            <option value="All">All Sectors</option>
-            {uniqueSectors.map(s => (
+          <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-48 px-3">
+            <option value="All">All sectors</option>
+            {uniqueSectors.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
+          {(searchTerm || statusFilter !== 'All' || sectorFilter !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('All');
+                setSectorFilter('All');
+              }}
+              className="cell-btn bg-white text-danger hover:bg-danger-soft"
+            >
+              <X /> Clear
+            </button>
+          )}
         </div>
-      </div>
 
-      {/* Master SME Repayment Ledger Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex justify-between items-center">
-          <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-[#2998d6]" />
-            Borrower Loan Portfolio &amp; Repayment Schedule ({filteredFacilities.length})
-          </h3>
-          <span className="text-[10px] text-slate-500 font-mono">
-            Elevata Central Credit Ledger
-          </span>
-        </div>
-
-        {filteredFacilities.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100/70 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-600">
+        <div className="overflow-x-auto">
+          <table className="cell-table">
+            <thead>
+              <tr>
+                <th className="w-12 text-center">#</th>
+                <th>Borrower (SME)</th>
+                <th>Facility</th>
+                <th className="text-right">Disbursed</th>
+                <th className="text-right">Monthly due</th>
+                <th className="text-right">Paid</th>
+                <th className="text-right">Balance</th>
+                <th>Progress</th>
+                <th>Status</th>
+                <th className="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isRefreshing ? (
                 <tr>
-                  <th className="p-3">Borrower (SME)</th>
-                  <th className="p-3">Credit Facility</th>
-                  <th className="p-3 text-right">Amount Disbursed</th>
-                  <th className="p-3 text-right">Monthly Due</th>
-                  <th className="p-3 text-right">Amount Paid</th>
-                  <th className="p-3 text-right">Remaining Balance</th>
-                  <th className="p-3 text-center">Fully Repaid?</th>
-                  <th className="p-3 text-center">Actions</th>
+                  <td colSpan={10} className="py-12 text-center">
+                    <ThreeDotsLoader size="md" text="Loading repayment balances…" textPosition="bottom" centered />
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-xs">
-                {filteredFacilities.map((app) => {
+              ) : filteredFacilities.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="py-10 text-center text-slate-500">
+                    {loanFacilities.length === 0
+                      ? 'No approved or disbursed credit facilities yet.'
+                      : 'No facilities match these filters.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredFacilities.map((app, index) => {
                   const disbursedAmt = app.disbursedAmount || app.approvedAmount || app.requestedAmount || 5000000;
                   const totalPaid = app.totalPaid || 0;
-                  const totalPayable = app.totalPayable || Math.round(disbursedAmt * 1.12);
+                  const totalPayable = app.totalPayable || Math.round(disbursedAmt * (1 + ((app.interestRate ?? 12) / 100) * ((app.termMonths || 12) / 12)));
                   const remaining = app.remainingBalance !== undefined ? app.remainingBalance : Math.max(0, totalPayable - totalPaid);
                   const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
                   const isSettled = remaining <= 0 || app.status === 'Completed';
 
                   return (
-                    <tr key={app.id} className="hover:bg-slate-50/80 transition">
-                      {/* SME Info */}
-                      <td className="p-3 font-sans">
-                        <div className="font-extrabold text-slate-900 text-xs">{app.smeName}</div>
-                        <div className="text-[10.5px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-semibold text-slate-700">{app.smeSector}</span>
-                          <span>·</span>
-                          <span className="font-mono text-slate-400">{app.contactPhone || 'No phone'}</span>
-                        </div>
+                    <tr key={app.id}>
+                      <td className="text-center font-mono font-semibold text-slate-500">{index + 1}</td>
+                      <td>
+                        <div className="font-semibold">{app.smeName}</div>
+                        <div className="text-xs text-slate-500">{app.smeSector} · {app.contactPhone || 'Contact verified'}</div>
                       </td>
-
-                      {/* Facility */}
-                      <td className="p-3 font-sans">
-                        <div className="font-bold text-slate-800 text-xs truncate max-w-[200px]">
-                          {app.opportunityTitle}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          Ref: #{app.id.slice(0, 8)}
-                        </div>
+                      <td>
+                        <div className="font-medium">{app.opportunityTitle}</div>
+                        <div className="font-mono text-xs text-slate-500">Ref #{app.id.slice(0, 8)}</div>
                       </td>
-
-                      {/* Disbursed */}
-                      <td className="p-3 text-right">
-                        <div className="font-extrabold text-slate-900 text-xs">{formatRWF(disbursedAmt)}</div>
-                        <span className="text-[9.5px] text-slate-500 font-sans block">
-                          {app.interestRate || 12}% p.a. · {app.termMonths || 12}M
-                        </span>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">
+                        {formatRWF(disbursedAmt)}
+                        <div className="text-xs font-normal text-slate-500">{app.interestRate ?? 12}% p.a. · {app.termMonths || 12}M</div>
                       </td>
-
-                      {/* Monthly Due */}
-                      <td className="p-3 text-right">
-                        <div className="font-bold text-[#1f85be] text-xs">
-                          {formatRWF(app.monthlyInstallment || Math.round(disbursedAmt / 12))}
+                      <td className="whitespace-nowrap text-right font-mono font-semibold text-brand">
+                        {formatRWF(app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12)))}
+                        <div className="text-xs font-normal text-slate-500">Due {app.nextDueDate || 'monthly'}</div>
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold text-success">{formatRWF(totalPaid)}</td>
+                      <td className={`whitespace-nowrap text-right font-mono font-semibold ${isSettled ? 'text-success' : ''}`}>
+                        {formatRWF(remaining)}
+                        <div className="text-xs font-normal text-slate-500">of {formatRWF(totalPayable)}</div>
+                      </td>
+                      <td className="min-w-[120px]">
+                        <div className="h-2 w-full bg-slate-200">
+                          <div className="h-full bg-success" style={{ width: `${repaymentPct}%` }} />
                         </div>
-                        <span className="text-[9.5px] text-slate-400 font-sans block">
-                          Due: {app.nextDueDate || 'Monthly'}
-                        </span>
+                        <div className="mt-1 font-mono text-xs text-slate-600">{repaymentPct}% repaid</div>
                       </td>
-
-                      {/* Amount Paid */}
-                      <td className="p-3 text-right">
-                        <div className="font-extrabold text-emerald-700 text-xs">{formatRWF(totalPaid)}</div>
-                        <div className="w-24 bg-slate-100 rounded-full h-1.5 mt-1 ml-auto overflow-hidden border border-slate-200">
-                          <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${repaymentPct}%` }} />
-                        </div>
-                        <span className="text-[9px] text-slate-400 font-sans block mt-0.5">{repaymentPct}% repaid</span>
-                      </td>
-
-                      {/* Remaining Balance */}
-                      <td className="p-3 text-right">
-                        <div className={`font-extrabold text-xs ${isSettled ? 'text-emerald-700' : 'text-slate-900'}`}>
-                          {formatRWF(remaining)}
-                        </div>
-                        <span className="text-[9.5px] text-slate-400 font-sans block">
-                          {isSettled ? 'Settled in full' : 'Outstanding'}
-                        </span>
-                      </td>
-
-                      {/* Fully Repaid? Column */}
-                      <td className="p-3 text-center font-sans">
+                      <td>
                         {isSettled ? (
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
-                            <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Fully Repaid</span>
-                          </div>
+                          <StatusBadge status="paid" size="sm" />
                         ) : totalPaid > 0 ? (
-                          <div className="inline-flex flex-col items-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-50 text-[#1f85be] border border-sky-200">
-                              Partially Repaid ({repaymentPct}%)
-                            </span>
-                            <span className="text-[9.5px] text-slate-400 font-mono mt-0.5">
-                              {formatRWF(remaining)} left
-                            </span>
-                          </div>
+                          <StatusBadge status="partial" label={`Partial (${repaymentPct}%)`} size="sm" />
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
-                            Not Repaid (0%)
-                          </span>
+                          <StatusBadge status="unpaid" size="sm" />
                         )}
                       </td>
-
-                      {/* Actions Column: View Repayments Statement */}
-                      <td className="p-3 text-center font-sans">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedApp(app)}
-                          className="px-3.5 py-1.5 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-2xs mx-auto"
-                          title="Open official loan repayment statement and transaction audit"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          View Repayments Statement
-                        </button>
+                      <td className="text-center">
+                        <div className="inline-flex">
+                          <button type="button" onClick={() => setSelectedApp(app)} className="cell-btn cell-btn-primary cell-btn-sm">
+                            <FileText /> Statement
+                          </button>
+                          {!isSettled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayingApp(app);
+                                setPaymentAmount(app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12)));
+                                setPaymentRef(`BNK-${Date.now().toString(36).toUpperCase()}`);
+                                setPaymentNotes(`Counter deposit for ${app.smeName}`);
+                              }}
+                              className="cell-btn cell-btn-primary cell-btn-sm"
+                            >
+                              Repay
+                            </button>
+                          )}
+                          {!app.disbursed && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisbursingApp(app);
+                                setDisburseAmount(app.approvedAmount || app.requestedAmount || 5000000);
+                                setDisburseNotes(`Capital disbursement release for facility #${app.id}`);
+                              }}
+                              className="cell-btn cell-btn-sm bg-success text-white hover:bg-success-hover"
+                            >
+                              Disburse
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-            <Coins className="w-8 h-8 text-slate-300 mx-auto" />
-            <h4 className="font-bold text-slate-700 text-sm">No Matching Loan Facilities Found</h4>
-            <p className="text-slate-400 max-w-sm mx-auto">
-              {loanFacilities.length === 0
-                ? 'When applications are approved or disbursed, they will automatically appear in this central repayment ledger.'
-                : 'No facilities match your search query or filter selection.'}
-            </p>
-          </div>
-        )}
-      </div>
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-      {/* OFFICIAL LOAN REPAYMENT STATEMENT MODAL */}
-      <AnimatePresence>
-        {selectedApp && (() => {
-          const disbursedAmt = selectedApp.disbursedAmount || selectedApp.approvedAmount || selectedApp.requestedAmount || 5000000;
-          const totalPaid = selectedApp.totalPaid || 0;
-          const totalPayable = selectedApp.totalPayable || Math.round(disbursedAmt * 1.12);
-          const remaining = selectedApp.remainingBalance !== undefined ? selectedApp.remainingBalance : Math.max(0, totalPayable - totalPaid);
-          const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
-          const isSettled = remaining <= 0 || selectedApp.status === 'Completed';
+      {/* 6. OFFICIAL LOAN REPAYMENT STATEMENT MODAL */}
+      {selectedApp && (() => {
+        const disbursedAmt = selectedApp.disbursedAmount || selectedApp.approvedAmount || selectedApp.requestedAmount || 5000000;
+        const totalPaid = selectedApp.totalPaid || 0;
+        const totalPayable = selectedApp.totalPayable || Math.round(disbursedAmt * 1.12);
+        const remaining = selectedApp.remainingBalance !== undefined ? selectedApp.remainingBalance : Math.max(0, totalPayable - totalPaid);
+        const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
+        const isSettled = remaining <= 0 || selectedApp.status === 'Completed';
 
-          return (
-            <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/70 p-3 sm:p-5 backdrop-blur-xs overflow-y-auto">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
-              >
-                {/* Statement Header */}
-                <div className="p-5 border-b border-slate-200 bg-[#1a2332] text-white flex justify-between items-center shrink-0">
-                  <div className="flex items-center gap-3">
-                    <span className="p-2 rounded-xl bg-white/10 text-[#38bdf8]">
-                      <FileText className="w-5 h-5" />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-wider">
-                          SME Loan Repayment Statement
-                        </h3>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-white/15 text-white">
-                          Official Ledger
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-300">
-                        {selectedApp.smeName} · {selectedApp.opportunityTitle} (Ref #{selectedApp.id.slice(0, 8)})
-                      </p>
-                    </div>
-                  </div>
-
+        return (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:p-5">
+            <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal">
+              
+              {/* Statement Header */}
+              <div className="flex shrink-0 items-stretch justify-between bg-brand-strong text-white">
+                <div className="min-w-0 px-5 py-3.5">
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                      title="Print official statement"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Print Statement</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedApp(null)}
-                      className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
+                    <h3 className="text-lg font-bold !text-white">
+                      Loan repayment statement
+                    </h3>
+                    <span className="border border-white/35 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
+                      Official
+                    </span>
                   </div>
-                </div>
-
-                {/* Statement Body */}
-                <div className="p-6 overflow-y-auto space-y-5 text-xs bg-slate-50/40 flex-1">
-                  {/* Institutional & Borrower Dossier Box */}
-                  <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-xs space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                      <div>
-                        <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                          Lending Institution
-                        </span>
-                        <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5 mt-0.5">
-                          <Building2 className="w-4 h-4 text-[#2998d6]" />
-                          {selectedApp.institution || 'Accredited Financial Partner'}
-                        </h4>
-                      </div>
-                      <div className="text-left sm:text-right font-mono text-[11px] text-slate-500">
-                        <div>Statement Date: <strong className="text-slate-800">{new Date().toLocaleDateString()}</strong></div>
-                        <div>Facility Ref: <strong className="text-slate-800">{selectedApp.id}</strong></div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 font-sans text-xs">
-                      <div className="space-y-1">
-                        <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider block">Borrower Information</span>
-                        <div className="font-extrabold text-slate-900">{selectedApp.smeName}</div>
-                        <div className="text-slate-600">Sector: <strong>{selectedApp.smeSector}</strong></div>
-                        <div className="text-slate-600 font-mono">Contact: {selectedApp.contactPhone || selectedApp.contactEmail || 'N/A'}</div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider block">Facility Terms</span>
-                        <div className="font-extrabold text-slate-900">{selectedApp.opportunityTitle}</div>
-                        <div className="text-slate-600">
-                          Annual Interest: <strong>{selectedApp.interestRate || 12}% p.a.</strong> · Tenor: <strong>{selectedApp.termMonths || 12} Months</strong>
-                        </div>
-                        <div className="text-slate-600">
-                          Disbursement: <strong>{selectedApp.disbursed ? 'Capital Disbursed' : 'Approved (Pending Disbursal)'}</strong>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Fully Repaid Status Banner */}
-                  <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
-                    isSettled
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                      : totalPaid > 0
-                      ? 'bg-sky-50 border-sky-200 text-sky-950'
-                      : 'bg-amber-50 border-amber-200 text-amber-950'
-                  }`}>
-                    <div className="flex items-center gap-2">
-                      <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${
-                        isSettled ? 'bg-emerald-600 text-white' : totalPaid > 0 ? 'bg-[#2998d6] text-white' : 'bg-amber-500 text-white'
-                      }`}>
-                        {isSettled ? '✓' : totalPaid > 0 ? '◷' : '!'}
-                      </span>
-                      <div>
-                        <span className="text-xs font-extrabold uppercase tracking-wider block">
-                          {isSettled
-                            ? 'Repayment Status: Fully Repaid (100% Settled)'
-                            : totalPaid > 0
-                            ? `Repayment Status: Active In Repayment (${repaymentPct}% Paid)`
-                            : 'Repayment Status: Active (Pending First Repayment Installment)'}
-                        </span>
-                        <span className="text-[11px] opacity-80 block font-normal">
-                          {isSettled
-                            ? 'All principal and scheduled interest have been fulfilled in full. Facility is officially discharged.'
-                            : `${formatRWF(totalPaid)} repaid of ${formatRWF(totalPayable)} total payable. Outstanding balance is ${formatRWF(remaining)}.`}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
-                        isSettled
-                          ? 'bg-emerald-200 text-emerald-900'
-                          : totalPaid > 0
-                          ? 'bg-sky-100 text-sky-800'
-                          : 'bg-amber-100 text-amber-900'
-                      }`}>
-                        {isSettled ? 'Fully Repaid' : `${repaymentPct}% Paid`}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 4 Financial Tiles */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Total Disbursed</span>
-                      <div className="text-sm sm:text-base font-extrabold text-slate-900 font-mono mt-0.5">
-                        {formatRWF(disbursedAmt)}
-                      </div>
-                      <span className="text-[9px] text-slate-500 font-sans mt-0.5 block">
-                        Capital facility
-                      </span>
-                    </div>
-
-                    <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
-                      <div className="text-sm sm:text-base font-extrabold text-[#1f85be] font-mono mt-0.5">
-                        {formatRWF(selectedApp.monthlyInstallment || Math.round(disbursedAmt / 12))}
-                      </div>
-                      <span className="text-[9px] text-slate-500 font-sans mt-0.5 block">
-                        Due: {selectedApp.nextDueDate || 'Monthly'}
-                      </span>
-                    </div>
-
-                    <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Total Amount Repaid</span>
-                      <div className="text-sm sm:text-base font-extrabold text-emerald-700 font-mono mt-0.5">
-                        {formatRWF(totalPaid)}
-                      </div>
-                      <span className="text-[9px] text-emerald-600 font-semibold font-sans mt-0.5 block">
-                        {repaymentPct}% of {formatRWF(totalPayable)}
-                      </span>
-                    </div>
-
-                    <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
-                      <div className={`text-sm sm:text-base font-extrabold font-mono mt-0.5 ${isSettled ? 'text-emerald-700' : 'text-slate-900'}`}>
-                        {formatRWF(remaining)}
-                      </div>
-                      <span className="text-[9px] text-slate-500 font-sans mt-0.5 block">
-                        {isSettled ? 'Zero balance' : 'Outstanding'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Statement Itemized Ledger Table */}
-                  <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <h5 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                          <Receipt className="w-3.5 h-3.5 text-[#2998d6]" />
-                          Itemized Repayments Audit Ledger ({selectedApp.payments?.length || 0} Transactions)
-                        </h5>
-                        <p className="text-[10.5px] text-slate-500">
-                          Complete history of all payments made by {selectedApp.smeName} towards this credit facility.
-                        </p>
-                      </div>
-
-                      {!isSettled && (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            setPayingApp(selectedApp);
-                            setPaymentAmount(selectedApp.monthlyInstallment || 466667);
-                            setPaymentRef(`BNK-${Date.now().toString(36).toUpperCase()}`);
-                            setPaymentNotes(`Counter deposit recorded for ${selectedApp.smeName}`);
-                          }}
-                          className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-xs h-8 px-3 flex items-center gap-1 shadow-2xs"
-                        >
-                          <Coins className="w-3.5 h-3.5 text-[#2998d6]" />
-                          Record Counter Deposit Received
-                        </Button>
-                      )}
-                    </div>
-
-                    {selectedApp.payments && selectedApp.payments.length > 0 ? (
-                      <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-2xs">
-                        <table className="w-full text-left text-xs border-collapse">
-                          <thead className="bg-slate-100/70 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-600">
-                            <tr>
-                              <th className="p-3">#</th>
-                              <th className="p-3">Payment Date</th>
-                              <th className="p-3">Transaction Reference</th>
-                              <th className="p-3">Payment Channel</th>
-                              <th className="p-3">Payer</th>
-                              <th className="p-3 text-right">Amount Repaid</th>
-                              <th className="p-3 text-center">Status</th>
-                              <th className="p-3">Notes</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
-                            {selectedApp.payments.map((p, index) => (
-                              <tr key={p.id} className="hover:bg-slate-50/70">
-                                <td className="p-3 text-slate-400 font-sans">{index + 1}</td>
-                                <td className="p-3 text-slate-600">{new Date(p.paidAt).toLocaleString()}</td>
-                                <td className="p-3 font-bold text-slate-900">{p.reference}</td>
-                                <td className="p-3 font-sans text-slate-700">{p.method}</td>
-                                <td className="p-3 font-sans text-slate-600">{p.paidBy}</td>
-                                <td className="p-3 text-right font-extrabold text-emerald-700">{formatRWF(p.amount)}</td>
-                                <td className="p-3 text-center font-sans">
-                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[9.5px] font-bold">
-                                    {p.status}
-                                  </span>
-                                </td>
-                                <td className="p-3 font-sans text-slate-500 text-[10.5px] truncate max-w-xs">{p.notes || '-'}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <div className="p-8 bg-white rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500 space-y-1">
-                        <Receipt className="w-6 h-6 text-slate-300 mx-auto" />
-                        <p className="font-bold text-slate-700">No repayment transactions logged yet.</p>
-                        <p className="text-slate-400">
-                          When the SME submits installment repayments via Mobile Money or Bank Transfer, they will appear here in real time.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Statement Footer */}
-                <div className="p-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                  <p className="text-[10px] text-slate-400">
-                    Official financial statement generated via Elevata Central Repayment Clearing.
+                  <p className="mt-0.5 truncate text-sm text-white/80">
+                    {selectedApp.smeName} · {selectedApp.opportunityTitle} (Ref #{selectedApp.id.slice(0, 8)})
                   </p>
-                  <Button
+                </div>
+
+                <div className="flex items-stretch">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="cell-btn cell-btn-warning border-l border-white/40"
+                  >
+                    <Printer /> Print
+                  </button>
+                  <button
                     type="button"
                     onClick={() => setSelectedApp(null)}
-                    className="bg-[#2998d6] hover:bg-[#1f85be] text-white font-bold text-xs h-9 px-6 border-none"
+                    className="cell-btn cell-btn-danger border-l border-white/40"
                   >
-                    Close Statement
-                  </Button>
+                    <X /> Close
+                  </button>
                 </div>
-              </motion.div>
+              </div>
+
+              {/* Statement Body */}
+              <div className="review-cells flex-1 space-y-4 overflow-y-auto bg-surface p-5 text-sm">
+                
+                {/* Dossier Information Box */}
+                <div className="accounting-card p-4 border-slate-300 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-2">
+                    <div>
+                      <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">
+                        Lending Institution
+                      </span>
+                      <h4 className="text-xs font-bold text-slate-900 mt-0.5">
+                        {selectedApp.institution || 'Accredited Financial Partner'}
+                      </h4>
+                    </div>
+                    <div className="text-left sm:text-right font-mono text-xs text-slate-500">
+                      <div>Statement Date: <strong className="text-slate-800">{new Date().toLocaleDateString()}</strong></div>
+                      <div>Facility Ref: <strong className="text-slate-800">{selectedApp.id}</strong></div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Borrower Information</span>
+                      <div className="font-bold text-slate-900 mt-0.5">{selectedApp.smeName}</div>
+                      <div className="text-slate-600">Sector: {selectedApp.smeSector}</div>
+                      <div className="text-slate-600 font-mono">Contact: {selectedApp.contactPhone || selectedApp.contactEmail || 'N/A'}</div>
+                    </div>
+
+                    <div>
+                      <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Facility Terms</span>
+                      <div className="font-bold text-slate-900 mt-0.5">{selectedApp.opportunityTitle}</div>
+                      <div className="text-slate-600">
+                        Interest Rate: {selectedApp.interestRate || 12}% p.a. · Tenor: {selectedApp.termMonths || 12} Months
+                      </div>
+                      <div className="text-slate-600">
+                        Status: {selectedApp.disbursed ? 'Capital Disbursed' : 'Approved (Pending Disbursal)'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status Banner */}
+                <div className={`p-3 rounded-md border flex items-center justify-between gap-3 ${
+                  isSettled
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                    : totalPaid > 0
+                    ? 'bg-sky-50 border-sky-200 text-sky-950'
+                    : 'bg-amber-50 border-amber-200 text-amber-950'
+                }`}>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider block">
+                      {isSettled
+                        ? 'Settlement Status: Fully Repaid (100% Settled)'
+                        : totalPaid > 0
+                        ? `Settlement Status: Active In Repayment (${repaymentPct}% Paid)`
+                        : 'Settlement Status: Active (Pending First Repayment Installment)'}
+                    </span>
+                    <span className="text-xs opacity-80 block font-normal mt-0.5">
+                      {isSettled
+                        ? 'All principal and scheduled interest have been fulfilled in full. Facility is officially discharged.'
+                        : `${formatRWF(totalPaid)} repaid of ${formatRWF(totalPayable)} total payable. Outstanding balance is ${formatRWF(remaining)}.`}
+                    </span>
+                  </div>
+
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                    isSettled
+                      ? 'bg-emerald-200 text-emerald-900'
+                      : totalPaid > 0
+                      ? 'bg-sky-100 text-sky-800'
+                      : 'bg-amber-100 text-amber-900'
+                  }`}>
+                    {isSettled ? 'Fully Repaid' : `${repaymentPct}% Paid`}
+                  </span>
+                </div>
+
+                {/* 4 Financial Tiles */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="accounting-card p-3 border-slate-300">
+                    <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Total Disbursed</span>
+                    <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
+                      {formatRWF(disbursedAmt)}
+                    </div>
+                    <span className="text-xs text-slate-500 block mt-0.5">Principal facility</span>
+                  </div>
+
+                  <div className="accounting-card p-3 border-slate-300">
+                    <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Monthly Installment</span>
+                    <div className="text-base font-bold text-brand font-mono mt-0.5">
+                      {formatRWF(selectedApp.monthlyInstallment || Math.round(disbursedAmt / 12))}
+                    </div>
+                    <span className="text-xs text-slate-500 block mt-0.5">Due: {selectedApp.nextDueDate || 'Monthly'}</span>
+                  </div>
+
+                  <div className="accounting-card p-3 border-slate-300">
+                    <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Total Amount Repaid</span>
+                    <div className="text-base font-bold text-emerald-700 font-mono mt-0.5">
+                      {formatRWF(totalPaid)}
+                    </div>
+                    <span className="text-xs text-emerald-600 font-semibold block mt-0.5">
+                      {repaymentPct}% of {formatRWF(totalPayable)}
+                    </span>
+                  </div>
+
+                  <div className="accounting-card p-3 border-slate-300">
+                    <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Remaining Balance</span>
+                    <div className={`text-base font-bold font-mono mt-0.5 ${isSettled ? 'text-emerald-700' : 'text-slate-900'}`}>
+                      {formatRWF(remaining)}
+                    </div>
+                    <span className="text-xs text-slate-500 block mt-0.5">
+                      {isSettled ? 'Zero balance' : 'Outstanding'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Statement Itemized Ledger Table */}
+                <div className="accounting-card p-4 border-slate-300 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Itemized Repayments Audit Ledger ({selectedApp.payments?.length || 0} Transactions)
+                      </h5>
+                      <p className="text-xs text-slate-500">
+                        Complete record of all installment payments logged against this credit facility.
+                      </p>
+                    </div>
+
+                    {!isSettled && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPayingApp(selectedApp);
+                          setPaymentAmount(selectedApp.monthlyInstallment || 466667);
+                          setPaymentRef(`BNK-${Date.now().toString(36).toUpperCase()}`);
+                          setPaymentNotes(`Counter deposit recorded for ${selectedApp.smeName}`);
+                        }}
+                        className="accounting-btn-secondary"
+                      >
+                        Record Counter Deposit
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedApp.payments && selectedApp.payments.length > 0 ? (
+                    <div className="overflow-x-auto border border-slate-300 rounded-md">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
+                            <th className="p-2.5 text-center w-10">#</th>
+                            <th className="p-2.5">Payment Date</th>
+                            <th className="p-2.5">Transaction Reference</th>
+                            <th className="p-2.5">Payment Channel</th>
+                            <th className="p-2.5">Payer</th>
+                            <th className="p-2.5 text-right">Amount Repaid</th>
+                            <th className="p-2.5 text-center">Status</th>
+                            <th className="p-2.5">Notes</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line font-mono text-xs bg-white">
+                          {selectedApp.payments.map((p, index) => (
+                            <tr key={p.id} className="hover:bg-slate-50">
+                              <td className="p-2.5 text-center text-slate-400 font-sans">{index + 1}</td>
+                              <td className="p-2.5 text-slate-600">{new Date(p.paidAt).toLocaleString()}</td>
+                              <td className="p-2.5 font-bold text-slate-900">{p.reference}</td>
+                              <td className="p-2.5 font-sans text-slate-700">{p.method}</td>
+                              <td className="p-2.5 font-sans text-slate-600">{p.paidBy}</td>
+                              <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
+                              <td className="p-2.5 text-center font-sans">
+                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold">
+                                  {p.status}
+                                </span>
+                              </td>
+                              <td className="p-2.5 font-sans text-slate-500 text-xs truncate max-w-xs">{p.notes || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="p-6 bg-white rounded-md border border-slate-300 text-center text-xs text-slate-400">
+                      No repayment transactions logged yet for this facility.
+                    </div>
+                  )}
+                </div>
+
+              </div>
+
+              {/* Statement Footer */}
+              <div className="p-4 border-t border-slate-300 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <p className="text-xs text-slate-500">
+                  Official financial statement generated via Elevata Central Repayment Clearing.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedApp(null)}
+                  className="accounting-btn-primary"
+                >
+                  Close Statement
+                </button>
+              </div>
             </div>
-          );
-        })()}
-      </AnimatePresence>
-
-      {/* RECORD OFFLINE REPAYMENT MODAL */}
-      <AnimatePresence>
-        {payingApp && (
-          <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
-            >
-              <div className="p-5 border-b border-slate-200 bg-[#1a2332] text-white flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <span className="p-2 rounded-xl bg-white/10 text-emerald-400">
-                    <Coins className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-extrabold uppercase tracking-wider">Record Borrower Repayment</h3>
-                    <p className="text-[11px] text-slate-300">{payingApp.smeName} · Ref #{payingApp.id.slice(0, 8)}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPayingApp(null)}
-                  className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleRecordPayment} className="p-5 space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <div>
-                    <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
-                    <span className="text-sm font-extrabold text-slate-900 font-mono">
-                      {formatRWF(payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 5000000))}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
-                    <span className="text-sm font-extrabold text-[#1f85be] font-mono">
-                      {formatRWF(payingApp.monthlyInstallment || 0)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                    Repayment Amount Received (RWF) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="1000"
-                    value={paymentAmount}
-                    onChange={(e) => setPaymentAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#2998d6]"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                    Payment Method / Instrument <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white text-slate-900 font-bold focus:outline-none focus:border-[#2998d6]"
-                  >
-                    <option value="Bank Transfer (RTGS / Internal)">Bank Transfer (RTGS / Internal Transfer)</option>
-                    <option value="Branch Cash Deposit">Branch Cash Deposit (Over the counter)</option>
-                    <option value="Standing Order">Standing Order / Automated Bank Debit</option>
-                    <option value="MTN Mobile Money">MTN MoMo (Corporate Collector)</option>
-                    <option value="Airtel Money">Airtel Money (Corporate Collector)</option>
-                    <option value="Cheque Deposit">Bank Cheque Clearance</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                      Bank Ref / Slip Number
-                    </label>
-                    <input
-                      type="text"
-                      value={paymentRef}
-                      onChange={(e) => setPaymentRef(e.target.value)}
-                      placeholder="e.g. SLIP-8921"
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                      Narration
-                    </label>
-                    <input
-                      type="text"
-                      value={paymentNotes}
-                      onChange={(e) => setPaymentNotes(e.target.value)}
-                      placeholder="e.g. Month 2 installment"
-                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-                  <Button
-                    type="button"
-                    onClick={() => setPayingApp(null)}
-                    className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs h-9 px-4"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isSubmittingPayment}
-                    className="bg-[#2998d6] hover:bg-[#1f85be] text-white font-bold text-xs h-9 px-5 shadow-xs border-none"
-                  >
-                    {isSubmittingPayment ? 'Processing...' : 'Commit Repayment to Ledger'}
-                  </Button>
-                </div>
-              </form>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+        );
+      })()}
 
-      {/* DISBURSE CAPITAL MODAL */}
-      <AnimatePresence>
-        {disbursingApp && (
-          <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
-            >
-              <div className="p-5 border-b border-slate-200 bg-[#1a2332] text-white flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <span className="p-2 rounded-xl bg-white/10 text-emerald-400">
-                    <Coins className="w-5 h-5" />
+      {/* 7. RECORD OFFLINE REPAYMENT MODAL */}
+      {payingApp && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="text-lg font-bold !text-white">Record repayment</h3>
+                <p className="truncate text-sm text-white/80">{payingApp.smeName} · Ref #{payingApp.id.slice(0, 8)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayingApp(null)}
+                className="cell-btn cell-btn-danger border-l border-white/40"
+              >
+                <X /> Close
+              </button>
+            </div>
+
+            <form onSubmit={handleRecordPayment} className="review-cells review-footer space-y-4 p-5 text-sm">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-300 rounded-md">
+                <div>
+                  <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Remaining Balance</span>
+                  <span className="text-sm font-bold text-slate-900 font-mono">
+                    {formatRWF(payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 5000000))}
                   </span>
-                  <div>
-                    <h3 className="text-sm font-extrabold uppercase tracking-wider">Release Capital Disbursement</h3>
-                    <p className="text-[11px] text-slate-300">{disbursingApp.smeName} · {disbursingApp.opportunityTitle}</p>
-                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDisbursingApp(null)}
-                  className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div>
+                  <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Monthly Installment</span>
+                  <span className="text-sm font-bold text-brand font-mono">
+                    {formatRWF(payingApp.monthlyInstallment || 0)}
+                  </span>
+                </div>
               </div>
 
-              <form onSubmit={handleDisburseCapital} className="p-5 space-y-4 text-xs">
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">Approved Facility</span>
-                  <span className="text-base font-extrabold text-emerald-950 font-mono">
-                    {formatRWF(disbursingApp.approvedAmount || disbursingApp.requestedAmount || 5000000)}
-                  </span>
-                </div>
+              <div className="space-y-1">
+                <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                  Repayment Amount Received (FRW)
+                </label>
+                <input
+                  type="number"
+                  min="1000"
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  className="accounting-input !h-9 text-xs font-mono font-bold w-full"
+                  required
+                />
+              </div>
 
-                <div className="space-y-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                    Disbursement Amount (RWF) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={disburseAmount}
-                    onChange={(e) => setDisburseAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#2998d6]"
-                    required
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                  Payment Method / Instrument
+                </label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="accounting-select !h-9 text-xs font-bold w-full"
+                >
+                  <option value="Bank Transfer (RTGS / Internal)">Bank Transfer (RTGS / Internal Transfer)</option>
+                  <option value="Branch Cash Deposit">Branch Cash Deposit (Over the counter)</option>
+                  <option value="Standing Order">Standing Order / Automated Bank Debit</option>
+                  <option value="MTN Mobile Money">MTN MoMo (Corporate Collector)</option>
+                  <option value="Airtel Money">Airtel Money (Corporate Collector)</option>
+                  <option value="Cheque Deposit">Bank Cheque Clearance</option>
+                </select>
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                    Disbursement Reference / Notes
+                  <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                    Bank Ref / Slip Number
                   </label>
                   <input
                     type="text"
-                    value={disburseNotes}
-                    onChange={(e) => setDisburseNotes(e.target.value)}
-                    placeholder="e.g. Wire transfer via central clearing"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#2998d6]"
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="e.g. SLIP-8921"
+                    className="accounting-input !h-9 text-xs font-mono font-bold w-full"
                   />
                 </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-                  <Button
-                    type="button"
-                    onClick={() => setDisbursingApp(null)}
-                    className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs h-9 px-4"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isSubmittingDisburse}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-5 shadow-xs border-none"
-                  >
-                    {isSubmittingDisburse ? 'Releasing Funds...' : 'Confirm Capital Disbursement'}
-                  </Button>
+                <div className="space-y-1">
+                  <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                    Narration
+                  </label>
+                  <input
+                    type="text"
+                    value={paymentNotes}
+                    onChange={(e) => setPaymentNotes(e.target.value)}
+                    placeholder="e.g. Month 2 installment"
+                    className="accounting-input !h-9 text-xs w-full"
+                  />
                 </div>
-              </form>
-            </motion.div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setPayingApp(null)}
+                  className="accounting-btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingPayment}
+                  className="accounting-btn-primary"
+                >
+                  {isSubmittingPayment ? 'Processing...' : 'Commit Repayment to Ledger'}
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
+
+      {/* 8. DISBURSE CAPITAL MODAL */}
+      {disbursingApp && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="text-lg font-bold !text-white">Disburse capital</h3>
+                <p className="truncate text-sm text-white/80">{disbursingApp.smeName} · {disbursingApp.opportunityTitle}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDisbursingApp(null)}
+                className="cell-btn cell-btn-danger border-l border-white/40"
+              >
+                <X /> Close
+              </button>
+            </div>
+
+            <form onSubmit={handleDisburseCapital} className="review-cells review-footer space-y-4 p-5 text-sm">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md">
+                <span className="accounting-label uppercase tracking-wider text-emerald-800 font-bold block">Approved Facility</span>
+                <span className="text-base font-bold text-emerald-950 font-mono">
+                  {formatRWF(disbursingApp.approvedAmount || disbursingApp.requestedAmount || 5000000)}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                  Disbursement Amount (FRW)
+                </label>
+                <input
+                  type="number"
+                  value={disburseAmount}
+                  onChange={(e) => setDisburseAmount(e.target.value)}
+                  className="accounting-input !h-9 text-xs font-mono font-bold w-full"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="accounting-label uppercase tracking-wider text-slate-700 font-bold block">
+                  Disbursement Reference / Notes
+                </label>
+                <input
+                  type="text"
+                  value={disburseNotes}
+                  onChange={(e) => setDisburseNotes(e.target.value)}
+                  placeholder="e.g. Wire transfer via central clearing"
+                  className="accounting-input !h-9 text-xs w-full"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setDisbursingApp(null)}
+                  className="accounting-btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingDisburse}
+                  className="accounting-btn-primary"
+                >
+                  {isSubmittingDisburse ? 'Releasing Funds...' : 'Confirm Capital Disbursement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
-

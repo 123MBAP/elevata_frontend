@@ -36,6 +36,7 @@ import {
   AlertTriangle,
   CheckCircle2
 } from 'lucide-react';
+import { colors, chartSeries } from '../lib/tokens';
 
 interface LoanRecommendation {
   amount: number;
@@ -296,7 +297,7 @@ export default function LoanEngine() {
     { name: 'Marketing', value: 10 }
   ];
 
-  const PIE_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#6B7280'];
+  const PIE_COLORS = [colors.success, colors.brand, colors.warning, colors.axis];
 
   // Project impact data for the next (term + 12) months
   const projectedImpactData = useMemo(() => {
@@ -346,7 +347,7 @@ export default function LoanEngine() {
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-[#1e293b] text-white p-3 border border-slate-700 rounded-lg shadow-lg text-xs font-mono">
+        <div className="bg-ink text-white p-3 border border-slate-700 rounded-lg shadow-lg text-xs font-mono">
           <p className="font-bold text-slate-350 border-b border-slate-700 pb-1 mb-1.5">{label}</p>
           <p className="text-emerald-400 font-medium">Revenue: {formatRWF(payload[0].value)}</p>
           <p className="text-rose-400 font-medium">Expenses: {formatRWF(payload[1].value)}</p>
@@ -360,12 +361,12 @@ export default function LoanEngine() {
     if (active && payload && payload.length) {
       const phase = payload[0].payload.phase;
       return (
-        <div className="bg-[#1e293b] text-white p-3 border border-slate-700 rounded-lg shadow-lg text-xs font-mono">
+        <div className="bg-ink text-white p-3 border border-slate-700 rounded-lg shadow-lg text-xs font-mono">
           <p className="font-bold text-slate-350 border-b border-slate-700 pb-1 mb-1.5">{label}</p>
-          <p className="text-[10px] text-amber-400 font-bold mb-1 uppercase tracking-wider">{phase}</p>
+          <p className="text-xs text-amber-400 font-bold mb-1 uppercase tracking-wider">{phase}</p>
           <p className="text-emerald-400 font-medium">Revenue: {formatRWF(payload[0].value)}</p>
           <p className="text-rose-400 font-medium">Expenses: {formatRWF(payload[1].value)}</p>
-          <p className="text-indigo-300 font-bold border-t border-slate-700 pt-1 mt-1">
+          <p className="text-brand-line font-bold border-t border-slate-700 pt-1 mt-1">
             Net Surplus: {formatRWF(payload[2].value)}
           </p>
         </div>
@@ -380,24 +381,24 @@ export default function LoanEngine() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-800 font-heading">Financing Advisory Workspace</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Evaluate credit eligibility and simulated repayment timelines for <span className="text-emerald-600 font-bold">{activeSme.name}</span>.
           </p>
         </div>
 
         {/* Dynamic Credit Metrics */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex items-center gap-3">
             <div className="w-1.5 h-10 bg-emerald-500 rounded-full"></div>
             <div>
-              <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Affordability Index</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Affordability Index</span>
               <span className="text-sm font-bold text-slate-800 font-mono">{affordabilityScore}%</span>
             </div>
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex items-center gap-3">
             <div className="w-1.5 h-10 bg-rose-500 rounded-full"></div>
             <div>
-              <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Risk Projection</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Risk Projection</span>
               <span className="text-sm font-bold text-slate-800 font-mono">{riskScore}%</span>
             </div>
           </div>
@@ -415,21 +416,21 @@ export default function LoanEngine() {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase tracking-wider rounded-md">
+                  <span className="px-2.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold uppercase tracking-wider rounded-md">
                     Operational Pattern Requirement
                   </span>
-                  <span className="text-[10px] text-amber-800 font-bold font-mono">
+                  <span className="text-xs text-amber-800 font-bold font-mono">
                     {tenureMetrics.activeDays} / {tenureMetrics.requiredDays} Days Logged
                   </span>
                 </div>
-                <h3 className="text-sm font-extrabold text-slate-900 font-heading mt-1">
+                <h3 className="text-sm font-bold text-slate-900 font-heading mt-1">
                   Minimum 3-Month Operational History Required for AI Loan Underwriting
                 </h3>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[10px] font-bold text-amber-900 bg-amber-100/90 px-3 py-1.5 rounded-lg border border-amber-300 flex items-center gap-1.5 font-mono shadow-2xs">
+              <span className="text-xs font-bold text-amber-900 bg-amber-100/90 px-3 py-1.5 rounded-lg border border-amber-300 flex items-center gap-1.5 font-mono shadow-sm">
                 <Clock className="w-3.5 h-3.5 text-amber-700" />
                 {tenureMetrics.remainingDays} Days to Live Simulation
               </span>
@@ -448,7 +449,7 @@ export default function LoanEngine() {
             <div className="p-3 bg-white/85 border border-amber-200/80 rounded-xl space-y-1">
               <div className="flex items-center gap-1.5 text-slate-400">
                 <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                <span className="text-[9px] uppercase tracking-wider font-bold text-slate-500">Registered Date</span>
+                <span className="text-xs uppercase tracking-wider font-bold text-slate-500">Registered Date</span>
               </div>
               <strong className="text-slate-900 block text-xs font-mono font-bold">
                 {tenureMetrics.formattedRegDate}
@@ -458,7 +459,7 @@ export default function LoanEngine() {
             <div className="p-3 bg-white/85 border border-amber-200/80 rounded-xl space-y-1">
               <div className="flex items-center gap-1.5 text-slate-400">
                 <Clock className="w-3.5 h-3.5 text-amber-600" />
-                <span className="text-[9px] uppercase tracking-wider font-bold text-slate-500">System Activity</span>
+                <span className="text-xs uppercase tracking-wider font-bold text-slate-500">System Activity</span>
               </div>
               <strong className="text-slate-900 block text-xs font-mono font-bold">
                 {tenureMetrics.activeDays} Days Active
@@ -468,7 +469,7 @@ export default function LoanEngine() {
             <div className="p-3 bg-white/85 border border-amber-200/80 rounded-xl space-y-1">
               <div className="flex items-center gap-1.5 text-slate-400">
                 <Database className="w-3.5 h-3.5 text-amber-600" />
-                <span className="text-[9px] uppercase tracking-wider font-bold text-slate-500">Required Milestone</span>
+                <span className="text-xs uppercase tracking-wider font-bold text-slate-500">Required Milestone</span>
               </div>
               <strong className="text-slate-900 block text-xs font-mono font-bold">
                 90 Days (3 Months)
@@ -476,9 +477,9 @@ export default function LoanEngine() {
             </div>
 
             <div className="p-3 bg-white/85 border border-amber-200/80 rounded-xl space-y-1">
-              <div className="flex items-center justify-between text-[9px] font-bold text-slate-500">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                 <span className="uppercase tracking-wider">Pattern Maturity</span>
-                <span className="text-amber-800 font-mono font-extrabold">{tenureMetrics.progressPercent}%</span>
+                <span className="text-amber-800 font-mono font-bold">{tenureMetrics.progressPercent}%</span>
               </div>
               <div className="w-full bg-amber-100 h-2 rounded-full overflow-hidden mt-1">
                 <div
@@ -493,12 +494,12 @@ export default function LoanEngine() {
           <div className="p-3.5 bg-amber-50/70 border border-amber-200/90 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-amber-950">
               <Info className="w-4 h-4 text-amber-600 shrink-0" />
-              <span className="text-[11px] leading-snug">
+              <span className="text-xs leading-snug">
                 <strong>How to unlock underwriting:</strong> Continue recording daily POS sales, inventory receipts, and expense invoices to feed the credit assessment algorithm.
               </span>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none bg-white px-3 py-1.5 rounded-lg border border-amber-300 text-amber-900 text-[10.5px] font-bold shrink-0 hover:bg-amber-50 transition shadow-2xs">
+            <label className="flex items-center gap-2 cursor-pointer select-none bg-white px-3 py-1.5 rounded-lg border border-amber-300 text-amber-900 text-xs font-bold shrink-0 hover:bg-amber-50 transition shadow-sm">
               <input
                 type="checkbox"
                 checked={allowSandboxPreview}
@@ -524,7 +525,7 @@ export default function LoanEngine() {
               <button
                 type="button"
                 onClick={() => setAllowSandboxPreview(true)}
-                className="px-2.5 py-1 bg-rose-600 text-white rounded-md text-[10px] font-bold hover:bg-rose-700 transition shrink-0 ml-2"
+                className="px-2.5 py-1 bg-rose-600 text-white rounded-md text-xs font-bold hover:bg-rose-700 transition shrink-0 ml-2"
               >
                 Enable Sandbox Mode
               </button>
@@ -536,13 +537,13 @@ export default function LoanEngine() {
       {/* Business Financial Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-gray-150 flex justify-between items-center bg-slate-50/50">
+          <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-slate-150 flex justify-between items-center bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <BrainCircuit className="w-5 h-5 text-emerald-600 animate-pulse" />
                 <h3 className="text-sm font-bold text-slate-800 font-heading">Underwriting Parameters Overview</h3>
               </div>
-              <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-full border border-emerald-100 uppercase">
+              <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-100 uppercase">
                 {activeSme.sector} Sector
               </span>
             </div>
@@ -550,23 +551,23 @@ export default function LoanEngine() {
             <CardContent className="p-5 space-y-5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Credit score</span>
+                  <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Credit score</span>
                   <span className="text-sm font-bold text-slate-800 mt-1 block font-mono">{creditScore}</span>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Monthly Turnover</span>
+                  <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Monthly Turnover</span>
                   <span className="text-sm font-bold text-emerald-600 mt-1 block font-mono truncate" title={formatRWF(monthlyRevenue)}>
                     {formatRWF(monthlyRevenue)}
                   </span>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Monthly Expenses</span>
+                  <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Monthly Expenses</span>
                   <span className="text-sm font-bold text-rose-600 mt-1 block font-mono truncate" title={formatRWF(monthlyExpenses)}>
                     {formatRWF(monthlyExpenses)}
                   </span>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Outstanding Debt</span>
+                  <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Outstanding Debt</span>
                   <span className="text-sm font-bold text-slate-800 mt-1 block font-mono truncate" title={formatRWF(existingDebt)}>
                     {formatRWF(existingDebt)}
                   </span>
@@ -575,31 +576,31 @@ export default function LoanEngine() {
 
               {/* Financial Trends Graph */}
               <div>
-                <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-3">Six-Month Financial Trends</span>
+                <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-3">Six-Month Financial Trends</span>
                 <div className="h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={financialHealthData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="month" stroke="#94a3b8" className="text-[10px] font-mono" />
-                      <YAxis stroke="#94a3b8" className="text-[10px] font-mono" />
+                      <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
+                      <XAxis dataKey="month" stroke={colors.muted} className="text-xs font-mono" />
+                      <YAxis stroke={colors.muted} className="text-xs font-mono" />
                       <Tooltip content={<CustomTooltip />} />
                       <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: 11, fontFamily: 'monospace' }} />
                       <Line
                         type="monotone"
                         dataKey="revenue"
-                        stroke="#10B981"
+                        stroke={colors.success}
                         name="Revenue"
                         strokeWidth={3}
-                        dot={{ fill: '#10B981', r: 3 }}
+                        dot={{ fill: colors.success, r: 3 }}
                         activeDot={{ r: 5 }}
                       />
                       <Line
                         type="monotone"
                         dataKey="expenses"
-                        stroke="#EF4444"
+                        stroke={colors.danger}
                         name="Expenses"
                         strokeWidth={3}
-                        dot={{ fill: '#EF4444', r: 3 }}
+                        dot={{ fill: colors.danger, r: 3 }}
                         activeDot={{ r: 5 }}
                       />
                     </LineChart>
@@ -617,13 +618,13 @@ export default function LoanEngine() {
                   <BrainCircuit className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest block">Interactive simulation</span>
+                  <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">Interactive simulation</span>
                   <h3 className="text-sm font-bold text-slate-800 font-heading">Custom Loan Calculator</h3>
                 </div>
               </div>
 
               {tenureMetrics.isUnderThreeMonths && (
-                <span className={`px-2.5 py-1 rounded-md text-[9.5px] font-bold flex items-center gap-1 border ${
+                <span className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1 border ${
                   allowSandboxPreview
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -648,7 +649,7 @@ export default function LoanEngine() {
                 
                 {/* Column 1: Amount (Span 5) */}
                 <div className="md:col-span-5 space-y-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                     Amount to Borrow (FRW)
                   </label>
                   <input
@@ -660,14 +661,14 @@ export default function LoanEngine() {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs focus:ring-1 focus:ring-emerald-500 focus:outline-none text-slate-850 font-mono font-bold"
                     required
                   />
-                  <span className="text-[10px] text-slate-500 font-mono block">
-                    Simulating: <strong className="text-emerald-600 font-extrabold">{formatRWF(customAmount)}</strong>
+                  <span className="text-xs text-slate-500 font-mono block">
+                    Simulating: <strong className="text-emerald-600 font-bold">{formatRWF(customAmount)}</strong>
                   </span>
                 </div>
 
                 {/* Column 2: Duration (Span 4) */}
                 <div className="md:col-span-4 space-y-2">
-                  <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-slate-500">
                     <span>Repayment Term</span>
                     <span className="text-emerald-600 font-mono font-bold">{customTerm} Months</span>
                   </div>
@@ -680,7 +681,7 @@ export default function LoanEngine() {
                     onChange={(e) => setCustomTerm(Number(e.target.value))}
                     className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
                   />
-                  <div className="flex justify-between text-[9px] text-slate-400 font-mono">
+                  <div className="flex justify-between text-xs text-slate-400 font-mono">
                     <span>6m</span>
                     <span>30m</span>
                     <span>60m</span>
@@ -691,10 +692,10 @@ export default function LoanEngine() {
                 <div className="md:col-span-3 pt-2 md:pt-4">
                   <Button
                     type="submit"
-                    className={`w-full font-extrabold text-xs h-10 uppercase tracking-wider rounded-xl transition duration-200 border-none flex items-center justify-center gap-1.5 ${
+                    className={`w-full font-bold text-xs h-10 uppercase tracking-wider rounded-xl transition duration-200 border-none flex items-center justify-center gap-1.5 ${
                       tenureMetrics.isUnderThreeMonths && !allowSandboxPreview
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-[0_4px_14px_rgba(217,119,6,0.18)]'
-                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0_4px_14px_rgba(16,185,129,0.18)]'
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-modal'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-modal'
                     }`}
                   >
                     {tenureMetrics.isUnderThreeMonths && !allowSandboxPreview ? (
@@ -721,7 +722,7 @@ export default function LoanEngine() {
               <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">AI Matched Suggestions</h4>
             </div>
             {tenureMetrics.isUnderThreeMonths && (
-              <span className="text-[9px] text-amber-700 font-bold font-mono bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+              <span className="text-xs text-amber-700 font-bold font-mono bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                 {allowSandboxPreview ? 'Sandbox Active' : 'Maturing Data'}
               </span>
             )}
@@ -733,30 +734,30 @@ export default function LoanEngine() {
               className={`bg-white border hover:shadow transition duration-200 cursor-pointer overflow-hidden relative ${
                 selectedLoan?.purpose === loan.purpose
                   ? 'border-emerald-500 ring-1 ring-emerald-500/10 bg-emerald-50/5'
-                  : 'border-gray-200'
+                  : 'border-slate-200'
               }`}
               onClick={() => calculateLoanPlan(loan)}
             >
               <CardContent className="p-4 space-y-3.5">
                 <div className="flex justify-between items-center">
-                  <span className="text-[9px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded uppercase">
+                  <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded uppercase">
                     Option {idx + 1}
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-600 font-mono">
+                  <span className="text-xs font-bold text-emerald-600 font-mono">
                     {loan.confidence}% Match
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-base font-extrabold text-slate-900 block font-mono">{formatRWF(loan.amount)}</span>
-                  <span className="text-[10px] text-gray-500 font-semibold">{loan.term} Months · {loan.purpose}</span>
+                  <span className="text-base font-bold text-slate-900 block font-mono">{formatRWF(loan.amount)}</span>
+                  <span className="text-xs text-slate-500 font-semibold">{loan.term} Months · {loan.purpose}</span>
                 </div>
 
-                <p className="text-[10.5px] leading-relaxed text-gray-600 font-medium">
+                <p className="text-xs leading-relaxed text-slate-600 font-medium">
                   {loan.reason}
                 </p>
 
-                <div className="flex items-center justify-between text-[10px] font-bold pt-2 border-t border-gray-50">
+                <div className="flex items-center justify-between text-xs font-bold pt-2 border-t border-slate-50">
                   {tenureMetrics.isUnderThreeMonths && !allowSandboxPreview ? (
                     <span className="text-amber-700 flex items-center gap-1">
                       <Lock className="w-3 h-3 text-amber-600" />
@@ -785,23 +786,23 @@ export default function LoanEngine() {
           >
             {/* Overview & Allocation */}
             <Card className="bg-white border border-slate-200 shadow-lg overflow-hidden">
-              <div className="p-5 border-b border-gray-150 flex justify-between items-center bg-slate-50">
+              <div className="p-5 border-b border-slate-150 flex justify-between items-center bg-slate-50">
                 <div className="flex items-center gap-2.5">
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-bold text-slate-900 font-heading">Advisory Simulation: {selectedLoan.purpose}</h3>
                       {tenureMetrics.isUnderThreeMonths && allowSandboxPreview && (
-                        <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase rounded-md">
+                        <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold uppercase rounded-md">
                           Sandbox Preview
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-0.5">Custom analysis computed at 8.5% p.a. average APR</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Custom analysis computed at 8.5% p.a. average APR</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowDetails(false)}
-                  className="text-gray-400 hover:text-slate-700 text-xs font-bold font-mono"
+                  className="text-slate-400 hover:text-slate-700 text-xs font-bold font-mono"
                 >
                   Close Plan
                 </button>
@@ -810,23 +811,23 @@ export default function LoanEngine() {
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Simulated Principal</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Simulated Principal</span>
                     <span className="text-base font-mono font-bold text-slate-900 mt-1 block">{formatRWF(selectedLoan.amount)}</span>
                   </div>
                   <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Term Duration</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Term Duration</span>
                     <span className="text-base font-mono font-bold text-slate-900 mt-1 block">{selectedLoan.term} Months</span>
                   </div>
                   <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl">
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Projected Impact</span>
-                    <span className="text-[11px] font-bold text-emerald-600 mt-1 block leading-relaxed">{selectedLoan.impact}</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Projected Impact</span>
+                    <span className="text-xs font-bold text-emerald-600 mt-1 block leading-relaxed">{selectedLoan.impact}</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* Allocation Pie Chart */}
                   <div className="space-y-3">
-                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       <PieIcon className="w-3.5 h-3.5 text-slate-400" />
                       Recommended Allocation Breakdown
                     </span>
@@ -856,31 +857,31 @@ export default function LoanEngine() {
 
                   {/* Repayment Stats */}
                   <div className="space-y-3">
-                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       <BadgePercent className="w-4 h-4 text-slate-400" />
                       Repayment Calculation Summary
                     </span>
                     <div className="space-y-3 pt-2">
                       <div className="flex justify-between items-center p-3 bg-slate-50 border border-slate-200/50 rounded-xl text-xs">
-                        <span className="text-gray-500 font-medium">Monthly Installment:</span>
+                        <span className="text-slate-500 font-medium">Monthly Installment:</span>
                         <span className="font-bold text-slate-900 font-mono">
                           {formatRWF(repaymentSchedule[0]?.payment || 0)}
                         </span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-slate-50 border border-slate-200/50 rounded-xl text-xs">
-                        <span className="text-gray-500 font-medium">Cumulative Interest:</span>
+                        <span className="text-slate-500 font-medium">Cumulative Interest:</span>
                         <span className="font-bold text-rose-600 font-mono">
                           {formatRWF(repaymentSchedule.reduce((acc, curr) => acc + curr.interest, 0))}
                         </span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-slate-50 border border-slate-200/50 rounded-xl text-xs">
-                        <span className="text-gray-500 font-medium">Aggregate Repayment:</span>
+                        <span className="text-slate-500 font-medium">Aggregate Repayment:</span>
                         <span className="font-bold text-slate-900 font-mono">
                           {formatRWF(repaymentSchedule.reduce((acc, curr) => acc + curr.payment, 0))}
                         </span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-slate-50 border border-slate-200/50 rounded-xl text-xs">
-                        <span className="text-gray-500 font-medium">Debt Service Coverage Ratio:</span>
+                        <span className="text-slate-500 font-medium">Debt Service Coverage Ratio:</span>
                         <span className="font-bold text-emerald-600 font-mono">
                           {((repaymentSchedule[0]?.payment / disposableIncome) * 100).toFixed(1)}% of disposable income
                         </span>
@@ -893,30 +894,30 @@ export default function LoanEngine() {
 
             {/* Projected Business Impact Chart */}
             <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-gray-150 bg-slate-50 flex justify-between items-center">
+              <div className="p-5 border-b border-slate-150 bg-slate-50 flex justify-between items-center">
                 <div>
                   <h3 className="text-xs font-bold text-slate-850 uppercase tracking-wider block">Projected Business Cash Flow Impact</h3>
-                  <p className="text-[10px] text-gray-400 mt-0.5">Visualizing monthly revenue, expenses, and net cashflow during repayment vs. post-repayment</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Visualizing monthly revenue, expenses, and net cashflow during repayment vs. post-repayment</p>
                 </div>
               </div>
               <CardContent className="p-6">
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={projectedImpactData} margin={{ top: 15, right: 30, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="month" stroke="#94a3b8" className="text-[10px] font-mono" />
-                      <YAxis stroke="#94a3b8" className="text-[10px] font-mono" />
+                      <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
+                      <XAxis dataKey="month" stroke={colors.muted} className="text-xs font-mono" />
+                      <YAxis stroke={colors.muted} className="text-xs font-mono" />
                       <Tooltip content={<CustomProjectionTooltip />} />
                       <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: 11, fontFamily: 'monospace' }} />
                       
                       {/* Repayment Threshold */}
                       <ReferenceLine
                         x={`Month ${selectedLoan.term}`}
-                        stroke="#F59E0B"
+                        stroke={colors.warning}
                         strokeDasharray="4 4"
                         label={{
                           value: 'Loan Repaid',
-                          fill: '#F59E0B',
+                          fill: colors.warning,
                           position: 'top',
                           fontSize: 10,
                           fontWeight: 'bold'
@@ -926,7 +927,7 @@ export default function LoanEngine() {
                       <Line
                         type="monotone"
                         dataKey="revenue"
-                        stroke="#10B981"
+                        stroke={colors.success}
                         name="Projected Revenue"
                         strokeWidth={3}
                         dot={false}
@@ -934,7 +935,7 @@ export default function LoanEngine() {
                       <Line
                         type="monotone"
                         dataKey="expenses"
-                        stroke="#EF4444"
+                        stroke={colors.danger}
                         name="Projected Expenses (incl. Repayment)"
                         strokeWidth={3}
                         dot={false}
@@ -942,7 +943,7 @@ export default function LoanEngine() {
                       <Line
                         type="monotone"
                         dataKey="netCashflow"
-                        stroke="#6366F1"
+                        stroke={chartSeries[3]}
                         name="Net Monthly Surplus"
                         strokeWidth={4}
                         dot={false}
@@ -954,13 +955,13 @@ export default function LoanEngine() {
                 {/* Phase Description Legend */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200/50">
                   <div className="space-y-1">
-                    <span className="font-bold text-amber-600 block text-[10px] uppercase">Repayment Phase (Months 1 - {selectedLoan.term})</span>
+                    <span className="font-bold text-amber-600 block text-xs uppercase">Repayment Phase (Months 1 - {selectedLoan.term})</span>
                     <p className="text-slate-600 leading-relaxed font-sans">
                       Business turnover expands from capital investment, while monthly expenses include the installment of <strong className="text-slate-850">{formatRWF(repaymentSchedule[0]?.payment || 0)}</strong>.
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <span className="font-bold text-emerald-600 block text-[10px] uppercase">Post-Repayment (Months {selectedLoan.term + 1}+)</span>
+                    <span className="font-bold text-emerald-600 block text-xs uppercase">Post-Repayment (Months {selectedLoan.term + 1}+)</span>
                     <p className="text-slate-600 leading-relaxed font-sans">
                       Debt obligations cease, dropping monthly overhead back to normal. Modernization benefits sustain higher sales baseline, resulting in a net monthly cash surplus boost.
                     </p>
@@ -970,14 +971,14 @@ export default function LoanEngine() {
             </Card>
 
             {/* Repayment Schedule Ledger Table */}
-            <Card className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-gray-150 flex justify-between items-center bg-slate-50">
+            <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-150 flex justify-between items-center bg-slate-50">
                 <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">Repayment Schedule (First 12 Months)</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 text-gray-500 border-b border-gray-150 font-bold uppercase">
+                    <tr className="bg-slate-50 text-slate-500 border-b border-slate-150 font-bold uppercase">
                       <th className="py-3 px-6 font-semibold">Month</th>
                       <th className="py-3 px-6 font-semibold">Scheduled Payment</th>
                       <th className="py-3 px-6 font-semibold">Principal Repaid</th>
@@ -985,7 +986,7 @@ export default function LoanEngine() {
                       <th className="py-3 px-6 font-semibold">Remaining Principal</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-150 font-mono">
+                  <tbody className="divide-y divide-slate-150 font-mono">
                     {repaymentSchedule.slice(0, 12).map((payment) => (
                       <tr key={payment.month} className="hover:bg-slate-50/50 transition">
                         <td className="py-3 px-6 font-bold text-slate-800">Month {payment.month}</td>
@@ -1003,7 +1004,7 @@ export default function LoanEngine() {
             {/* Recommended Lenders */}
             {institutions.length > 0 && (
               <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-gray-150 bg-slate-50">
+                <div className="p-5 border-b border-slate-150 bg-slate-50">
                   <h3 className="text-xs font-bold text-slate-850 uppercase tracking-wider">Matching Credit Institutions</h3>
                 </div>
                 <CardContent className="p-6">
@@ -1015,33 +1016,33 @@ export default function LoanEngine() {
                       >
                         <div className="space-y-3">
                           <div className="flex justify-between items-start">
-                            <h4 className="font-extrabold text-xs text-slate-900 uppercase">{inst.name}</h4>
-                            <span className="bg-amber-50 text-amber-600 border border-amber-100 text-[10px] px-2 py-0.5 rounded font-extrabold">
+                            <h4 className="font-bold text-xs text-slate-900 uppercase">{inst.name}</h4>
+                            <span className="bg-amber-50 text-amber-600 border border-amber-100 text-xs px-2 py-0.5 rounded font-bold">
                               ★ {inst.rating}
                             </span>
                           </div>
 
-                          <div className="space-y-2 text-[11px] pt-1 font-mono">
+                          <div className="space-y-2 text-xs pt-1 font-mono">
                             <div className="flex justify-between">
-                              <span className="text-gray-400">Interest APR:</span>
-                              <span className="font-extrabold text-slate-850">{inst.interestRate}%</span>
+                              <span className="text-slate-400">Interest APR:</span>
+                              <span className="font-bold text-slate-850">{inst.interestRate}%</span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-gray-400">Turnaround:</span>
-                              <span className="font-extrabold text-slate-850">{inst.approvalTime}</span>
+                              <span className="text-slate-400">Turnaround:</span>
+                              <span className="font-bold text-slate-850">{inst.approvalTime}</span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-gray-400">Max Term:</span>
-                              <span className="font-extrabold text-slate-850">{inst.maxTerm} Months</span>
+                              <span className="text-slate-400">Max Term:</span>
+                              <span className="font-bold text-slate-850">{inst.maxTerm} Months</span>
                             </div>
                           </div>
 
                           <div className="border-t border-slate-100 pt-3">
-                            <span className="text-[9px] text-slate-400 uppercase tracking-widest block font-bold mb-1.5">Special Features</span>
-                            <ul className="text-[10.5px] text-slate-600 space-y-1 font-medium">
+                            <span className="text-xs text-slate-400 uppercase tracking-widest block font-bold mb-1.5">Special Features</span>
+                            <ul className="text-xs text-slate-600 space-y-1 font-medium">
                               {inst.specialFeatures.map((feat, i) => (
                                 <li key={i} className="flex items-center gap-1.5">
-                                  <span className="text-emerald-500 text-[10px]">✓</span>
+                                  <span className="text-emerald-500 text-xs">✓</span>
                                   {feat}
                                 </li>
                               ))}

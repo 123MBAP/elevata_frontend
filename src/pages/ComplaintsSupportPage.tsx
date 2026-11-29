@@ -138,7 +138,7 @@ export default function ComplaintsSupportPage() {
               <CheckCircle2 className="h-7 w-7" />
             </div>
             <div>
-              <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+              <span className="text-xs font-bold font-mono uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                 Official Grievance Recorded
               </span>
               <h1 className="font-heading text-xl sm:text-2xl font-bold text-slate-900 mt-1">
@@ -153,10 +153,10 @@ export default function ComplaintsSupportPage() {
           {/* Reference Card with One-click Copy */}
           <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[10.5px] uppercase font-mono font-bold text-sky-800 block">
+              <span className="text-xs uppercase font-mono font-bold text-sky-800 block">
                 Auditable Complaint Reference
               </span>
-              <div className="font-mono text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5 tracking-wide">
+              <div className="font-mono text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 tracking-wide">
                 {reference}
               </div>
               <span className="text-xs text-slate-500">
@@ -166,7 +166,7 @@ export default function ComplaintsSupportPage() {
             <button
               type="button"
               onClick={handleCopyReference}
-              className="px-4 py-2 bg-white hover:bg-slate-100 border border-sky-300 text-slate-800 rounded-lg text-xs font-bold font-mono transition flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer shadow-2xs"
+              className="px-4 py-2 bg-white hover:bg-slate-100 border border-sky-300 text-slate-800 rounded-lg text-xs font-bold font-mono transition flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer shadow-sm"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-sky-600" />}
               <span>{copied ? 'Copied Reference' : 'Copy Reference'}</span>
@@ -176,23 +176,23 @@ export default function ComplaintsSupportPage() {
           {/* Summary Metadata */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
-              <span className="text-slate-400 font-mono text-[10.5px] uppercase block">Submitter</span>
+              <span className="text-slate-400 font-mono text-xs uppercase block">Submitter</span>
               <span className="font-semibold text-slate-800">{form.fullName}</span>
               <span className="text-slate-500 block">{form.email}</span>
             </div>
             <div>
-              <span className="text-slate-400 font-mono text-[10.5px] uppercase block">Complaint Category</span>
+              <span className="text-slate-400 font-mono text-xs uppercase block">Complaint Category</span>
               <span className="font-semibold text-slate-800">{form.category || 'General Support Inquiry'}</span>
             </div>
             {form.relatedInstitution && (
               <div>
-                <span className="text-slate-400 font-mono text-[10.5px] uppercase block">Related Financial Institution</span>
+                <span className="text-slate-400 font-mono text-xs uppercase block">Related Financial Institution</span>
                 <span className="font-semibold text-slate-800">{form.relatedInstitution}</span>
               </div>
             )}
             {form.transactionReference && (
               <div>
-                <span className="text-slate-400 font-mono text-[10.5px] uppercase block">Related Transaction / Loan Ref</span>
+                <span className="text-slate-400 font-mono text-xs uppercase block">Related Transaction / Loan Ref</span>
                 <span className="font-mono font-semibold text-slate-800">{form.transactionReference}</span>
               </div>
             )}
@@ -207,19 +207,19 @@ export default function ComplaintsSupportPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
                 <div className="font-bold text-slate-900 mb-1">1. Triage &amp; Review</div>
-                <p className="text-slate-500 text-[11.5px]">
+                <p className="text-slate-500 text-xs">
                   Assigned to a Compliance Officer within 24 business hours.
                 </p>
               </div>
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
                 <div className="font-bold text-slate-900 mb-1">2. Lender Engagement</div>
-                <p className="text-slate-500 text-[11.5px]">
+                <p className="text-slate-500 text-xs">
                   Cross-referenced with the partner Financial Institution switch.
                 </p>
               </div>
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
                 <div className="font-bold text-slate-900 mb-1">3. Direct Resolution</div>
-                <p className="text-slate-500 text-[11.5px]">
+                <p className="text-slate-500 text-xs">
                   Written findings and corrective actions dispatched to your email.
                 </p>
               </div>
@@ -249,19 +249,19 @@ export default function ComplaintsSupportPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-10">
       {/* Page Header */}
-      <section className="rounded-xl border border-[#cbd5e1] border-t-4 border-t-[#2998d6] bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden">
+      <section className="rounded-xl border border-slate-300 border-t-4 border-t-[#2998d6] bg-white p-5 sm:p-7 shadow-sm relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#e0f2fe] text-[#0369a1] font-mono border border-[#bae6fd]">
+              <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-brand-soft text-info-hover font-mono border border-brand-line">
                 Grievance &amp; Redressal Desk
               </span>
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 BNR Regulated SLA Support
               </span>
             </div>
             <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
-              <ShieldCheck className="h-6 w-6 text-[#2998d6]" />
+              <ShieldCheck className="h-6 w-6 text-brand" />
               Complaints &amp; Inquiries Support Gateway
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
@@ -272,7 +272,7 @@ export default function ComplaintsSupportPage() {
       </section>
 
       {/* Main Form */}
-      <form onSubmit={submit} className="rounded-xl border border-[#cbd5e1] bg-white p-5 sm:p-8 shadow-xs space-y-8">
+      <form onSubmit={submit} className="rounded-xl border border-slate-300 bg-white p-5 sm:p-8 shadow-sm space-y-8">
         {/* Error Notification */}
         {error && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs font-medium text-rose-700 flex items-start gap-2.5 animate-in fade-in">
@@ -287,7 +287,7 @@ export default function ComplaintsSupportPage() {
         {/* SECTION 1: Submitter Information */}
         <div className="space-y-4">
           <div className="pb-2 border-b border-slate-100 flex items-center gap-2">
-            <User className="w-4 h-4 text-[#2998d6]" />
+            <User className="w-4 h-4 text-brand" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 font-mono">
               1. Submitter Information
             </h2>
@@ -301,7 +301,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="e.g. Jean Damascene Hakizimana"
                 value={form.fullName}
                 onChange={(e) => update('fullName', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
 
@@ -312,7 +312,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="name@business.rw"
                 value={form.email}
                 onChange={(e) => update('email', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
 
@@ -322,7 +322,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="+250 788 123 456"
                 value={form.phone}
                 onChange={(e) => update('phone', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
 
@@ -332,7 +332,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="e.g. Inziza Logistics Ltd"
                 value={form.organizationName}
                 onChange={(e) => update('organizationName', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
           </div>
@@ -341,7 +341,7 @@ export default function ComplaintsSupportPage() {
         {/* SECTION 2: Classification & Context */}
         <div className="space-y-4">
           <div className="pb-2 border-b border-slate-100 flex items-center gap-2">
-            <Tag className="w-4 h-4 text-[#2998d6]" />
+            <Tag className="w-4 h-4 text-brand" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 font-mono">
               2. Classification &amp; Context
             </h2>
@@ -353,7 +353,7 @@ export default function ComplaintsSupportPage() {
                 required
                 value={form.role}
                 onChange={(e) => update('role', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-brand transition shadow-sm"
               >
                 <option value="">Select your role</option>
                 {roles.map((role) => (
@@ -367,7 +367,7 @@ export default function ComplaintsSupportPage() {
                 required
                 value={form.category}
                 onChange={(e) => update('category', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-brand transition shadow-sm"
               >
                 <option value="">Select a category</option>
                 {categories.map((category) => (
@@ -382,7 +382,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="e.g. Bank of Kigali, Equity Bank, MTN MoMo"
                 value={form.relatedInstitution}
                 onChange={(e) => update('relatedInstitution', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
 
@@ -392,9 +392,9 @@ export default function ComplaintsSupportPage() {
                 placeholder="e.g. REP-MOMO-2026-1029 or APP-8821"
                 value={form.transactionReference}
                 onChange={(e) => update('transactionReference', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
-              <p className="mt-1 text-[11px] text-slate-400 font-normal">
+              <p className="mt-1 text-xs text-slate-400 font-normal">
                 Optional: Provide this only when relevant to your payment or facility.
               </p>
             </Field>
@@ -404,7 +404,7 @@ export default function ComplaintsSupportPage() {
         {/* SECTION 3: Incident Details & Narrative */}
         <div className="space-y-4">
           <div className="pb-2 border-b border-slate-100 flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-[#2998d6]" />
+            <MessageSquare className="w-4 h-4 text-brand" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 font-mono">
               3. Incident Details &amp; Narrative
             </h2>
@@ -418,7 +418,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="Brief summary of the issue (e.g. Disputed repayment deduction or portal timeout)"
                 value={form.subject}
                 onChange={(e) => update('subject', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm"
               />
             </Field>
 
@@ -429,9 +429,9 @@ export default function ComplaintsSupportPage() {
                 placeholder="Explain what happened, relevant dates, amounts involved, and what assistance you need (minimum 20 characters)..."
                 value={form.description}
                 onChange={(e) => update('description', e.target.value)}
-                className="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs resize-y"
+                className="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm resize-y"
               />
-              <div className="flex justify-between items-center mt-1 text-[11px] text-slate-400">
+              <div className="flex justify-between items-center mt-1 text-xs text-slate-400">
                 <span>Please be specific with dates and transaction amounts.</span>
                 <span className="font-mono">{form.description.length} characters</span>
               </div>
@@ -443,7 +443,7 @@ export default function ComplaintsSupportPage() {
                 placeholder="Describe what outcome, credit adjustment, fee waiver, or technical correction would resolve this concern."
                 value={form.preferredResolution}
                 onChange={(e) => update('preferredResolution', e.target.value)}
-                className="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2998d6] transition shadow-2xs resize-y"
+                className="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand transition shadow-sm resize-y"
               />
             </Field>
           </div>
@@ -452,7 +452,7 @@ export default function ComplaintsSupportPage() {
         {/* SECTION 4: Supporting Evidence & Verification */}
         <div className="space-y-4">
           <div className="pb-2 border-b border-slate-100 flex items-center gap-2">
-            <Paperclip className="w-4 h-4 text-[#2998d6]" />
+            <Paperclip className="w-4 h-4 text-brand" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 font-mono">
               4. Supporting Evidence &amp; Verification
             </h2>
@@ -464,8 +464,8 @@ export default function ComplaintsSupportPage() {
             </label>
 
             {!file ? (
-              <label className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-5 text-sm text-slate-600 hover:border-[#2998d6] hover:bg-sky-50/30 transition cursor-pointer">
-                <div className="w-10 h-10 rounded-lg bg-sky-100 text-[#2998d6] flex items-center justify-center shrink-0">
+              <label className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-5 text-sm text-slate-600 hover:border-brand hover:bg-sky-50/30 transition cursor-pointer">
+                <div className="w-10 h-10 rounded-lg bg-sky-100 text-brand flex items-center justify-center shrink-0">
                   <UploadCloud className="h-5 w-5" />
                 </div>
                 <div>
@@ -489,7 +489,7 @@ export default function ComplaintsSupportPage() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-xs font-bold text-slate-900 block truncate">{file.name}</span>
-                    <span className="text-[10px] text-slate-500 font-mono block">
+                    <span className="text-xs text-slate-500 font-mono block">
                       {(file.size / (1024 * 1024)).toFixed(2)} MB • {file.type || 'Document'}
                     </span>
                   </div>
@@ -524,7 +524,7 @@ export default function ComplaintsSupportPage() {
                 type="checkbox"
                 checked={form.confirmation}
                 onChange={(e) => update('confirmation', e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded accent-[#2998d6] cursor-pointer shrink-0"
+                className="mt-0.5 h-4 w-4 rounded accent-brand cursor-pointer shrink-0"
               />
               <span className="text-xs text-slate-700 leading-relaxed">
                 I confirm that the information provided in this grievance report is true, accurate, and complete to the best of my knowledge, and understand that it will be processed by Elevata compliance officers to investigate and resolve this matter.
@@ -549,7 +549,7 @@ export default function ComplaintsSupportPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto px-7 py-3 bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 order-1 sm:order-2"
+            className="w-full sm:w-auto px-7 py-3 bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 order-1 sm:order-2"
           >
             <Send className="h-4 w-4" />
             <span>{submitting ? 'Submitting Grievance...' : 'Submit Grievance'}</span>
@@ -558,7 +558,7 @@ export default function ComplaintsSupportPage() {
       </form>
 
       {/* Assistance & Contacts Footer */}
-      <section className="rounded-xl border border-[#cbd5e1] bg-white p-5 sm:p-6 shadow-xs">
+      <section className="rounded-xl border border-slate-300 bg-white p-5 sm:p-6 shadow-sm">
         <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-slate-800 font-mono mb-3">
           Direct Customer Support Contacts
         </h2>
@@ -567,12 +567,12 @@ export default function ComplaintsSupportPage() {
             href="mailto:info@voltaleltd.com"
             className="p-3 bg-slate-50 hover:bg-sky-50/50 border border-slate-200 rounded-lg transition group flex items-center gap-3"
           >
-            <div className="w-8 h-8 rounded-lg bg-sky-100 text-[#2998d6] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-100 text-brand flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-mono text-slate-400 uppercase block">Email Inquiries</span>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-[#2998d6] truncate block">
+              <span className="text-xs font-mono text-slate-400 uppercase block">Email Inquiries</span>
+              <span className="text-xs font-bold text-slate-800 group-hover:text-brand truncate block">
                 info@voltaleltd.com
               </span>
             </div>
@@ -582,23 +582,23 @@ export default function ComplaintsSupportPage() {
             href="tel:+250791689396"
             className="p-3 bg-slate-50 hover:bg-sky-50/50 border border-slate-200 rounded-lg transition group flex items-center gap-3"
           >
-            <div className="w-8 h-8 rounded-lg bg-sky-100 text-[#2998d6] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-100 text-brand flex items-center justify-center shrink-0">
               <Phone className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-mono text-slate-400 uppercase block">Support Hotline</span>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-[#2998d6] truncate block">
+              <span className="text-xs font-mono text-slate-400 uppercase block">Support Hotline</span>
+              <span className="text-xs font-bold text-slate-800 group-hover:text-brand truncate block">
                 +250 791 689 396
               </span>
             </div>
           </a>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-sky-100 text-[#2998d6] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-100 text-brand flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-mono text-slate-400 uppercase block">Support Hours</span>
+              <span className="text-xs font-mono text-slate-400 uppercase block">Support Hours</span>
               <span className="text-xs font-bold text-slate-800 truncate block">
                 Mon - Fri: 8:00 AM – 5:00 PM CAT
               </span>

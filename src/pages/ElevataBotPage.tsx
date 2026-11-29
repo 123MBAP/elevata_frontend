@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import ElevataMarkdown from '../assets/components/AI/ElevataMarkdown';
+import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 
 interface ChatMessage {
   id: string;
@@ -275,7 +276,7 @@ export default function ElevataBotPage() {
     ? [
         {
           badge: 'Opportunity Intelligence',
-          badgeColor: 'text-[#1f85be] bg-sky-50 border-sky-200',
+          badgeColor: 'text-brand-hover bg-sky-50 border-sky-200',
           title: 'Structure sectors & product categories',
           subtitle: 'Configure opportunity taxonomies to maximize algorithmic matching for Rwandan SMEs.',
           prompt: 'How should business sectors and opportunity categories (loans, grants, insurance, DFS) be structured to maximize SME matching on Elevata?'
@@ -299,7 +300,7 @@ export default function ElevataBotPage() {
     ? [
         {
           badge: 'Publish Opportunities',
-          badgeColor: 'text-[#1f85be] bg-sky-50 border-sky-200',
+          badgeColor: 'text-brand-hover bg-sky-50 border-sky-200',
           title: 'Design tailored loan or grant programs',
           subtitle: 'Structure qualification rules, required collateral ratios, and credit terms.',
           prompt: 'Help me draft qualification criteria, eligibility rules, and terms for an inventory-backed working capital loan on Elevata.'
@@ -322,7 +323,7 @@ export default function ElevataBotPage() {
     : [
         {
           badge: 'Opportunity Matching',
-          badgeColor: 'text-[#1f85be] bg-sky-50 border-sky-200',
+          badgeColor: 'text-brand-hover bg-sky-50 border-sky-200',
           title: 'Discover matched loans, grants & DFS',
           subtitle: 'Find financing facilities specifically targeted to your sector and turnover.',
           prompt: 'What loans, grants, digital financial services, or equipment financing opportunities match my business profile and sector on Elevata?'
@@ -348,13 +349,13 @@ export default function ElevataBotPage() {
       {/* ========================================================================= */}
       {/* 1. TOP HEADER BANNER (Matches SmeDashboard header style) */}
       {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-[#e2e8f0] shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-line shrink-0">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
+            <h1 className="text-xl sm:text-2xl font-normal text-ink font-heading">
               Elevata AI Copilot &amp; Financial Intelligence
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
               Live Verified
             </span>
           </div>
@@ -385,14 +386,14 @@ export default function ElevataBotPage() {
         <aside
           className={`${
             sidebarOpen ? 'w-64 sm:w-72' : 'w-0'
-          } transition-all duration-300 ease-in-out accounting-card border-[#cbd5e1] flex flex-col shrink-0 overflow-hidden bg-white shadow-xs`}
+          } transition-all duration-300 ease-in-out accounting-card border-slate-300 flex flex-col shrink-0 overflow-hidden bg-white shadow-sm`}
         >
           {/* Top of Sidebar */}
-          <div className="p-3 border-b border-[#e2e8f0] flex items-center justify-between bg-slate-50/70">
-            <span className="accounting-label !text-[11px] uppercase tracking-wider font-bold text-slate-600">
+          <div className="p-3 border-b border-line flex items-center justify-between bg-slate-50/70">
+            <span className="accounting-label !text-xs uppercase tracking-wider font-bold text-slate-600">
               Past Consultations
             </span>
-            <span className="text-[10px] font-bold text-slate-400 font-mono">
+            <span className="text-xs font-bold text-slate-400 font-mono">
               {conversations.length} {conversations.length === 1 ? 'file' : 'files'}
             </span>
           </div>
@@ -410,14 +411,14 @@ export default function ElevataBotPage() {
                     onClick={() => setActiveChatId(chat.id)}
                     className={`group flex items-center justify-between px-3 py-2 rounded-lg text-xs cursor-pointer transition ${
                       isActive
-                        ? 'bg-sky-50 text-[#1f85be] font-bold border border-[#2998d6]/30 shadow-2xs'
+                        ? 'bg-sky-50 text-brand-hover font-bold border border-brand/30 shadow-sm'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       <MessageSquare
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          isActive ? 'text-[#1f85be]' : 'text-slate-400'
+                          isActive ? 'text-brand-hover' : 'text-slate-400'
                         }`}
                       />
                       <span className="truncate">{chat.title}</span>
@@ -438,15 +439,15 @@ export default function ElevataBotPage() {
           </div>
 
           {/* Bottom Sidebar Copilot Profile Box */}
-          <div className="p-3 border-t border-[#e2e8f0] bg-slate-50 flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#2998d6] text-white flex items-center justify-center text-xs font-bold shadow-2xs">
+          <div className="p-3 border-t border-line bg-slate-50 flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-brand text-white flex items-center justify-center text-xs font-bold shadow-sm">
               <Bot className="w-4 h-4" />
             </div>
             <div className="truncate">
               <p className="text-xs font-bold text-slate-800 truncate">
                 {isAdmin ? 'Platform Admin Copilot' : isFI ? 'Bank Officer Copilot' : 'SME Advisory Copilot'}
               </p>
-              <p className="text-[10px] text-slate-400 truncate">Powered by Elevata AI Engine</p>
+              <p className="text-xs text-slate-400 truncate">Powered by Elevata AI Engine</p>
             </div>
           </div>
         </aside>
@@ -454,9 +455,9 @@ export default function ElevataBotPage() {
         {/* =======================================================================
             MAIN CHAT WORKSPACE (Clean White Accounting Card)
         ======================================================================== */}
-        <main className="flex-1 flex flex-col min-w-0 accounting-card border-[#cbd5e1] overflow-hidden bg-white shadow-xs relative">
+        <main className="flex-1 flex flex-col min-w-0 accounting-card border-slate-300 overflow-hidden bg-white shadow-sm relative">
           {/* Header Bar inside Chat Workspace */}
-          <header className="h-12 border-b border-[#e2e8f0] px-4 flex items-center justify-between bg-white shrink-0">
+          <header className="h-12 border-b border-line px-4 flex items-center justify-between bg-white shrink-0">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -470,7 +471,7 @@ export default function ElevataBotPage() {
                 <span className="text-xs font-bold text-slate-800 truncate max-w-[220px] sm:max-w-md">
                   {activeConversation?.title || 'New Conversation'}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1f85be] border border-sky-200 hidden sm:inline-block">
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-brand-hover border border-sky-200 hidden sm:inline-block">
                   AI Online
                 </span>
               </div>
@@ -483,7 +484,7 @@ export default function ElevataBotPage() {
                 className="accounting-btn-secondary !h-7 !text-xs !px-2.5 flex items-center gap-1"
                 title="Start a new chat session"
               >
-                <Plus className="w-3 h-3 text-[#2998d6]" />
+                <Plus className="w-3 h-3 text-brand" />
                 <span className="hidden sm:inline">New Chat</span>
               </button>
             </div>
@@ -498,11 +499,11 @@ export default function ElevataBotPage() {
               <div className="my-auto flex flex-col items-center justify-center max-w-3xl mx-auto w-full space-y-6 py-4">
                 {/* Welcoming Header */}
                 <div className="text-center sm:text-left w-full space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2998d6]/10 border border-[#2998d6]/25 text-[#1f85be] text-xs font-bold">
-                    <Sparkles className="w-3.5 h-3.5 text-[#2998d6]" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/25 text-brand-hover text-xs font-bold">
+                    <Sparkles className="w-3.5 h-3.5 text-brand" />
                     <span>Elevata Financial Opportunity Intelligence Copilot</span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-normal text-[#1e293b] font-heading tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-normal text-ink font-heading tracking-tight">
                     Hello, {firstName}!
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
@@ -521,17 +522,17 @@ export default function ElevataBotPage() {
                       key={idx}
                       type="button"
                       onClick={() => handleSendMessage(item.prompt)}
-                      className="accounting-card p-4 border-[#cbd5e1] hover:border-[#2998d6] hover:shadow-xs transition text-left group flex flex-col justify-between gap-2.5 bg-white cursor-pointer"
+                      className="accounting-card p-4 border-slate-300 hover:border-brand hover:shadow-sm transition text-left group flex flex-col justify-between gap-2.5 bg-white cursor-pointer"
                     >
                       <div>
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${item.badgeColor}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold border uppercase tracking-wider ${item.badgeColor}`}>
                           {item.badge}
                         </span>
-                        <h4 className="text-xs font-bold text-slate-800 group-hover:text-[#1f85be] transition mt-2">
+                        <h4 className="text-xs font-bold text-slate-800 group-hover:text-brand-hover transition mt-2">
                           {item.title}
                         </h4>
                       </div>
-                      <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                      <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
                         {item.subtitle}
                       </p>
                     </button>
@@ -547,10 +548,10 @@ export default function ElevataBotPage() {
                     }}
                     className="w-full"
                   >
-                    <div className="accounting-card border-[#cbd5e1] focus-within:border-[#2998d6] focus-within:ring-2 focus-within:ring-[#2998d6]/20 p-3.5 transition bg-white shadow-2xs space-y-2.5 rounded-xl">
-                      <div className="flex items-center gap-1.5 text-[#1f85be]">
+                    <div className="accounting-card border-slate-300 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 p-3.5 transition bg-white shadow-sm space-y-2.5 rounded-xl">
+                      <div className="flex items-center gap-1.5 text-brand-hover">
                         <Sparkles className="w-4 h-4" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           Ask Elevata Intelligence
                         </span>
                       </div>
@@ -572,13 +573,13 @@ export default function ElevataBotPage() {
                       />
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-xs text-slate-400 font-mono">
                           Press Enter to send · Shift + Enter for new line
                         </span>
                         <button
                           type="submit"
                           disabled={!inputMessage.trim() || loading}
-                          className="h-8 w-8 bg-[#2998d6] hover:bg-[#1f85be] disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition shrink-0 flex items-center justify-center disabled:cursor-not-allowed shadow-xs cursor-pointer"
+                          className="h-8 w-8 bg-brand hover:bg-brand-hover disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition shrink-0 flex items-center justify-center disabled:cursor-not-allowed shadow-sm cursor-pointer"
                           title="Send message"
                         >
                           <ArrowUp className="w-4 h-4 stroke-[2.5]" />
@@ -599,16 +600,16 @@ export default function ElevataBotPage() {
                     className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     {msg.role === 'assistant' && (
-                      <div className="w-8 h-8 rounded-lg bg-[#2998d6] text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                      <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                         <Bot className="w-4 h-4" />
                       </div>
                     )}
 
                     <div
-                      className={`max-w-[85%] rounded-2xl p-4 shadow-2xs relative group text-xs sm:text-sm ${
+                      className={`max-w-[85%] rounded-2xl p-4 shadow-sm relative group text-xs sm:text-sm ${
                         msg.role === 'user'
-                          ? 'bg-[#2998d6] text-white rounded-tr-none'
-                          : 'bg-white text-slate-800 border border-[#cbd5e1] rounded-tl-none'
+                          ? 'bg-brand text-white rounded-tr-none'
+                          : 'bg-white text-slate-800 border border-slate-300 rounded-tl-none'
                       }`}
                     >
                       {msg.role === 'user' ? (
@@ -619,7 +620,7 @@ export default function ElevataBotPage() {
                           <button
                             type="button"
                             onClick={() => handleCopy(msg.content, msg.id)}
-                            className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition p-1 text-slate-400 hover:text-slate-700 bg-slate-100 rounded-md shadow-2xs"
+                            className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition p-1 text-slate-400 hover:text-slate-700 bg-slate-100 rounded-md shadow-sm"
                             title="Copy response"
                           >
                             {copiedId === msg.id ? (
@@ -632,7 +633,7 @@ export default function ElevataBotPage() {
                       )}
 
                       <span
-                        className={`block text-[9.5px] mt-2 text-right font-mono ${
+                        className={`block text-xs mt-2 text-right font-mono ${
                           msg.role === 'user' ? 'text-white/80' : 'text-slate-400'
                         }`}
                       >
@@ -641,7 +642,7 @@ export default function ElevataBotPage() {
                     </div>
 
                     {msg.role === 'user' && (
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                         <UserIcon className="w-4 h-4" />
                       </div>
                     )}
@@ -651,16 +652,15 @@ export default function ElevataBotPage() {
                 {/* Typing indicator */}
                 {loading && (
                   <div className="flex gap-3 items-center">
-                    <div className="w-8 h-8 rounded-lg bg-[#2998d6] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                    <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0 shadow-sm">
                       <Bot className="w-4 h-4" />
                     </div>
-                    <div className="bg-white border border-[#cbd5e1] rounded-2xl rounded-tl-none px-4 py-2.5 shadow-2xs flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2998d6] animate-bounce [animation-delay:-0.3s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2998d6] animate-bounce [animation-delay:-0.15s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2998d6] animate-bounce" />
-                      <span className="text-xs text-slate-500 font-medium pl-1">
-                        Elevata AI is evaluating financial indicators...
-                      </span>
+                    <div className="bg-white border border-slate-300 rounded-2xl rounded-tl-none px-4 py-2.5 shadow-sm flex items-center">
+                      <ThreeDotsLoader
+                        size="sm"
+                        color="bg-brand"
+                        text="Elevata AI is evaluating financial indicators..."
+                      />
                     </div>
                   </div>
                 )}
@@ -674,7 +674,7 @@ export default function ElevataBotPage() {
               BOTTOM INPUT BAR (During Active Conversation)
           =================================================================== */}
           {currentMessages.length > 0 && (
-            <div className="p-3.5 bg-slate-50 border-t border-[#e2e8f0] shrink-0">
+            <div className="p-3.5 bg-slate-50 border-t border-line shrink-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -682,9 +682,9 @@ export default function ElevataBotPage() {
                 }}
                 className="max-w-3xl mx-auto"
               >
-                <div className="accounting-card border-[#cbd5e1] focus-within:border-[#2998d6] focus-within:ring-2 focus-within:ring-[#2998d6]/20 p-2.5 transition bg-white shadow-2xs space-y-2 rounded-xl">
+                <div className="accounting-card border-slate-300 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 p-2.5 transition bg-white shadow-sm space-y-2 rounded-xl">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#2998d6] shrink-0" />
+                    <Sparkles className="w-4 h-4 text-brand shrink-0" />
                     <textarea
                       ref={textareaRef}
                       rows={1}
@@ -703,14 +703,14 @@ export default function ElevataBotPage() {
                     <button
                       type="submit"
                       disabled={!inputMessage.trim() || loading}
-                      className="h-8 w-8 bg-[#2998d6] hover:bg-[#1f85be] disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition shrink-0 flex items-center justify-center disabled:cursor-not-allowed shadow-xs cursor-pointer ml-1"
+                      className="h-8 w-8 bg-brand hover:bg-brand-hover disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition shrink-0 flex items-center justify-center disabled:cursor-not-allowed shadow-sm cursor-pointer ml-1"
                       title="Send message"
                     >
                       <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
                     </button>
                   </div>
                 </div>
-                <p className="text-[10px] text-slate-400 text-center mt-1.5">
+                <p className="text-xs text-slate-400 text-center mt-1.5">
                   Elevata AI provides financial &amp; opportunity advisory. Always verify terms before signing credit agreements.
                 </p>
               </form>

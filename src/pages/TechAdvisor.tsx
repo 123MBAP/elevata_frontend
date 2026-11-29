@@ -309,7 +309,7 @@ export default function TechAdvisor() {
         <h2 className="text-2xl font-bold text-slate-800 tracking-tight flex items-center justify-center font-heading">
           <Cpu className="w-6 h-6 text-emerald-600 mr-2" /> AI Tech Recommendation Advisor
         </h2>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-slate-500">
           Tailored equipment, technology upgrades, and financing simulations matching <span className="font-semibold text-emerald-600">{activeSme.name}'s</span> {activeSme.sector} sector operations.
         </p>
       </div>
@@ -317,7 +317,7 @@ export default function TechAdvisor() {
       {/* Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {sectorRecommendations.map((tech) => (
-          <Card key={tech.id} className="bg-white border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition">
+          <Card key={tech.id} className="bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition">
             <div className="relative h-48 w-full bg-slate-900">
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
               <img
@@ -331,32 +331,32 @@ export default function TechAdvisor() {
                 </div>
               </div>
               <div className="absolute top-4 right-4 z-20 flex space-x-1.5">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                   tech.implementationComplexity === 'Low' ? 'bg-emerald-100 text-emerald-800' :
                   tech.implementationComplexity === 'Medium' ? 'bg-amber-100 text-amber-800' :
                   'bg-rose-100 text-rose-800'
                 }`}>
                   {tech.implementationComplexity} Complexity
                 </span>
-                <span className="bg-emerald-500 text-white px-2 py-0.5 rounded text-[10px] font-bold">
+                <span className="bg-emerald-500 text-white px-2 py-0.5 rounded text-xs font-bold">
                   {tech.estimatedRoiPercentage}% ROI
                 </span>
               </div>
               <div className="absolute bottom-4 left-4 z-20 text-white">
                 <h3 className="font-bold text-base">{tech.name}</h3>
-                <p className="text-[10px] text-gray-300">Estimated cost: {tech.costRange}</p>
+                <p className="text-xs text-slate-300">Estimated cost: {tech.costRange}</p>
               </div>
             </div>
 
             <CardContent className="p-6 space-y-4">
-              <p className="text-xs text-gray-600 leading-relaxed">{tech.description}</p>
-              <div className="grid grid-cols-2 gap-3 text-xs bg-gray-50 p-3 rounded-lg border border-gray-100 font-mono">
+              <p className="text-xs text-slate-600 leading-relaxed">{tech.description}</p>
+              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-100 font-mono">
                 <div>
-                  <span className="text-gray-400 block font-medium font-sans">Yield Impact</span>
+                  <span className="text-slate-400 block font-medium font-sans">Yield Impact</span>
                   <span className="font-semibold text-slate-800 block mt-0.5">{tech.impact}</span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block font-medium font-sans">Profit Growth</span>
+                  <span className="text-slate-400 block font-medium font-sans">Profit Growth</span>
                   <span className="font-semibold text-emerald-650 block mt-0.5 text-emerald-600">+{tech.estimatedProfitIncrease}</span>
                 </div>
               </div>
@@ -373,7 +373,7 @@ export default function TechAdvisor() {
 
       {/* Info Section */}
       {/* Info Section */}
-      <Card className="bg-white border border-gray-200 shadow-sm">
+      <Card className="bg-white border border-slate-200 shadow-sm">
         <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
           <div className="space-y-2">
             <h4 className="font-bold text-slate-900 text-sm flex items-center font-heading">
@@ -425,7 +425,7 @@ export default function TechAdvisor() {
                 <XCircle className="w-5 h-5" />
               </button>
               <div className="absolute bottom-4 left-6 z-20 text-white">
-                <span className="text-[10px] uppercase font-bold text-emerald-400 block tracking-widest font-heading">{selectedTech.implementationComplexity} Complexity</span>
+                <span className="text-xs uppercase font-bold text-emerald-400 block tracking-widest font-heading">{selectedTech.implementationComplexity} Complexity</span>
                 <h3 className="text-xl font-bold font-heading">{selectedTech.name}</h3>
               </div>
             </div>
@@ -433,13 +433,13 @@ export default function TechAdvisor() {
             {/* Modal Content */}
             <div className="p-6 space-y-6 text-xs">
               {/* Amortization Strategy Sliders */}
-              <div className="space-y-4 border-b border-gray-100 pb-5">
+              <div className="space-y-4 border-b border-slate-100 pb-5">
                 <h4 className="font-bold text-slate-800 text-sm flex items-center font-heading">
                   <Settings className="w-4.5 h-4.5 text-emerald-600 mr-1.5" /> Amortization & Financing Inputs
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-3">
                   <div className="space-y-2">
-                    <div className="flex justify-between font-semibold text-gray-500">
+                    <div className="flex justify-between font-semibold text-slate-500">
                       <span>Financing Coverage (%)</span>
                       <span className="text-emerald-605 font-bold font-mono text-emerald-600">{loanPercentage}%</span>
                     </div>
@@ -450,33 +450,33 @@ export default function TechAdvisor() {
                       step="5"
                       value={loanPercentage}
                       onChange={(e) => setLoanPercentage(Number(e.target.value))}
-                      className="w-full h-1.5 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                      className="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="block font-semibold text-gray-500">Repayment Period (months)</label>
+                    <label className="block font-semibold text-slate-500">Repayment Period (months)</label>
                     <input
                       type="number"
                       min="6"
                       max="48"
                       value={loanTerm}
                       onChange={(e) => setLoanTerm(Math.max(1, Number(e.target.value)))}
-                      className="w-full p-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none font-mono"
+                      className="w-full p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none font-mono"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block font-semibold text-gray-500">Repayment Frequency</label>
+                  <label className="block font-semibold text-slate-500">Repayment Frequency</label>
                   <div className="flex space-x-2 font-mono">
                     {(['weekly', 'monthly', 'quarterly'] as const).map(freq => (
                       <button
                         key={freq}
                         onClick={() => setRepaymentFrequency(freq)}
-                        className={`px-3 py-1.5 font-bold rounded-lg border text-[11px] transition ${
+                        className={`px-3 py-1.5 font-bold rounded-lg border text-xs transition ${
                           repaymentFrequency === freq
                             ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                            : 'border-gray-200 text-slate-700 hover:bg-slate-50'
+                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         {freq.charAt(0).toUpperCase() + freq.slice(1)}
@@ -490,27 +490,27 @@ export default function TechAdvisor() {
               <div className="space-y-3 font-mono">
                 <h4 className="font-bold text-slate-805 text-sm font-heading">Financing Projections</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span className="text-[10px] text-gray-400 font-bold block mb-1 font-sans">AVERAGE COST</span>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-xs text-slate-400 font-bold block mb-1 font-sans">AVERAGE COST</span>
                     <span className="font-semibold text-slate-800">{formatRWF(calculatedFinancing.totalCost)}</span>
                   </div>
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span className="text-[10px] text-gray-400 font-bold block mb-1 font-sans">CREDIT PORTION</span>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-xs text-slate-400 font-bold block mb-1 font-sans">CREDIT PORTION</span>
                     <span className="font-semibold text-slate-800">{formatRWF(calculatedFinancing.loanAmount)}</span>
                   </div>
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span className="text-[10px] text-gray-400 font-bold block mb-1 font-sans">DOWNPAYMENT</span>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-xs text-slate-400 font-bold block mb-1 font-sans">DOWNPAYMENT</span>
                     <span className="font-semibold text-slate-800">{formatRWF(calculatedFinancing.ownFundAmount)}</span>
                   </div>
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span className="text-[10px] text-gray-400 font-bold block mb-1 font-sans">INTEREST RATE</span>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-xs text-slate-400 font-bold block mb-1 font-sans">INTEREST RATE</span>
                     <span className="font-semibold text-slate-800">{calculatedFinancing.interestRate}% fixed</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-150 space-y-2">
-                    <span className="text-[10px] text-gray-400 font-bold block font-sans">AMORTIZED PAYMENTS</span>
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-2">
+                    <span className="text-xs text-slate-400 font-bold block font-sans">AMORTIZED PAYMENTS</span>
                     <div className="flex justify-between font-semibold">
                       <span className="font-sans">Periodic Amount:</span>
                       <span className="text-slate-900 font-bold">{formatRWF(calculatedFinancing.periodicPayment)}</span>
@@ -525,9 +525,9 @@ export default function TechAdvisor() {
                     </div>
                   </div>
 
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-150 space-y-2 flex flex-col justify-between">
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-2 flex flex-col justify-between">
                     <div>
-                      <span className="text-[10px] text-gray-400 font-bold block mb-1.5 font-sans">INVESTMENT SAFETY RATIO</span>
+                      <span className="text-xs text-slate-400 font-bold block mb-1.5 font-sans">INVESTMENT SAFETY RATIO</span>
                       <div className="flex justify-between font-semibold">
                         <span className="font-sans">Projected Income Lift:</span>
                         <span className="text-emerald-600 font-bold">+{formatRWF(Math.round(calculatedFinancing.monthlyProfitIncrease))}/mo</span>
@@ -543,7 +543,7 @@ export default function TechAdvisor() {
                       ) : (
                         <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                       )}
-                      <span className="font-bold text-[10px]">
+                      <span className="font-bold text-xs">
                         {calculatedFinancing.canBeCovered
                           ? 'Income lift covers repayment debt service.'
                           : 'Warning: Repayment exceeds monthly income boost.'}
@@ -554,14 +554,14 @@ export default function TechAdvisor() {
               </div>
 
               {/* Verified Suppliers */}
-              <div className="space-y-3 pt-3 border-t border-gray-100">
+              <div className="space-y-3 pt-3 border-t border-slate-100">
                 <h4 className="font-bold text-slate-800 text-sm font-heading">Verified Local Vendors</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {selectedTech.suppliers.map((supplier, idx) => (
-                    <div key={idx} className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                    <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                       <span className="font-bold text-slate-800 block text-xs font-heading">{supplier.name}</span>
-                      <span className="text-[10px] text-gray-500 block mt-1">Tel: {supplier.contact}</span>
-                      <a href={`https://${supplier.website}`} target="_blank" rel="noreferrer" className="text-[10px] text-emerald-600 font-bold hover:underline mt-1 block">
+                      <span className="text-xs text-slate-500 block mt-1">Tel: {supplier.contact}</span>
+                      <a href={`https://${supplier.website}`} target="_blank" rel="noreferrer" className="text-xs text-emerald-600 font-bold hover:underline mt-1 block">
                         {supplier.website}
                       </a>
                     </div>

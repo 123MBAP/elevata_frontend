@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { useNavigate } from 'react-router-dom';
+import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import {
   ResponsiveContainer,
   BarChart,
@@ -34,13 +36,16 @@ import {
   ArrowRight,
   Phone,
   Mail,
-  CreditCard
+  CreditCard,
+  RefreshCw
 } from 'lucide-react';
-import { Card, CardContent } from '../assets/components/ui/card';
+import { StatusBadge } from '../assets/components/ui';
+import { colors } from '../lib/tokens';
 
 export type BankerTab = 'portfolio' | 'pipeline' | 'monitoring' | 'sectoral';
 
 export default function BankOfficerDashboard() {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const {
     smes,
     selectedSmeId,
@@ -52,11 +57,21 @@ export default function BankOfficerDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sectorFilter, setSectorFilter] = useState('all');
   const [riskFilter, setRiskFilter] = useState('all');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRequestingAudit, setIsRequestingAudit] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'danger' | 'warning' | 'info'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'danger' | 'warning' | 'info', text: string) => {
     setToastMessage({ type, text });
     setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+      showToast('success', 'Portfolio data and borrower risk scores refreshed.');
+    }, 700);
   };
 
   const portfolioStats = useMemo(() => {
@@ -109,356 +124,295 @@ export default function BankOfficerDashboard() {
 
   const handleApplications = () => navigate('/banker/applications');
   const handleAudit = () => {
-    showToast('info', `Field-audit assignment requested for ${highlightedSme?.name || 'SME'}. Inspection task logged.`);
+    setIsRequestingAudit(true);
+    setTimeout(() => {
+      setIsRequestingAudit(false);
+      showToast('info', `Field-audit assignment requested for ${highlightedSme?.name || 'SME'}. Inspection task logged.`);
+    }, 900);
   };
-  const handleMonitor = () => navigate('/dashboard');
+  const handleMonitor = () => navigate('/banker/monitoring');
 
   const scoreColor = (s: number) =>
-    s >= 80 ? '#059669' : s >= 60 ? '#D97706' : '#DC2626';
+    s >= 80 ? colors.success : s >= 60 ? colors.warning : colors.danger;
 
   const scoreBg = (s: number) =>
     s >= 80
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
       : s >= 60
       ? 'bg-amber-50 text-amber-700 border-amber-200'
-      : 'bg-red-50 text-red-700 border-red-200';
+      : 'bg-danger-soft text-danger-ink border-danger-line';
 
   const toastStyles: Record<string, string> = {
-    success: 'bg-[#2998d6] text-white',
-    danger:  'bg-red-600 text-white',
-    warning: 'bg-amber-500 text-white',
-    info:    'bg-[#2998d6] text-white',
+    success: 'bg-brand text-white',
+    danger:  'bg-danger text-white',
+    warning: 'bg-warning text-white',
+    info:    'bg-brand text-white',
   };
 
   const tabsConfig = [
     { id: 'portfolio' as BankerTab, label: 'Active SME Portfolio', icon: <Users className="w-4 h-4" />, count: smes.length, color: 'text-emerald-600' },
-    { id: 'pipeline' as BankerTab, label: 'Credit Capacity Pipeline', icon: <Briefcase className="w-4 h-4" />, count: portfolioStats.loanReadySMEs, color: 'text-blue-600' },
+    { id: 'pipeline' as BankerTab, label: 'Credit Capacity Pipeline', icon: <Briefcase className="w-4 h-4" />, count: portfolioStats.loanReadySMEs, color: 'text-brand' },
     { id: 'monitoring' as BankerTab, label: 'Risk Surveillance & Alerts', icon: <AlertTriangle className="w-4 h-4" />, count: portfolioStats.highRiskSMEs, color: 'text-amber-600' },
     { id: 'sectoral' as BankerTab, label: 'Sectoral Intelligence', icon: <Building2 className="w-4 h-4" />, count: sectorChartData.length, color: 'text-purple-600' }
   ];
 
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 bg-white border border-slate-300 rounded-xl m-6">
+        <ThreeDotsLoader
+          size="lg"
+          text="Loading Institutional Portfolio & SME Risk Intelligence..."
+          textPosition="bottom"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 pb-12">
       {/* Toast */}
       {toastMessage && (
-        <div className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-lg shadow-lg text-sm font-medium ${toastStyles[toastMessage.type]}`}>
-          {toastMessage.type === 'success' && <Check className="w-4 h-4 shrink-0" />}
-          {toastMessage.type === 'danger'  && <XCircle className="w-4 h-4 shrink-0" />}
-          {toastMessage.type === 'warning' && <AlertTriangle className="w-4 h-4 shrink-0" />}
-          {toastMessage.type === 'info'    && <Eye className="w-4 h-4 shrink-0" />}
+        <div className={`fixed right-5 top-5 z-[90] flex items-center gap-2.5 px-4 py-3 text-sm font-medium shadow-modal ${toastStyles[toastMessage.type]}`}>
+          {toastMessage.type === 'success' && <Check className="h-4 w-4 shrink-0" />}
+          {toastMessage.type === 'danger' && <XCircle className="h-4 w-4 shrink-0" />}
+          {toastMessage.type === 'warning' && <AlertTriangle className="h-4 w-4 shrink-0" />}
+          {toastMessage.type === 'info' && <Eye className="h-4 w-4 shrink-0" />}
           <span>{toastMessage.text}</span>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. TOP HEADER & WORKSPACE ACTIONS BAR */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-            Institutional Portfolio &amp; SME Risk Intelligence
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time credit monitoring, automated risk scoring, and targeted lending matchmaker for financial partners.
-          </p>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Building2 className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Credit institution panel</h1>
+            <p className="text-sm text-white/80">Borrower risk scoring, lending capacity and underwriting actions.</p>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="grid grid-cols-2 bg-brand-strong sm:flex">
           <button
             type="button"
-            onClick={() => navigate('/banker/loans')}
-            className="accounting-btn-primary"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="cell-btn cell-btn-white border-l border-white/40 disabled:opacity-60"
           >
-            <CreditCard className="w-3.5 h-3.5" />
-            <span>Disbursement &amp; Loans</span>
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} /> {isRefreshing ? 'Syncing…' : 'Refresh'}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker/api-monitor')}
-            className="accounting-btn-secondary"
-          >
-            <Activity className="w-3.5 h-3.5 text-indigo-600" />
-            <span>API Monitor</span>
+          <button type="button" onClick={() => navigate('/banker/publisher')} className="cell-btn cell-btn-success border-l border-white/40">
+            <Zap /> Publish
           </button>
-          <button
-            type="button"
-            onClick={handleApplications}
-            className="accounting-btn-secondary"
-          >
-            <FileSearch className="w-3.5 h-3.5" />
-            <span>Applications</span>
+          <button type="button" onClick={() => navigate('/banker/repayments')} className="cell-btn cell-btn-dark border-l border-white/40">
+            <CreditCard /> Loans & repayments
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker/publisher')}
-            className="accounting-btn-secondary"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Publish Opportunity</span>
+          <button type="button" onClick={handleApplications} className="cell-btn cell-btn-primary border-l border-white/40">
+            <FileSearch /> Applications
           </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. MAIN FOLDER TABS BAR (Connected to Card Body) */}
-      {/* ========================================================================= */}
-      <div className="relative">
-      
+      {/* ===== Portfolio overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Portfolio overview</h2>
+          <small>{portfolioStats.totalSMEs} monitored SMEs</small>
+        </div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><Users className="h-4 w-4" /> Monitored SMEs</div>
+            <div className="stat-value">{portfolioStats.totalSMEs}</div>
+            <div className="stat-hint"><span className="font-semibold text-success">{portfolioStats.loanReadySMEs} loan ready</span></div>
+          </div>
+          <div>
+            <div className="stat-head"><DollarSign className="h-4 w-4" /> Loan exposure</div>
+            <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalOutstandingLoans)}</div>
+            <div className="stat-hint">Outstanding credit</div>
+          </div>
+          <div>
+            <div className="stat-head"><TrendingUp className="h-4 w-4" /> Borrowing capacity</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalBorrowingCapacity)}</div>
+            <div className="stat-hint">Pre-qualified lending room</div>
+          </div>
+          <div>
+            <div className="stat-head"><AlertTriangle className="h-4 w-4" /> High-risk watchlist</div>
+            <div className={`stat-value ${portfolioStats.highRiskSMEs > 0 ? 'text-danger' : ''}`}>{portfolioStats.highRiskSMEs}</div>
+            <div className="stat-hint">{portfolioStats.highRiskSMEs > 0 ? 'Needs an underwriting audit' : 'All within safe limits'}</div>
+          </div>
+        </div>
+      </section>
 
-        {/* MAIN WHITE CARD CONTAINER */}
-      <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none space-y-6">
-        
-          {/* ========================================================================= */}
-          {/* 3. PORTFOLIO EXECUTIVE METRIC CARDS */}
-          {/* ========================================================================= */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Total Monitored SMEs</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-slate-900">
-                {portfolioStats.totalSMEs}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span className="text-emerald-600 font-semibold">{portfolioStats.loanReadySMEs} Loan Ready</span> · Active portfolio
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Active Loan Exposure</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-[#2998d6]">
-                {formatRWF(portfolioStats.totalOutstandingLoans)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Total outstanding credit principal
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Aggregate Borrowing Capacity</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-emerald-700">
-                {formatRWF(portfolioStats.totalBorrowingCapacity)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Pre-qualified lending room for deployment
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">High Risk Alert Watchlist</span>
-              <div className={`mt-1 text-xl sm:text-2xl font-bold font-mono ${portfolioStats.highRiskSMEs > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
-                {portfolioStats.highRiskSMEs}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                {portfolioStats.highRiskSMEs > 0 ? 'Requires immediate underwriting audit' : 'All monitored SMEs within safe limits'}
-              </div>
-            </div>
+      {/* ===== Risk ledger + decision hub ===== */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <section className="cell-panel xl:col-span-2">
+          <div className="cell-title">
+            <h2>Borrower risk scoring ({filteredSmes.length})</h2>
+            <small>Click a row to inspect</small>
           </div>
 
-          {/* ========================================================================= */}
-          {/* 4. SPLIT GRID: RISK SCORING LEDGER + INSPECTION DECISION PANEL */}
-          {/* ========================================================================= */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Left 2 Cols: Risk Scoring Ledger Table */}
-            <div className="lg:col-span-2 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="accounting-label font-bold text-slate-800 text-sm">
-                  Borrower Risk Scoring Ledger (Click SME to Inspect &amp; Act)
-                </label>
-              </div>
+          <div className="cell-toolbar">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                placeholder="Search SME, sector or owner…"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-3"
+              />
+            </div>
+            <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-44 px-3">
+              <option value="all">All sectors</option>
+              {sectorChartData.map((s) => (
+                <option key={s.name} value={s.name}>{s.name}</option>
+              ))}
+            </select>
+            <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} className="w-44 px-3">
+              <option value="all">All risk levels</option>
+              <option value="loan_ready">Loan ready (80+)</option>
+              <option value="medium">Medium risk (60–79)</option>
+              <option value="high">High risk (&lt;60)</option>
+            </select>
+          </div>
 
-              <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                      <th className="py-2.5 px-3">SME Business &amp; Sector</th>
-                      <th className="py-2.5 px-3">Health Score</th>
-                      <th className="py-2.5 px-3">Credit Rating</th>
-                      <th className="py-2.5 px-3 text-right">Borrowing Capacity</th>
-                      <th className="py-2.5 px-3 text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e2e8f0] bg-white">
-                    {filteredSmes.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-400">
-                          No SME businesses match the criteria.
+          <div className="overflow-x-auto">
+            <table className="cell-table">
+              <thead>
+                <tr>
+                  <th>SME</th>
+                  <th>Health score</th>
+                  <th>Credit rating</th>
+                  <th className="text-right">Borrowing capacity</th>
+                  <th className="text-center">Inspect</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isRefreshing ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center">
+                      <ThreeDotsLoader size="md" text="Refreshing risk scores…" textPosition="bottom" centered />
+                    </td>
+                  </tr>
+                ) : filteredSmes.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-500">No SMEs match these filters.</td>
+                  </tr>
+                ) : (
+                  filteredSmes.map((sme) => {
+                    const isSelected = highlightedSme?.id === sme.id;
+                    return (
+                      <tr key={sme.id} onClick={() => setSelectedSmeId(sme.id)} className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}>
+                        <td>
+                          <div className="font-semibold">{sme.name}</div>
+                          <div className="text-xs text-slate-500">{sme.sector} · {sme.ownerName || 'Business owner'}</div>
+                        </td>
+                        <td className="min-w-[140px]">
+                          <div className="flex items-center gap-2">
+                            <span className="w-14 font-mono font-semibold" style={{ color: scoreColor(sme.healthScore) }}>{sme.healthScore}/100</span>
+                            <div className="h-2 flex-1 bg-slate-200">
+                              <div className="h-full" style={{ width: `${sme.healthScore}%`, backgroundColor: scoreColor(sme.healthScore) }} />
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <StatusBadge
+                            label={sme.healthScore >= 80 ? 'Pre-approved' : sme.healthScore >= 60 ? 'Medium risk' : 'High risk'}
+                            tone={sme.healthScore >= 80 ? 'success' : sme.healthScore >= 60 ? 'warning' : 'danger'}
+                            size="sm"
+                            icon={null}
+                          />
+                        </td>
+                        <td className="whitespace-nowrap text-right font-mono font-semibold">{formatRWF(sme.borrowingCapacity || 0)}</td>
+                        <td className="text-center">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSmeId(sme.id);
+                            }}
+                            className={`cell-btn cell-btn-sm ${isSelected ? 'cell-btn-success' : 'cell-btn-primary'}`}
+                          >
+                            <Eye /> {isSelected ? 'Selected' : 'Inspect'}
+                          </button>
                         </td>
                       </tr>
-                    ) : (
-                      filteredSmes.map((sme) => {
-                        const isSelected = highlightedSme?.id === sme.id;
-                        return (
-                          <tr
-                            key={sme.id}
-                            onClick={() => setSelectedSmeId(sme.id)}
-                            className={`cursor-pointer transition-colors ${
-                              isSelected
-                                ? 'bg-sky-50/80 font-medium'
-                                : 'hover:bg-slate-50/80'
-                            }`}
-                          >
-                            <td className="py-2.5 px-3">
-                              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                                <span>{sme.name}</span>
-                                {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#2998d6]" />}
-                              </div>
-                              <div className="text-[11px] text-slate-500">
-                                {sme.sector} · {sme.ownerName || 'Business Owner'}
-                              </div>
-                            </td>
-
-                            <td className="py-2.5 px-3">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-xs" style={{ color: scoreColor(sme.healthScore) }}>
-                                  {sme.healthScore}/100
-                                </span>
-                                <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                                  <div
-                                    className="h-full rounded-full transition-all"
-                                    style={{ width: `${sme.healthScore}%`, backgroundColor: scoreColor(sme.healthScore) }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-
-                            <td className="py-2.5 px-3">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${scoreBg(sme.healthScore)}`}>
-                                {sme.healthScore >= 80 ? 'Pre-Approved (Safe)' : sme.healthScore >= 60 ? 'Medium Risk' : 'High Risk'}
-                              </span>
-                            </td>
-
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                              {formatRWF(sme.borrowingCapacity || 0)}
-                            </td>
-
-                            <td className="py-2.5 px-3 text-center">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedSmeId(sme.id);
-                                }}
-                                className="px-2 py-1 rounded-[3px] bg-slate-100 hover:bg-[#2998d6] hover:text-white text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-                              >
-                                Inspect
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Right 1 Col: Institutional Underwriting & Decision Panel */}
-            <div className="lg:col-span-1">
-              {highlightedSme ? (
-                <div className="accounting-card p-5 border-[#cbd5e1] space-y-4">
-                  <div className="pb-3 border-b border-[#e2e8f0]">
-                    <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold text-[10px]">
-                      Underwriting &amp; Decision Hub
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900 truncate mt-0.5">
-                      {highlightedSme.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Sector: <strong className="text-slate-700">{highlightedSme.sector}</strong> · Health: <strong style={{ color: scoreColor(highlightedSme.healthScore) }}>{highlightedSme.healthScore}/100</strong>
-                    </p>
-                  </div>
-
-                  {/* Operational Metrics Sub-Box */}
-                  <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[4px] p-3 space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Borrowing Capacity:</span>
-                      <span className="font-mono font-bold text-emerald-700">{formatRWF(highlightedSme.borrowingCapacity)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Operating Balance:</span>
-                      <span className="font-mono font-bold text-slate-800">{formatRWF(highlightedSme.currentBalance)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Active Debt Outstanding:</span>
-                      <span className="font-mono font-semibold text-rose-700">{formatRWF(highlightedSme.loanDetails?.outstandingAmount || 0)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Contact / Email:</span>
-                      <span className="text-slate-700 font-medium truncate max-w-[140px]">{highlightedSme.email || 'Registered Contact'}</span>
-                    </div>
-                  </div>
-
-                  {/* Underwriter Action Buttons */}
-                  <div className="space-y-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={handleApplications}
-                      className="accounting-btn-primary w-full"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Review Financing Applications</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleMonitor}
-                      className="accounting-btn-secondary w-full"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Monitor Financial Statements</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleAudit}
-                      className="accounting-btn-secondary w-full hover:bg-slate-50"
-                    >
-                      <FileSearch className="w-3.5 h-3.5 text-[#2998d6]" />
-                      <span>Request Verification Audit</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="accounting-card p-6 border-[#cbd5e1] text-center text-slate-400 text-xs">
-                  Select an SME from the portfolio table to view risk metrics and underwriter actions.
-                </div>
-              )}
-            </div>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
+        </section>
 
-          {/* ========================================================================= */}
-          {/* 5. SECTOR DISTRIBUTION & BENCHMARK CHART */}
-          {/* ========================================================================= */}
-          <div className="accounting-card p-4 sm:p-5 border-[#cbd5e1]">
-            <div className="flex items-center justify-between gap-2 mb-4 pb-2 border-b border-[#e2e8f0]">
-              <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#2998d6]" />
-                <h3 className="text-sm font-bold text-slate-800">
-                  Sectoral Credit Capacity &amp; Average Health Score Distribution
-                </h3>
-              </div>
-            </div>
-
-            <div className="h-60 sm:h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={sectorChartData} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} tickFormatter={(val) => `${(val / 1000000).toFixed(0)}M`} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} domain={[0, 100]} />
-                  <Tooltip
-                    formatter={(value: any, name: string) => [
-                      name === 'totalCapacity' ? formatRWF(Number(value)) : `${value}/100`,
-                      name === 'totalCapacity' ? 'Total Borrowing Capacity' : 'Average Health Score'
-                    ]}
-                    contentStyle={{ borderRadius: 4, border: '1px solid #cbd5e1', fontSize: 12 }}
-                  />
-                  <Legend />
-                  <Bar yAxisId="left" dataKey="totalCapacity" name="Total Borrowing Capacity (FRW)" fill="#2998d6" radius={[2, 2, 0, 0]} />
-                  <Bar yAxisId="right" dataKey="avgHealth" name="Avg Health Score" fill="#10b981" radius={[2, 2, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+        {/* Decision hub */}
+        <section className="cell-panel flex flex-col">
+          <div className="cell-title">
+            <h2>Underwriting & decision hub</h2>
           </div>
-        </div>
+          {highlightedSme ? (
+            <>
+              <div className="border-b border-slate-300 bg-brand-soft px-4 py-3">
+                <div className="truncate text-base font-bold text-brand-strong">{highlightedSme.name}</div>
+                <div className="text-sm text-body">
+                  {highlightedSme.sector} · Health{' '}
+                  <strong className="font-mono" style={{ color: scoreColor(highlightedSme.healthScore) }}>{highlightedSme.healthScore}/100</strong>
+                </div>
+              </div>
+              <dl className="cell-kv border-b border-slate-400">
+                <div><dt>Borrowing capacity</dt><dd className="font-mono text-success">{formatRWF(highlightedSme.borrowingCapacity)}</dd></div>
+                <div><dt>Operating balance</dt><dd className="font-mono">{formatRWF(highlightedSme.currentBalance)}</dd></div>
+                <div><dt>Active debt</dt><dd className="font-mono text-danger">{formatRWF(highlightedSme.loanDetails?.outstandingAmount || 0)}</dd></div>
+                <div><dt>Contact</dt><dd className="truncate">{highlightedSme.email || 'Registered contact'}</dd></div>
+              </dl>
+              <div className="mt-auto grid">
+                <button type="button" onClick={handleApplications} className="cell-btn cell-btn-primary border-b border-white/40">
+                  <Check /> Review financing applications
+                </button>
+                <button type="button" onClick={handleMonitor} className="cell-btn cell-btn-primary !shadow-none border-b border-slate-300">
+                  <Eye /> Monitor financial health
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAudit}
+                  disabled={isRequestingAudit}
+                  className="cell-btn cell-btn-warning !shadow-none disabled:opacity-60"
+                >
+                  <FileSearch /> {isRequestingAudit ? 'Requesting audit…' : 'Request verification audit'}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="p-6 text-center text-sm text-slate-500">Select an SME in the table to see its risk metrics and actions.</p>
+          )}
+        </section>
       </div>
+
+      {/* ===== Sector chart ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Sector credit capacity & average health</h2>
+          <small>{sectorChartData.length} sectors</small>
+        </div>
+        <div className="h-64 w-full p-4">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={sectorChartData} barGap={4}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} />
+              <YAxis yAxisId="left" tick={{ fontSize: 11, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} tickFormatter={(val: number) => (val >= 1000000 ? `${(val / 1000000).toFixed(1)}M` : val >= 1000 ? `${Math.round(val / 1000)}K` : String(val))} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} domain={[0, 100]} />
+              <Tooltip
+                formatter={(value: any, name: string) => [
+                  name === 'totalCapacity' ? formatRWF(Number(value)) : `${value}/100`,
+                  name === 'totalCapacity' ? 'Total borrowing capacity' : 'Average health score'
+                ]}
+                contentStyle={{ borderRadius: 0, border: `1px solid ${colors.line}`, fontSize: 12 }}
+              />
+              <Legend />
+              <Bar yAxisId="left" dataKey="totalCapacity" name="Total borrowing capacity (FRW)" fill={colors.brand} />
+              <Bar yAxisId="right" dataKey="avgHealth" name="Avg health score" fill={colors.success} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
     </div>
   );
 }

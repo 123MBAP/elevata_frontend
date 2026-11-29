@@ -209,16 +209,16 @@ export default function PublishOpportunityModal({
       {/* VIEW 1: SELECT OPPORTUNITY TYPE CARD POPUP */}
       {/* ==================================================================== */}
       {modalView === 'choose_type' ? (
-        <div className="w-full max-w-2xl rounded-[10px] bg-white border border-[#e0e0e0] shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
+        <div className="w-full max-w-2xl rounded-xl bg-white border border-line shadow-modal overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
           {/* Header */}
-          <div className="px-6 py-5 border-b border-[#e0e0e0] bg-white flex justify-between items-center">
+          <div className="px-6 py-5 border-b border-line bg-white flex justify-between items-center">
             <div className="flex items-center gap-3">
               <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
               <div>
-                <h3 className="text-base font-bold text-[#181818] font-heading">
+                <h3 className="text-base font-bold text-ink font-heading">
                   Select Opportunity Type
                 </h3>
-                <p className="text-[12px] text-[#5e5e5e] mt-0.5 font-sans">
+                <p className="text-xs text-body mt-0.5 font-sans">
                   Choose the classification of financial facility or support program you wish to deploy.
                 </p>
               </div>
@@ -226,7 +226,7 @@ export default function PublishOpportunityModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f2f0] rounded-full transition-colors"
+              className="p-1.5 text-body hover:text-ink hover:bg-surface rounded-full transition-colors"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
@@ -242,8 +242,8 @@ export default function PublishOpportunityModal({
                   category: 'Loan',
                   title: 'Loan & Credit Facility',
                   badge: 'Debt Financing',
-                  badgeColor: 'bg-[#2998d6]/10 text-[#2998d6] border-[#2998d6]/20',
-                  icon: <Landmark className="w-5 h-5 text-[#2998d6]" />,
+                  badgeColor: 'bg-brand/10 text-brand border-brand/20',
+                  icon: <Landmark className="w-5 h-5 text-brand" />,
                   desc: 'Working capital, inventory financing, term loans, and credit lines with custom interest & grace periods.'
                 },
                 {
@@ -251,8 +251,8 @@ export default function PublishOpportunityModal({
                   category: 'Grant',
                   title: 'Grant & Non-Dilutive Subsidy',
                   badge: '100% Equity Free',
-                  badgeColor: 'bg-[#057642]/10 text-[#057642] border-[#057642]/20',
-                  icon: <Gift className="w-5 h-5 text-[#057642]" />,
+                  badgeColor: 'bg-success/10 text-success border-success/20',
+                  icon: <Gift className="w-5 h-5 text-success" />,
                   desc: 'Donor-funded subsidies, development grants, matching capital, and innovation prize programs.'
                 },
                 {
@@ -299,28 +299,28 @@ export default function PublishOpportunityModal({
                     setOppCategory(item.category);
                     setModalView('full_form');
                   }}
-                  className="group p-4 rounded-[10px] border border-[#e0e0e0] hover:border-[#2998d6] bg-white hover:bg-[#f3f2f0]/50 transition-all cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_16px_rgba(10,102,194,0.12)] flex flex-col justify-between"
+                  className="group p-4 rounded-xl border border-line hover:border-brand bg-white hover:bg-surface/50 transition-all cursor-pointer shadow-card hover:shadow-md flex flex-col justify-between"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <div className="p-2.5 rounded-[8px] bg-[#f3f2f0] group-hover:bg-white border border-[#e0e0e0] transition-colors">
+                      <div className="p-2.5 rounded-lg bg-surface group-hover:bg-white border border-line transition-colors">
                         {item.icon}
                       </div>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${item.badgeColor}`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${item.badgeColor}`}>
                         {item.badge}
                       </span>
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-[#181818] group-hover:text-[#2998d6] transition-colors font-heading">
+                      <h4 className="text-sm font-bold text-ink group-hover:text-brand transition-colors font-heading">
                         {item.title}
                       </h4>
-                      <p className="text-[12px] text-[#5e5e5e] mt-1 leading-relaxed font-sans line-clamp-2">
+                      <p className="text-xs text-body mt-1 leading-relaxed font-sans line-clamp-2">
                         {item.desc}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-3 border-t border-[#f0f0f0] flex items-center justify-between text-xs font-semibold text-[#2998d6]">
+                  <div className="mt-3 pt-3 border-t border-line flex items-center justify-between text-xs font-semibold text-brand">
                     <span>Configure this form</span>
                     <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </div>
@@ -330,11 +330,11 @@ export default function PublishOpportunityModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 bg-[#f3f2f0] border-t border-[#e0e0e0] flex justify-end">
+          <div className="px-6 py-4 bg-surface border-t border-line flex justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="flex h-10 items-center justify-center rounded-full border border-[#666666] bg-white px-5 text-[14px] font-semibold text-[#181818] transition-colors hover:bg-[#f3f2f0]"
+              className="flex h-10 items-center justify-center rounded-full border border-slate-400 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
             >
               Cancel
             </button>
@@ -345,26 +345,26 @@ export default function PublishOpportunityModal({
         /* ==================================================================== */
         /* VIEW 2: UNIFIED FULL FORM (SINGLE SCROLLABLE PAGE WITH CLEAR SECTIONS) */
         /* ==================================================================== */
-        <div className="w-full max-w-4xl rounded-[10px] bg-white border border-[#e0e0e0] shadow-[0_8px_32px_rgba(0,0,0,0.15)] overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
+        <div className="w-full max-w-4xl rounded-xl bg-white border border-line shadow-modal overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
           
           {/* Modal Header */}
-          <div className="px-6 py-4 border-b border-[#e0e0e0] bg-white flex justify-between items-center shrink-0">
+          <div className="px-6 py-4 border-b border-line bg-white flex justify-between items-center shrink-0">
             <div className="flex items-center gap-3">
               <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[1.25rem] font-black tracking-tight text-[#2998d6]">
+                  <span className="text-[1.25rem] font-bold tracking-tight text-brand">
                     Elevata
                   </span>
                   <span className="text-slate-300 text-sm">|</span>
-                  <h3 className="text-sm font-bold text-[#181818]">
+                  <h3 className="text-sm font-bold text-ink">
                     Publish {oppCategory} Opportunity
                   </h3>
-                  <span className="bg-[#2998d6]/10 text-[#2998d6] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#2998d6]/20">
+                  <span className="bg-brand/10 text-brand text-xs font-bold px-2.5 py-0.5 rounded-full border border-brand/20">
                     {oppType.toUpperCase()}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#5e5e5e] mt-0.5 font-sans">
+                <p className="text-xs text-body mt-0.5 font-sans">
                   Configure basic info, product terms, financial rules, and documents on this single publisher form.
                 </p>
               </div>
@@ -374,14 +374,14 @@ export default function PublishOpportunityModal({
               <button
                 type="button"
                 onClick={() => setModalView('choose_type')}
-                className="text-xs font-semibold text-[#2998d6] hover:underline px-3 py-1 rounded-full bg-[#2998d6]/5 border border-[#2998d6]/20 transition-colors"
+                className="text-xs font-semibold text-brand hover:underline px-3 py-1 rounded-full bg-brand/5 border border-brand/20 transition-colors"
               >
                 Change Type
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f2f0] rounded-full transition-colors"
+                className="p-1.5 text-body hover:text-ink hover:bg-surface rounded-full transition-colors"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -390,8 +390,8 @@ export default function PublishOpportunityModal({
           </div>
 
           {/* Section Quick Jump Anchor Bar */}
-          <div className="px-6 py-2.5 bg-[#f3f2f0] border-b border-[#e0e0e0] flex items-center gap-2 overflow-x-auto text-[11px] font-semibold select-none whitespace-nowrap scrollbar-thin shrink-0">
-            <span className="text-[#717171] uppercase text-[10px] tracking-wider pr-1">Form Sections:</span>
+          <div className="px-6 py-2.5 bg-surface border-b border-line flex items-center gap-2 overflow-x-auto text-xs font-semibold select-none whitespace-nowrap scrollbar-thin shrink-0">
+            <span className="text-slate-500 uppercase text-xs tracking-wider pr-1">Form Sections:</span>
             {[
               { id: 'sec-basic', label: '1. Basic Info', icon: <FileText className="w-3.5 h-3.5" /> },
               { id: 'sec-product', label: '2. Product Details', icon: <Coins className="w-3.5 h-3.5" /> },
@@ -405,7 +405,7 @@ export default function PublishOpportunityModal({
                 onClick={() => {
                   document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-slate-100 text-[#181818] border border-[#e0e0e0] transition-colors shadow-2xs hover:text-[#2998d6]"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-slate-100 text-ink border border-line transition-colors shadow-sm hover:text-brand"
               >
                 {sec.icon}
                 <span>{sec.label}</span>
@@ -420,53 +420,53 @@ export default function PublishOpportunityModal({
             {/* SECTION 1: BASIC INFORMATION */}
             {/* ======================================================== */}
             <div id="sec-basic" className="space-y-4 pt-1">
-              <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#2998d6] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">
                     1
                   </div>
-                  <h4 className="text-sm font-bold text-[#181818] font-heading">
+                  <h4 className="text-sm font-bold text-ink font-heading">
                     Basic Information
                   </h4>
                 </div>
-                <span className="text-[11px] text-[#5e5e5e]">Title, provider, category &amp; description</span>
+                <span className="text-xs text-body">Title, provider, category &amp; description</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-                    Opportunity Title <span className="text-red-500">*</span>
+                  <label className="mb-1 block text-sm font-medium text-ink">
+                    Opportunity Title <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
                     placeholder="e.g. Rwanda Agribusiness Working Capital Facility"
                     value={oppName}
                     onChange={e => setOppName(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-                    Host / Providing Institution <span className="text-red-500">*</span>
+                  <label className="mb-1 block text-sm font-medium text-ink">
+                    Host / Providing Institution <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
                     placeholder="e.g. Bank of Kigali / Elevata Capital"
                     value={oppProvider}
                     onChange={e => setOppProvider(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Category</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Category</label>
                   <select
                     value={oppCategory}
                     onChange={e => setOppCategory(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   >
                     <option value="Loan">Loan &amp; Debt</option>
                     <option value="Grant">Grant &amp; Subsidy</option>
@@ -478,11 +478,11 @@ export default function PublishOpportunityModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Business Stage</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Business Stage</label>
                   <select
                     value={oppStage}
                     onChange={e => setOppStage(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   >
                     <option value="Early Stage">Early Stage (0-2 yrs)</option>
                     <option value="Growth">Growth (2-5 yrs)</option>
@@ -492,22 +492,22 @@ export default function PublishOpportunityModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Application Deadline</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Application Deadline</label>
                   <input
                     type="date"
                     value={oppDeadline}
                     onChange={e => setOppDeadline(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                 </div>
               </div>
 
               {/* Target Sectors Multi-Select */}
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[#181818]">
+                <label className="mb-1.5 block text-sm font-medium text-ink">
                   Target Industry Sectors (Select all that apply)
                 </label>
-                <div className="flex flex-wrap gap-1.5 p-3 rounded-[6px] border border-[#e0e0e0] bg-[#f3f2f0]/40">
+                <div className="flex flex-wrap gap-1.5 p-3 rounded-lg border border-line bg-surface/40">
                   {availableCategories.slice(0, 12).map(cat => {
                     const isSelected = oppSectors.includes(cat.businessType);
                     return (
@@ -523,8 +523,8 @@ export default function PublishOpportunityModal({
                         }}
                         className={`px-3 py-1 rounded-full text-xs font-semibold transition-all border ${
                           isSelected
-                            ? 'bg-[#2998d6] text-white border-[#2998d6] shadow-xs'
-                            : 'bg-white text-[#5e5e5e] border-[#cccccc] hover:border-[#666666] hover:text-[#181818]'
+                            ? 'bg-brand text-white border-brand shadow-sm'
+                            : 'bg-white text-body border-slate-300 hover:border-slate-400 hover:text-ink'
                         }`}
                       >
                         {isSelected && <Check className="w-3 h-3 inline mr-1 stroke-[3]" />}
@@ -538,24 +538,24 @@ export default function PublishOpportunityModal({
               {/* Markdown Description with Toolbar */}
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="text-[13px] font-medium text-[#181818]">
+                  <label className="text-sm font-medium text-ink">
                     Opportunity Description &amp; Highlights (Markdown Supported)
                   </label>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={insertTemplate}
-                      className="flex items-center gap-1 text-[11px] font-bold text-[#2998d6] hover:underline"
+                      className="flex items-center gap-1 text-xs font-bold text-brand hover:underline"
                     >
                       <Wand2 className="w-3 h-3" />
                       Insert Template
                     </button>
-                    <div className="flex rounded border border-[#e0e0e0] overflow-hidden">
+                    <div className="flex rounded border border-line overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setDescViewMode('write')}
-                        className={`px-2.5 py-0.5 text-[11px] font-semibold ${
-                          descViewMode === 'write' ? 'bg-[#2998d6] text-white' : 'bg-white text-[#5e5e5e]'
+                        className={`px-2.5 py-0.5 text-xs font-semibold ${
+                          descViewMode === 'write' ? 'bg-brand text-white' : 'bg-white text-body'
                         }`}
                       >
                         Write
@@ -563,8 +563,8 @@ export default function PublishOpportunityModal({
                       <button
                         type="button"
                         onClick={() => setDescViewMode('preview')}
-                        className={`px-2.5 py-0.5 text-[11px] font-semibold ${
-                          descViewMode === 'preview' ? 'bg-[#2998d6] text-white' : 'bg-white text-[#5e5e5e]'
+                        className={`px-2.5 py-0.5 text-xs font-semibold ${
+                          descViewMode === 'preview' ? 'bg-brand text-white' : 'bg-white text-body'
                         }`}
                       >
                         Preview
@@ -576,11 +576,11 @@ export default function PublishOpportunityModal({
                 {descViewMode === 'write' ? (
                   <div className="space-y-1.5">
                     {/* Editor Formatting Toolbar */}
-                    <div className="flex items-center gap-1 p-1.5 bg-[#f3f2f0] border border-[#666666]/40 rounded-t-[4px] text-[#5e5e5e]">
+                    <div className="flex items-center gap-1 p-1.5 bg-surface border border-slate-400/40 rounded-t-lg text-body">
                       <button
                         type="button"
                         onClick={() => insertFormatting('**', '**', 'bold text')}
-                        className="p-1 hover:bg-white hover:text-[#181818] rounded transition"
+                        className="p-1 hover:bg-white hover:text-ink rounded transition"
                         title="Bold"
                       >
                         <Bold className="w-3.5 h-3.5" />
@@ -588,7 +588,7 @@ export default function PublishOpportunityModal({
                       <button
                         type="button"
                         onClick={() => insertFormatting('*', '*', 'italic text')}
-                        className="p-1 hover:bg-white hover:text-[#181818] rounded transition"
+                        className="p-1 hover:bg-white hover:text-ink rounded transition"
                         title="Italic"
                       >
                         <Italic className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export default function PublishOpportunityModal({
                       <button
                         type="button"
                         onClick={() => insertFormatting('### ', '\n', 'Heading')}
-                        className="p-1 hover:bg-white hover:text-[#181818] rounded transition"
+                        className="p-1 hover:bg-white hover:text-ink rounded transition"
                         title="Heading"
                       >
                         <Heading3 className="w-3.5 h-3.5" />
@@ -604,7 +604,7 @@ export default function PublishOpportunityModal({
                       <button
                         type="button"
                         onClick={() => insertFormatting('• ', '\n', 'List item')}
-                        className="p-1 hover:bg-white hover:text-[#181818] rounded transition"
+                        className="p-1 hover:bg-white hover:text-ink rounded transition"
                         title="Bullet List"
                       >
                         <List className="w-3.5 h-3.5" />
@@ -612,7 +612,7 @@ export default function PublishOpportunityModal({
                       <button
                         type="button"
                         onClick={() => insertFormatting('> ', '\n', 'Important note')}
-                        className="p-1 hover:bg-white hover:text-[#181818] rounded transition"
+                        className="p-1 hover:bg-white hover:text-ink rounded transition"
                         title="Quote"
                       >
                         <Quote className="w-3.5 h-3.5" />
@@ -624,11 +624,11 @@ export default function PublishOpportunityModal({
                       rows={5}
                       value={oppDesc}
                       onChange={e => setOppDesc(e.target.value)}
-                      className="w-full rounded-b-[4px] border border-t-0 border-[#666666] bg-white p-3 text-[13px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6] leading-relaxed font-sans"
+                      className="w-full rounded-b-lg border border-t-0 border-slate-400 bg-white p-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand leading-relaxed font-sans"
                     />
                   </div>
                 ) : (
-                  <div className="min-h-[120px] rounded-[4px] border border-[#e0e0e0] bg-[#f3f2f0]/30 p-3.5 text-xs text-[#181818]">
+                  <div className="min-h-[120px] rounded-lg border border-line bg-surface/30 p-3.5 text-xs text-ink">
                     <FormattedText text={oppDesc || '_No description provided yet._'} />
                   </div>
                 )}
@@ -639,28 +639,28 @@ export default function PublishOpportunityModal({
             {/* SECTION 2: PRODUCT & FACILITY DETAILS */}
             {/* ======================================================== */}
             <div id="sec-product" className="space-y-4 pt-2">
-              <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#2998d6] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">
                     2
                   </div>
-                  <h4 className="text-sm font-bold text-[#181818] font-heading">
+                  <h4 className="text-sm font-bold text-ink font-heading">
                     Product Details ({oppType === 'grant' ? 'Grant Parameters' : oppType === 'fintech' ? 'Fintech Parameters' : 'Credit & Facility Parameters'})
                   </h4>
                 </div>
-                <span className="text-[11px] text-[#5e5e5e]">Funding amounts, rates, tenor &amp; collateral</span>
+                <span className="text-xs text-body">Funding amounts, rates, tenor &amp; collateral</span>
               </div>
 
               {/* DEBT / LOAN / AGRI LOAN SPECIFIC FIELDS */}
               {(oppType === 'loan' || oppType === 'agricultural_loan' || oppType === 'guarantee') && (
-                <div className="space-y-4 p-4 rounded-[8px] border border-[#e0e0e0] bg-[#f3f2f0]/30">
+                <div className="space-y-4 p-4 rounded-lg border border-line bg-surface/30">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Loan Facility Sub-Type</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Loan Facility Sub-Type</label>
                       <select
                         value={loanType}
                         onChange={e => setLoanType(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       >
                         <option value="Working Capital">Working Capital Credit Line</option>
                         <option value="Asset & Equipment Financing">Asset &amp; Equipment Financing</option>
@@ -671,97 +671,97 @@ export default function PublishOpportunityModal({
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Targeted Loan Purpose</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Targeted Loan Purpose</label>
                       <input
                         type="text"
                         placeholder="e.g. Inventory replenishment & scaling"
                         value={loanPurpose}
                         onChange={e => setLoanPurpose(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Minimum Amount (RWF)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Minimum Amount (RWF)</label>
                       <input
                         type="number"
                         value={loanMinAmt}
                         onChange={e => setLoanMinAmt(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
-                      <span className="text-[11px] text-[#5e5e5e] mt-0.5 block font-mono">{formatRWF(parseInt(loanMinAmt) || 0)}</span>
+                      <span className="text-xs text-body mt-0.5 block font-mono">{formatRWF(parseInt(loanMinAmt) || 0)}</span>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Maximum Amount (RWF)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Maximum Amount (RWF)</label>
                       <input
                         type="number"
                         value={loanMaxAmt}
                         onChange={e => setLoanMaxAmt(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
-                      <span className="text-[11px] text-[#5e5e5e] mt-0.5 block font-mono">{formatRWF(parseInt(loanMaxAmt) || 0)}</span>
+                      <span className="text-xs text-body mt-0.5 block font-mono">{formatRWF(parseInt(loanMaxAmt) || 0)}</span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Annual Interest Rate (%)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Annual Interest Rate (%)</label>
                       <input
                         type="text"
                         placeholder="e.g. 8.5"
                         value={loanRate}
                         onChange={e => setLoanRate(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Tenure / Duration (Months)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Tenure / Duration (Months)</label>
                       <input
                         type="number"
                         placeholder="e.g. 24"
                         value={loanTerm}
                         onChange={e => setLoanTerm(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Grace Period (Months)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Grace Period (Months)</label>
                       <input
                         type="number"
                         placeholder="e.g. 3"
                         value={loanGrace}
                         onChange={e => setLoanGrace(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                       />
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-[#e0e0e0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="pt-2 border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         id="loanCollateralReq"
                         checked={loanCollateralReq}
                         onChange={e => setLoanCollateralReq(e.target.checked)}
-                        className="w-4 h-4 rounded text-[#2998d6] focus:ring-[#2998d6]"
+                        className="w-4 h-4 rounded text-brand focus:ring-brand"
                       />
-                      <label htmlFor="loanCollateralReq" className="text-xs font-semibold text-[#181818] cursor-pointer">
+                      <label htmlFor="loanCollateralReq" className="text-xs font-semibold text-ink cursor-pointer">
                         Collateral Security Required for this Facility
                       </label>
                     </div>
 
                     {loanCollateralReq && (
                       <div className="w-full sm:w-auto flex items-center gap-2">
-                        <span className="text-xs text-[#5e5e5e]">Type:</span>
+                        <span className="text-xs text-body">Type:</span>
                         <select
                           value={loanCollateralType}
                           onChange={e => setLoanCollateralType(e.target.value)}
-                          className="h-9 rounded-[4px] border border-[#666666] bg-white px-2.5 text-xs text-[#181818] outline-none"
+                          className="h-9 rounded-lg border border-slate-400 bg-white px-2.5 text-xs text-ink outline-none"
                         >
                           <option value="Asset Registration">Movable Asset / Equipment</option>
                           <option value="Real Estate Land Title">Real Estate / Land Title</option>
@@ -776,38 +776,38 @@ export default function PublishOpportunityModal({
 
               {/* GRANT SPECIFIC FIELDS */}
               {oppType === 'grant' && (
-                <div className="space-y-4 p-4 rounded-[8px] border border-[#e0e0e0] bg-[#f3f2f0]/30">
+                <div className="space-y-4 p-4 rounded-lg border border-line bg-surface/30">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Total Grant Funding (RWF)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Total Grant Funding (RWF)</label>
                       <input
                         type="number"
                         value={grantAmt}
                         onChange={e => setGrantAmt(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none"
                       />
-                      <span className="text-[11px] text-[#5e5e5e] mt-0.5 block font-mono">{formatRWF(parseInt(grantAmt) || 0)}</span>
+                      <span className="text-xs text-body mt-0.5 block font-mono">{formatRWF(parseInt(grantAmt) || 0)}</span>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Grant Execution Duration (Months)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Grant Execution Duration (Months)</label>
                       <input
                         type="number"
                         value={grantDuration}
                         onChange={e => setGrantDuration(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[13px] font-medium text-[#181818]">Targeted Impact Theme</label>
+                    <label className="mb-1 block text-sm font-medium text-ink">Targeted Impact Theme</label>
                     <input
                       type="text"
                       placeholder="e.g. Women-led enterprise, Youth digital transformation, Green agro-processing"
                       value={grantImpact}
                       onChange={e => setGrantImpact(e.target.value)}
-                      className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none"
+                      className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none"
                     />
                   </div>
 
@@ -817,9 +817,9 @@ export default function PublishOpportunityModal({
                       id="grantCoFundingReq"
                       checked={grantCoFundingReq}
                       onChange={e => setGrantCoFundingReq(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#2998d6]"
+                      className="w-4 h-4 rounded text-brand"
                     />
-                    <label htmlFor="grantCoFundingReq" className="text-xs font-semibold text-[#181818] cursor-pointer">
+                    <label htmlFor="grantCoFundingReq" className="text-xs font-semibold text-ink cursor-pointer">
                       Applicant Matching Co-Funding Required ({grantCoFundingPct}%)
                     </label>
                   </div>
@@ -828,14 +828,14 @@ export default function PublishOpportunityModal({
 
               {/* FINTECH SPECIFIC FIELDS */}
               {oppType === 'fintech' && (
-                <div className="space-y-4 p-4 rounded-[8px] border border-[#e0e0e0] bg-[#f3f2f0]/30">
+                <div className="space-y-4 p-4 rounded-lg border border-line bg-surface/30">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Fintech Tool Type</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Fintech Tool Type</label>
                       <select
                         value={fintechType}
                         onChange={e => setFintechType(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none"
                       >
                         <option value="POS Payments">Smart POS Terminal</option>
                         <option value="Merchant Wallet">Merchant Digital Wallet</option>
@@ -844,21 +844,21 @@ export default function PublishOpportunityModal({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Setup / Hardware Fee (RWF)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Setup / Hardware Fee (RWF)</label>
                       <input
                         type="number"
                         value={fintechFee}
                         onChange={e => setFintechFee(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Transaction Fee (%)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Transaction Fee (%)</label>
                       <input
                         type="text"
                         value={fintechTxFee}
                         onChange={e => setFintechTxFee(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none"
                       />
                     </div>
                   </div>
@@ -867,25 +867,25 @@ export default function PublishOpportunityModal({
 
               {/* EQUITY SPECIFIC FIELDS */}
               {oppType === 'equity' && (
-                <div className="space-y-4 p-4 rounded-[8px] border border-[#e0e0e0] bg-[#f3f2f0]/30">
+                <div className="space-y-4 p-4 rounded-lg border border-line bg-surface/30">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Investment Ticket Size (RWF)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Investment Ticket Size (RWF)</label>
                       <input
                         type="number"
                         value={loanMaxAmt}
                         onChange={e => setLoanMaxAmt(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[13px] font-medium text-[#181818]">Target Equity Stake (%)</label>
+                      <label className="mb-1 block text-sm font-medium text-ink">Target Equity Stake (%)</label>
                       <input
                         type="text"
                         placeholder="e.g. 10 - 20%"
                         value={equityStake}
                         onChange={e => setEquityStake(e.target.value)}
-                        className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none"
                       />
                     </div>
                   </div>
@@ -897,53 +897,53 @@ export default function PublishOpportunityModal({
             {/* SECTION 3: FINANCIAL RULES & ELIGIBILITY */}
             {/* ======================================================== */}
             <div id="sec-financial" className="space-y-4 pt-2">
-              <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#2998d6] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">
                     3
                   </div>
-                  <h4 className="text-sm font-bold text-[#181818] font-heading">
+                  <h4 className="text-sm font-bold text-ink font-heading">
                     Financial Rules &amp; SME Eligibility
                   </h4>
                 </div>
-                <span className="text-[11px] text-[#5e5e5e]">Turnover limits, readiness scores &amp; legal forms</span>
+                <span className="text-xs text-body">Turnover limits, readiness scores &amp; legal forms</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">
+                  <label className="mb-1 block text-sm font-medium text-ink">
                     Minimum Monthly Revenue (RWF)
                   </label>
                   <input
                     type="number"
                     value={finMinMonthlyRev}
                     onChange={e => setFinMinMonthlyRev(parseInt(e.target.value) || 0)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   />
-                  <span className="text-[11px] text-[#5e5e5e] mt-0.5 block font-mono">{formatRWF(finMinMonthlyRev)} / month</span>
+                  <span className="text-xs text-body mt-0.5 block font-mono">{formatRWF(finMinMonthlyRev)} / month</span>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">
+                  <label className="mb-1 block text-sm font-medium text-ink">
                     Minimum Annual Revenue (RWF)
                   </label>
                   <input
                     type="number"
                     value={finMinAnnualRev}
                     onChange={e => setFinMinAnnualRev(parseInt(e.target.value) || 0)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm font-mono text-ink outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
                   />
-                  <span className="text-[11px] text-[#5e5e5e] mt-0.5 block font-mono">{formatRWF(finMinAnnualRev)} / year</span>
+                  <span className="text-xs text-body mt-0.5 block font-mono">{formatRWF(finMinAnnualRev)} / year</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Min Business Age</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Min Business Age</label>
                   <select
                     value={eligMinAge}
                     onChange={e => setEligMinAge(parseInt(e.target.value))}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6]"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none transition-colors focus:border-brand"
                   >
                     <option value={0}>No minimum age</option>
                     <option value={1}>At least 1 year in operation</option>
@@ -954,8 +954,8 @@ export default function PublishOpportunityModal({
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-[13px] font-medium text-[#181818]">Min SME Readiness</label>
-                    <span className="text-xs font-bold text-[#2998d6] font-mono">{finMinReadiness}%</span>
+                    <label className="text-sm font-medium text-ink">Min SME Readiness</label>
+                    <span className="text-xs font-bold text-brand font-mono">{finMinReadiness}%</span>
                   </div>
                   <input
                     type="range"
@@ -963,14 +963,14 @@ export default function PublishOpportunityModal({
                     max={90}
                     value={finMinReadiness}
                     onChange={e => setFinMinReadiness(parseInt(e.target.value))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2998d6]"
+                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-brand"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-[13px] font-medium text-[#181818]">Min Financial Health</label>
-                    <span className="text-xs font-bold text-[#057642] font-mono">{finMinHealth}%</span>
+                    <label className="text-sm font-medium text-ink">Min Financial Health</label>
+                    <span className="text-xs font-bold text-success font-mono">{finMinHealth}%</span>
                   </div>
                   <input
                     type="range"
@@ -978,29 +978,29 @@ export default function PublishOpportunityModal({
                     max={90}
                     value={finMinHealth}
                     onChange={e => setFinMinHealth(parseInt(e.target.value))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#057642]"
+                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-success"
                   />
                 </div>
               </div>
 
               {/* Legal Entity Checkboxes */}
               <div>
-                <label className="mb-2 block text-[13px] font-medium text-[#181818]">
+                <label className="mb-2 block text-sm font-medium text-ink">
                   Eligible Business Registration Types
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-[6px] border border-[#e0e0e0] bg-[#f3f2f0]/30">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-lg border border-line bg-surface/30">
                   {[
                     { label: 'Sole Proprietorship', checked: eligSoleProp, set: setEligSoleProp },
                     { label: 'Limited Company (Ltd)', checked: eligCompany, set: setEligCompany },
                     { label: 'Cooperative (Coop)', checked: eligCooperative, set: setEligCooperative },
                     { label: 'Early-stage Startup', checked: eligStartup, set: setEligStartup }
                   ].map((item, idx) => (
-                    <label key={idx} className="flex items-center gap-2 text-xs font-medium text-[#181818] cursor-pointer">
+                    <label key={idx} className="flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={item.checked}
                         onChange={e => item.set(e.target.checked)}
-                        className="w-4 h-4 rounded text-[#2998d6] focus:ring-[#2998d6]"
+                        className="w-4 h-4 rounded text-brand focus:ring-brand"
                       />
                       <span>{item.label}</span>
                     </label>
@@ -1013,35 +1013,35 @@ export default function PublishOpportunityModal({
             {/* SECTION 4: REQUIRED DOCUMENTATION DOSSIER */}
             {/* ======================================================== */}
             <div id="sec-docs" className="space-y-4 pt-2">
-              <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#2998d6] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">
                     4
                   </div>
-                  <h4 className="text-sm font-bold text-[#181818] font-heading">
+                  <h4 className="text-sm font-bold text-ink font-heading">
                     Required Documentation Dossier
                   </h4>
                 </div>
-                <span className="text-[11px] text-[#5e5e5e]">Set compliance status for mandatory attachments</span>
+                <span className="text-xs text-body">Set compliance status for mandatory attachments</span>
               </div>
 
-              <div className="border border-[#e0e0e0] rounded-[8px] overflow-hidden">
+              <div className="border border-line rounded-lg overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f3f2f0] border-b border-[#e0e0e0] text-[#5e5e5e] font-bold">
+                  <thead className="bg-surface border-b border-line text-body font-bold">
                     <tr>
                       <th className="p-3">Document Title</th>
                       <th className="p-3 text-right">Requirement Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f0f0f0]">
+                  <tbody className="divide-y divide-line">
                     {Object.keys(docRequirements).map((doc) => (
-                      <tr key={doc} className="hover:bg-[#f3f2f0]/30 transition-colors">
-                        <td className="p-3 text-[#181818] font-medium flex items-center gap-2">
-                          <FileText className="w-3.5 h-3.5 text-[#5e5e5e]" />
+                      <tr key={doc} className="hover:bg-surface/30 transition-colors">
+                        <td className="p-3 text-ink font-medium flex items-center gap-2">
+                          <FileText className="w-3.5 h-3.5 text-body" />
                           {doc}
                         </td>
                         <td className="p-3 text-right">
-                          <div className="inline-flex rounded-full p-0.5 bg-[#f3f2f0] border border-[#e0e0e0]">
+                          <div className="inline-flex rounded-full p-0.5 bg-surface border border-line">
                             {(['Required', 'Optional', 'N/A'] as const).map((status) => (
                               <button
                                 key={status}
@@ -1049,14 +1049,14 @@ export default function PublishOpportunityModal({
                                 onClick={() => {
                                   setDocRequirements(prev => ({ ...prev, [doc]: status }));
                                 }}
-                                className={`px-3 py-1 text-[11px] font-bold rounded-full transition-all ${
+                                className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                                   docRequirements[doc] === status
                                     ? status === 'Required'
-                                      ? 'bg-[#057642] text-white shadow-2xs'
+                                      ? 'bg-success text-white shadow-sm'
                                       : status === 'Optional'
-                                      ? 'bg-[#2998d6] text-white shadow-2xs'
-                                      : 'bg-[#666666] text-white shadow-2xs'
-                                    : 'text-[#5e5e5e] hover:text-[#181818]'
+                                      ? 'bg-brand text-white shadow-sm'
+                                      : 'bg-slate-500 text-white shadow-sm'
+                                    : 'text-body hover:text-ink'
                                 }`}
                               >
                                 {status}
@@ -1075,25 +1075,25 @@ export default function PublishOpportunityModal({
             {/* SECTION 5: APPLICATION & AI MATCHING SIMULATION */}
             {/* ======================================================== */}
             <div id="sec-matching" className="space-y-4 pt-2">
-              <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#2998d6] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">
                     5
                   </div>
-                  <h4 className="text-sm font-bold text-[#181818] font-heading">
+                  <h4 className="text-sm font-bold text-ink font-heading">
                     Application Method &amp; AI Live Matching Preview
                   </h4>
                 </div>
-                <span className="text-[11px] text-[#5e5e5e]">Intelligent verification simulation</span>
+                <span className="text-xs text-body">Intelligent verification simulation</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Application Intake Channel</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Application Intake Channel</label>
                   <select
                     value={appMethod}
                     onChange={e => setAppMethod(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none"
                   >
                     <option value="Apply directly through Elevata">Apply directly through Elevata (Instant AI scoring)</option>
                     <option value="External Provider Portal">External Bank / Underwriting Portal</option>
@@ -1102,11 +1102,11 @@ export default function PublishOpportunityModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-[#181818]">Bookkeeping History Benchmark</label>
+                  <label className="mb-1 block text-sm font-medium text-ink">Bookkeeping History Benchmark</label>
                   <select
                     value={readinessMinRecords}
                     onChange={e => setReadinessMinRecords(e.target.value)}
-                    className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-ink outline-none"
                   >
                     <option value="3 months">At least 3 months digital records</option>
                     <option value="6 months">At least 6 months digital records</option>
@@ -1116,33 +1116,33 @@ export default function PublishOpportunityModal({
               </div>
 
               {/* Live Simulated Candidate Preview */}
-              <div className="p-4 rounded-[8px] border border-[#2998d6]/30 bg-[#2998d6]/5 space-y-3">
+              <div className="p-4 rounded-lg border border-brand/30 bg-brand/5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#2998d6]" />
-                    <h5 className="text-xs font-bold text-[#181818] uppercase tracking-wider font-heading">
+                    <Sparkles className="w-4 h-4 text-brand" />
+                    <h5 className="text-xs font-bold text-ink uppercase tracking-wider font-heading">
                       Live AI Candidate Match Simulation
                     </h5>
                   </div>
-                  <span className="text-[11px] font-bold text-[#057642] bg-white px-2 py-0.5 rounded-full border border-[#057642]/30">
+                  <span className="text-xs font-bold text-success bg-white px-2 py-0.5 rounded-full border border-success/30">
                     {simulatedCandidates.filter(c => c.matchPercent >= 70).length} High-Fit SMEs in Database
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {simulatedCandidates.map((c, i) => (
-                    <div key={i} className="p-3 bg-white border border-[#e0e0e0] rounded-[6px] shadow-2xs space-y-1.5">
+                    <div key={i} className="p-3 bg-white border border-line rounded-lg shadow-sm space-y-1.5">
                       <div className="flex justify-between items-start">
-                        <span className="font-bold text-[#181818] truncate block text-[11.5px]">{c.name}</span>
-                        <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded ${
-                          c.matchPercent >= 80 ? 'bg-[#057642]/10 text-[#057642]' : c.matchPercent >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+                        <span className="font-bold text-ink truncate block text-xs">{c.name}</span>
+                        <span className={`text-xs font-mono font-bold px-1.5 py-0.2 rounded ${
+                          c.matchPercent >= 80 ? 'bg-success/10 text-success' : c.matchPercent >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-danger-soft text-danger-ink'
                         }`}>
                           {c.matchPercent}%
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-[#5e5e5e]">
+                      <div className="flex items-center justify-between text-xs text-body">
                         <span>{c.sector}</span>
-                        <span className="font-medium text-[#181818]">{c.readiness}</span>
+                        <span className="font-medium text-ink">{c.readiness}</span>
                       </div>
                     </div>
                   ))}
@@ -1153,11 +1153,11 @@ export default function PublishOpportunityModal({
           </div>
 
           {/* Sticky Footer with Cancel & Publish Actions */}
-          <div className="px-6 py-4 bg-[#f3f2f0] border-t border-[#e0e0e0] flex justify-between items-center shrink-0">
+          <div className="px-6 py-4 bg-surface border-t border-line flex justify-between items-center shrink-0">
             <button
               type="button"
               onClick={() => setModalView('choose_type')}
-              className="flex h-10 items-center justify-center rounded-full border border-[#666666] bg-white px-5 text-[14px] font-semibold text-[#181818] transition-colors hover:bg-[#f3f2f0]"
+              className="flex h-10 items-center justify-center rounded-full border border-slate-400 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
             >
               Back to Type Selection
             </button>
@@ -1166,7 +1166,7 @@ export default function PublishOpportunityModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-10 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-[#5e5e5e] hover:text-[#181818] transition-colors"
+                className="flex h-10 items-center justify-center rounded-full px-5 text-sm font-semibold text-body hover:text-ink transition-colors"
               >
                 Cancel
               </button>
@@ -1174,7 +1174,7 @@ export default function PublishOpportunityModal({
               <button
                 type="button"
                 onClick={() => handleSubmit()}
-                className="flex h-10 items-center justify-center rounded-full bg-[#2998d6] px-7 text-[14px] font-bold text-white transition-colors hover:bg-[#1f85be] shadow-xs border-none"
+                className="flex h-10 items-center justify-center rounded-full bg-brand px-7 text-sm font-bold text-white transition-colors hover:bg-brand-hover shadow-sm border-none"
               >
                 Publish Opportunity
               </button>

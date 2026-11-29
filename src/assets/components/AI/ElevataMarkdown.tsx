@@ -30,7 +30,7 @@ export default function ElevataMarkdown({ content, isDark = true }: Props) {
             className={`px-1.5 py-0.5 mx-0.5 rounded text-xs font-mono border ${
               isDark
                 ? "bg-slate-800/90 text-teal-300 border-slate-700"
-                : "bg-slate-100 text-blue-700 border-slate-200"
+                : "bg-slate-100 text-brand-strong border-slate-200"
             }`}
           >
             {part.slice(1, -1)}
@@ -60,7 +60,7 @@ export default function ElevataMarkdown({ content, isDark = true }: Props) {
                 isDark ? "text-white" : "text-slate-900"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full inline-block ${isDark ? "bg-teal-400" : "bg-blue-600"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full inline-block ${isDark ? "bg-teal-400" : "bg-brand"}`} />
               {renderFormattedText(trimmed.replace('### ', ''))}
             </h4>
           );
@@ -95,7 +95,7 @@ export default function ElevataMarkdown({ content, isDark = true }: Props) {
           const bulletText = trimmed.replace(/^[-*•]\s+/, '');
           return (
             <div key={idx} className="flex items-start gap-2 pl-2">
-              <span className={`font-bold select-none ${isDark ? "text-teal-400" : "text-blue-500"}`}>•</span>
+              <span className={`font-bold select-none ${isDark ? "text-teal-400" : "text-brand"}`}>•</span>
               <div className={`flex-1 ${isDark ? "text-slate-100" : "text-slate-700"}`}>{renderFormattedText(bulletText)}</div>
             </div>
           );
@@ -107,7 +107,7 @@ export default function ElevataMarkdown({ content, isDark = true }: Props) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-2">
               <span className={`font-bold text-xs min-w-4 text-right pt-0.5 select-none ${
-                isDark ? "text-teal-400" : "text-blue-600"
+                isDark ? "text-teal-400" : "text-brand"
               }`}>
                 {numMatch[1]}.
               </span>

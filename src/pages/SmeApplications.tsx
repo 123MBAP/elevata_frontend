@@ -9,22 +9,18 @@ import {
   AlertTriangle,
   FileText,
   Search,
-  Filter,
   ArrowRight,
-  ChevronRight,
   Coins,
   X,
   Target,
-  ShieldCheck,
   Calendar,
-  Sparkles,
   Phone,
   Mail,
-  Info
 } from 'lucide-react';
 import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { Button } from '../assets/components/ui/button';
+import { StatusBadge } from '../assets/components/ui';
 
 export default function SmeApplications() {
   const { applications, opportunities, activeSme } = useApp();
@@ -75,368 +71,216 @@ export default function SmeApplications() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-[#2998d6]/10 text-[#2998d6]">
-              <ClipboardCheck className="w-5 h-5" />
-            </span>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              My Financing Applications
-            </h1>
+    <div className="space-y-5 pb-16">
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <ClipboardCheck className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">My applications</h1>
+            <p className="text-sm text-white/80">Track each financing request from submission to decision.</p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-            Track real-time statuses across banking credit desks, review underwriting decisions, and inspect approved loan facility terms.
-          </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Link to="/opportunity-hub">
-            <Button className="bg-[#2998d6] hover:bg-[#1f85be] text-white font-bold text-xs h-9 px-4 flex items-center gap-2 shadow-xs border-none">
-              <Target className="w-4 h-4" />
-              Browse More Opportunities
-            </Button>
+        <div className="grid grid-cols-2 bg-brand-strong">
+          <Link to="/repayments" className="cell-btn cell-btn-dark border-l border-white/40">
+            <Coins /> My repayments
           </Link>
-          <Link to="/repayments">
-            <Button className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-9 px-4 flex items-center gap-2 shadow-xs border-none">
-              <Coins className="w-4 h-4 text-emerald-400" />
-              SME Repayment Ledger
-            </Button>
+          <Link to="/opportunity-hub" className="cell-btn cell-btn-success border-l border-white/40">
+            <Target /> Find opportunities
           </Link>
         </div>
       </div>
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="accounting-card p-4">
-          <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">
-            Total Submitted
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono text-slate-900">{stats.total}</span>
-            <span className="text-xs text-slate-500 font-medium">Files</span>
+      {/* ===== Overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title"><h2>Overview</h2><small>{stats.total} applications</small></div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><FileText className="h-4 w-4" /> Submitted</div>
+            <div className="stat-value">{stats.total}</div>
+            <div className="stat-hint">Across all lenders</div>
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">Across all credit desks</span>
-        </div>
-
-        <div className="accounting-card p-4">
-          <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">
-            Under Review
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono text-amber-600">{stats.underReview}</span>
-            <span className="text-xs text-slate-500 font-medium">Pending</span>
+          <div>
+            <div className="stat-head"><Clock className="h-4 w-4" /> In review</div>
+            <div className={`stat-value ${stats.underReview > 0 ? 'text-warning' : ''}`}>{stats.underReview}</div>
+            <div className="stat-hint">Waiting for a decision</div>
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">Risk scoring in progress</span>
-        </div>
-
-        <div className="accounting-card p-4">
-          <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">
-            Approved Facilities
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono text-emerald-600">{stats.approved}</span>
-            <span className="text-xs text-slate-500 font-medium">Active</span>
+          <div>
+            <div className="stat-head"><CheckCircle className="h-4 w-4" /> Approved</div>
+            <div className="stat-value text-success">{stats.approved}</div>
+            <div className="stat-hint">Approved or disbursed</div>
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">Terms issued or disbursed</span>
-        </div>
-
-        <div className="accounting-card p-4">
-          <span className="accounting-label !text-[11px] uppercase tracking-wider font-semibold">
-            Requested Capital
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-lg sm:text-xl font-bold font-mono text-slate-900 truncate">
-              {formatRWF(stats.totalRequested)}
-            </span>
+          <div>
+            <div className="stat-head"><Coins className="h-4 w-4" /> Requested</div>
+            <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(stats.totalRequested)}</div>
+            <div className="stat-hint">Total amount asked for</div>
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">Total portfolio requested</span>
         </div>
-      </div>
+      </section>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search by facility, institution, or reference..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2998d6]"
-          />
+      {/* ===== Filters ===== */}
+      <section className="cell-panel">
+        <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400">
+          {['All', 'Submitted', 'Under Review', 'Approved', 'Completed', 'Rejected'].map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`min-h-11 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                statusFilter === status ? 'bg-brand text-white' : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
+              }`}
+            >
+              {status === 'Rejected' ? 'Declined' : status}
+            </button>
+          ))}
         </div>
-
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
-          {['All', 'Submitted', 'Under Review', 'Approved', 'Completed', 'Rejected'].map((status) => {
-            const isActive = statusFilter === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#2998d6] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {status}
-              </button>
-            );
-          })}
+        <div className="cell-toolbar !border-b-0">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              placeholder="Search opportunity, lender or reference…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3"
+            />
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Applications Listing */}
+      {/* ===== Applications ===== */}
       {filteredApplications.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-slate-200 space-y-3">
-          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-            <ClipboardCheck className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-800">No Financing Applications Found</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+        <section className="cell-panel px-6 py-12 text-center">
+          <ClipboardCheck className="mx-auto h-9 w-9 text-slate-300" />
+          <h3 className="mt-2 font-semibold text-slate-700">No applications found</h3>
+          <p className="mx-auto max-w-md text-sm text-slate-500">
             {searchTerm || statusFilter !== 'All'
-              ? 'No applications match your search filters. Try clearing search criteria.'
-              : 'You have not submitted any financing applications yet. Explore matched loans and grants in the Opportunity Hub.'}
+              ? 'No applications match these filters.'
+              : 'You have not applied for financing yet. Browse matched loans and grants in the Opportunity Hub.'}
           </p>
-          <Link to="/opportunity-hub">
-            <Button className="bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold h-8 px-4 mt-2 border-none">
-              Explore Available Opportunities
-            </Button>
+          <Link to="/opportunity-hub" className="mt-4 inline-flex cell-btn cell-btn-primary">
+            <Target /> Find opportunities
           </Link>
-        </div>
+        </section>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {filteredApplications.map((app) => {
             const opp = getOpportunity(app.opportunityId);
-            const isApprovedOrActive =
-              app.status === 'Approved' ||
-              app.status === 'Disbursed' ||
-              app.status === 'Completed';
-            const isDisbursed =
-              app.disbursed === true ||
-              app.status === 'Disbursed' ||
-              (app.disbursedAmount && app.disbursedAmount > 0);
-            const isCompleted =
-              app.status === 'Completed' ||
-              (app.remainingBalance !== undefined && app.remainingBalance <= 0 && isDisbursed);
-
+            const isApprovedOrActive = app.status === 'Approved' || app.status === 'Disbursed' || app.status === 'Completed';
+            const isDisbursed = app.disbursed === true || app.status === 'Disbursed' || (app.disbursedAmount && app.disbursedAmount > 0);
+            const isCompleted = app.status === 'Completed' || (app.remainingBalance !== undefined && app.remainingBalance <= 0 && isDisbursed);
+            const stages = [
+              { label: 'Submitted', hint: 'Application received', state: 'done' as const },
+              {
+                label: 'Under review',
+                hint: app.status === 'Submitted' ? 'Waiting for an officer' : 'Risk assessment',
+                state: app.status === 'Submitted' ? ('current' as const) : ('done' as const),
+              },
+              {
+                label: app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Fully settled' : 'Decision',
+                hint: isApprovedOrActive ? (isDisbursed ? 'Money released' : 'Approved') : app.status === 'Rejected' ? 'See feedback' : 'Pending',
+                state: isApprovedOrActive ? ('done' as const) : app.status === 'Rejected' ? ('failed' as const) : ('todo' as const),
+              },
+            ];
             return (
-              <motion.div
-                key={app.id}
-                layout
-                className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-2xs overflow-hidden transition"
-              >
-                {/* Header row */}
-                <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
-                        {app.opportunityTitle}
-                      </h4>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
-                        Ref #{app.id.slice(0, 8)}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                      <span className="flex items-center gap-1 font-semibold text-slate-700">
-                        <Building2 className="w-3.5 h-3.5 text-[#2998d6]" />
-                        {app.institution || opp?.institution || 'Partner Bank / Credit Desk'}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        Applied: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recent'}
-                      </span>
-                    </div>
+              <motion.section key={app.id} layout className="cell-panel">
+                <div className="cell-title">
+                  <div className="min-w-0">
+                    <h2 className="truncate">{app.opportunityTitle}</h2>
+                    <p className="flex flex-wrap items-center gap-x-3 text-sm">
+                      <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5" /> {app.institution || opp?.institution || 'Partner bank'}</span>
+                      <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'recently'}</span>
+                      <span className="font-mono">#{app.id.slice(0, 8)}</span>
+                    </p>
                   </div>
-
-                  {/* Status Badge */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    {app.status === 'Submitted' && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 animate-spin" /> Submitted
-                      </span>
+                  <span className="shrink-0 bg-white px-1 py-0.5">
+                    {isCompleted ? (
+                      <StatusBadge label="Fully settled" tone="success" size="sm" />
+                    ) : app.status === 'Rejected' ? (
+                      <StatusBadge label="Declined" tone="danger" size="sm" icon={AlertTriangle} />
+                    ) : isApprovedOrActive ? (
+                      <StatusBadge label={isDisbursed ? 'Disbursed' : 'Approved'} tone="success" size="sm" />
+                    ) : (
+                      <StatusBadge status={app.status} size="sm" />
                     )}
-                    {app.status === 'Under Review' && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-amber-500" /> Under Review
-                      </span>
-                    )}
-                    {(app.status === 'Approved' || app.status === 'Disbursed') && !isCompleted && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
-                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600" /> {isDisbursed ? 'Disbursed & Active' : 'Approved'}
-                      </span>
-                    )}
-                    {isCompleted && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1.5">
-                        <CheckCircle className="w-3.5 h-3.5 text-purple-600" /> Fully Settled
-                      </span>
-                    )}
-                    {app.status === 'Rejected' && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-rose-600" /> Declined
-                      </span>
-                    )}
-                  </div>
+                  </span>
                 </div>
 
-                {/* Body Content */}
-                <div className="p-4 sm:p-5 space-y-4">
-                  {/* Visual 3-Stage Progress Tracker */}
-                  <div className="p-3 bg-slate-50/70 rounded-xl border border-slate-200/60">
-                    <div className="flex items-center justify-between relative px-2 sm:px-6">
-                      <div className="absolute top-1/2 left-6 right-6 h-0.5 bg-slate-200 -translate-y-1/2 z-0" />
-
-                      {/* Stage 1: Submitted */}
-                      <div className="relative z-10 flex flex-col items-center">
-                        <div className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] mb-1 bg-emerald-500 text-white shadow-2xs">
-                          ✓
-                        </div>
-                        <span className="font-bold text-slate-800 text-[10.5px]">1. Submitted</span>
-                        <span className="text-[9px] text-slate-400">Dossier Lodged</span>
-                      </div>
-
-                      {/* Stage 2: Under Review */}
-                      <div className="relative z-10 flex flex-col items-center">
-                        <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] mb-1 ${
-                            app.status !== 'Submitted'
-                              ? 'bg-emerald-500 text-white'
-                              : 'bg-amber-500 text-white animate-pulse'
-                          }`}
-                        >
-                          {app.status !== 'Submitted' ? '✓' : '2'}
-                        </div>
-                        <span className="font-bold text-slate-800 text-[10.5px]">2. Under Review</span>
-                        <span className="text-[9px] text-slate-400">
-                          {app.status === 'Submitted' ? 'Awaiting Officer' : 'Risk Assessment'}
-                        </span>
-                      </div>
-
-                      {/* Stage 3: Decision & Terms */}
-                      <div className="relative z-10 flex flex-col items-center">
-                        <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] mb-1 ${
-                            isApprovedOrActive
-                              ? 'bg-emerald-500 text-white'
-                              : app.status === 'Rejected'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-200 text-slate-500'
-                          }`}
-                        >
-                          {isApprovedOrActive ? '✓' : app.status === 'Rejected' ? '✕' : '3'}
-                        </div>
-                        <span className="font-bold text-slate-800 text-[10.5px]">
-                          {app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Fully Settled' : '3. Decision & Terms'}
-                        </span>
-                        <span className="text-[9px] text-slate-400">
-                          {isApprovedOrActive ? (isDisbursed ? 'Capital Disbursed' : 'Approved') : 'Credit Outcome'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Summary Metric Tiles */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs">
-                    <div>
-                      <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Requested Facility
-                      </span>
-                      <span className="font-extrabold text-slate-900 font-mono text-xs">
-                        {formatRWF(app.requestedAmount || 0)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Tenor
-                      </span>
-                      <span className="font-bold text-slate-800 text-xs font-mono">
-                        {app.termMonths || 12} Months
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Primary Purpose
-                      </span>
-                      <span className="font-medium text-slate-700 text-xs truncate block">
-                        {app.purpose || 'Working Capital'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Borrower Contact
-                      </span>
-                      <span className="font-medium text-slate-700 text-xs truncate block">
-                        {app.contactPhone || '0788 123 456'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Banker Review Feedback Note */}
-                  {app.feedback && (
-                    <div className="p-3 bg-slate-50 rounded-lg text-xs space-y-1 border border-slate-200">
-                      <span className="text-[9.5px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-[#2998d6]" />
-                        Official Banker Review Feedback
-                      </span>
-                      <p className="text-slate-700 font-sans text-xs leading-relaxed italic bg-white p-2.5 rounded border border-slate-200/80">
-                        "{app.feedback}"
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Active Facility Callout if Approved / Disbursed */}
-                  {isApprovedOrActive && (
-                    <div className="p-4 bg-linear-to-r from-emerald-50 to-sky-50 border border-emerald-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="p-1.5 rounded-lg bg-emerald-600 text-white">
-                            <Coins className="w-4 h-4" />
-                          </span>
-                          <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                            {isDisbursed ? 'Loan Disbursed & Repayments Active' : 'Facility Approved — Repayments Ready'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600">
-                          Approved Facility: <strong className="text-slate-900 font-mono">{formatRWF(app.approvedAmount || app.requestedAmount || 5000000)}</strong>
-                          {app.monthlyInstallment ? ` · Monthly Installment: ${formatRWF(app.monthlyInstallment)}` : ''}
-                        </p>
-                      </div>
-
-                      <Link to="/repayments">
-                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-4 flex items-center gap-1.5 shadow-xs border-none whitespace-nowrap">
-                          <span>Open Repayments Ledger</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Button>
-                      </Link>
-                    </div>
-                  )}
-
-                  {/* Actions footer */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <div className="text-[11px] text-slate-400">
-                      Last update: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Today'}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        onClick={() => setSelectedApp(app)}
-                        className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs h-8 px-3"
+                {/* Progress as cells */}
+                <div className="grid grid-cols-3 border-b border-slate-300">
+                  {stages.map((st, i) => (
+                    <div
+                      key={i}
+                      className={`flex items-center gap-2.5 border-r border-slate-300 px-4 py-3 last:border-r-0 ${
+                        st.state === 'done' ? 'bg-success-soft' : st.state === 'current' ? 'bg-warning-soft' : st.state === 'failed' ? 'bg-danger-soft' : 'bg-white'
+                      }`}
+                    >
+                      <span
+                        className={`flex size-7 shrink-0 items-center justify-center text-sm font-bold text-white ${
+                          st.state === 'done' ? 'bg-success' : st.state === 'current' ? 'bg-warning' : st.state === 'failed' ? 'bg-danger' : 'bg-slate-300'
+                        }`}
                       >
-                        <FileText className="w-3.5 h-3.5 text-slate-500 mr-1.5" />
-                        View Application Dossier
-                      </Button>
+                        {st.state === 'done' ? '✓' : st.state === 'failed' ? '✕' : i + 1}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-ink">{st.label}</span>
+                        <span className="block truncate text-xs text-slate-600">{st.hint}</span>
+                      </span>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              </motion.div>
+
+                {/* Key values */}
+                <div className="grid grid-cols-2 border-b border-slate-300 sm:grid-cols-4">
+                  {[
+                    { k: 'Requested', v: formatRWF(app.requestedAmount || 0), mono: true },
+                    { k: 'Term', v: `${app.termMonths || 12} months`, mono: true },
+                    { k: 'Purpose', v: app.purpose || 'Working capital' },
+                    { k: 'Contact', v: app.contactPhone || '—', mono: true },
+                  ].map((c) => (
+                    <div key={c.k} className="border-r border-slate-300 px-4 py-2.5 last:border-r-0">
+                      <div className="text-xs font-semibold text-slate-500">{c.k}</div>
+                      <div className={`truncate font-semibold text-ink ${c.mono ? 'font-mono' : ''}`} title={String(c.v)}>{c.v}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {app.feedback && (
+                  <div className="border-b border-l-4 border-slate-300 border-l-brand bg-brand-soft/50 px-4 py-3 text-sm">
+                    <div className="mb-0.5 flex items-center gap-1.5 text-xs font-bold text-brand-strong">
+                      <Building2 className="h-3.5 w-3.5" /> Lender feedback
+                    </div>
+                    <p className="italic leading-relaxed text-body">“{app.feedback}”</p>
+                  </div>
+                )}
+
+                {isApprovedOrActive && (
+                  <div className="flex flex-col items-stretch justify-between border-b border-slate-300 bg-success-soft sm:flex-row">
+                    <div className="flex items-center gap-3 px-4 py-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center bg-success text-white"><Coins className="h-4 w-4" /></span>
+                      <div className="text-sm">
+                        <div className="font-semibold text-success-ink">{isDisbursed ? 'Loan disbursed — repayments active' : 'Approved — ready for repayment'}</div>
+                        <div className="text-slate-700">
+                          Approved <strong className="font-mono">{formatRWF(app.approvedAmount || app.requestedAmount || 0)}</strong>
+                          {app.monthlyInstallment ? <> · Monthly <strong className="font-mono">{formatRWF(app.monthlyInstallment)}</strong></> : null}
+                        </div>
+                      </div>
+                    </div>
+                    <Link to="/repayments" className="cell-btn bg-success text-white hover:bg-success-hover">
+                      Repayments <ArrowRight />
+                    </Link>
+                  </div>
+                )}
+
+                <div className="flex items-stretch justify-between">
+                  <span className="flex items-center px-4 text-xs text-slate-500">
+                    Last update {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'today'}
+                  </span>
+                  <button type="button" onClick={() => setSelectedApp(app)} className="cell-btn cell-btn-primary !shadow-none border-l border-slate-300">
+                    <FileText /> View application
+                  </button>
+                </div>
+              </motion.section>
             );
           })}
         </div>
@@ -445,24 +289,24 @@ export default function SmeApplications() {
       {/* APPLICATION DOSSIER MODAL */}
       <AnimatePresence>
         {selectedApp && (
-          <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+              className="square-cells review-cells flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal"
             >
               {/* Modal Header */}
-              <div className="p-4 sm:p-5 border-b border-slate-200 bg-[#1a2332] text-white flex justify-between items-center shrink-0">
+              <div className="flex shrink-0 items-center justify-between bg-brand-strong p-4 text-white sm:p-5">
                 <div className="flex items-center gap-2.5">
-                  <span className="p-2 rounded-xl bg-white/10 text-[#2998d6]">
+                  <span className="p-2 rounded-xl bg-white/10 text-brand">
                     <ClipboardCheck className="w-5 h-5" />
                   </span>
                   <div>
-                    <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-wider">
+                    <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider">
                       Application Dossier Details
                     </h3>
-                    <p className="text-[11px] text-slate-300">
+                    <p className="text-xs text-slate-300">
                       Ref #{selectedApp.id} · {selectedApp.opportunityTitle}
                     </p>
                   </div>
@@ -481,18 +325,18 @@ export default function SmeApplications() {
                 {/* Credit Desk & Status */}
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       Target Financial Institution
                     </span>
-                    <span className="font-extrabold text-slate-900 text-sm">
+                    <span className="font-bold text-slate-900 text-sm">
                       {selectedApp.institution || 'Partner Commercial Bank'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block text-right">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block text-right">
                       Current Status
                     </span>
-                    <span className="font-extrabold text-[#2998d6] uppercase tracking-wider text-xs">
+                    <span className="font-bold text-brand uppercase tracking-wider text-xs">
                       {selectedApp.status}
                     </span>
                   </div>
@@ -501,26 +345,26 @@ export default function SmeApplications() {
                 {/* Key Financing Parameters */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div className="p-3 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       Requested Facility
                     </span>
-                    <span className="font-extrabold text-slate-900 font-mono text-sm">
+                    <span className="font-bold text-slate-900 font-mono text-sm">
                       {formatRWF(selectedApp.requestedAmount || 0)}
                     </span>
                   </div>
                   <div className="p-3 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       Requested Tenor
                     </span>
-                    <span className="font-extrabold text-slate-900 font-mono text-sm">
+                    <span className="font-bold text-slate-900 font-mono text-sm">
                       {selectedApp.termMonths || 12} Months
                     </span>
                   </div>
                   <div className="p-3 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       Applied Date
                     </span>
-                    <span className="font-extrabold text-slate-900 text-sm">
+                    <span className="font-bold text-slate-900 text-sm">
                       {selectedApp.appliedAt ? new Date(selectedApp.appliedAt).toLocaleDateString() : 'Recent'}
                     </span>
                   </div>
@@ -528,7 +372,7 @@ export default function SmeApplications() {
 
                 {/* Purpose & Notes */}
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                     Loan Purpose & Business Utilization
                   </span>
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 leading-relaxed">
@@ -539,7 +383,7 @@ export default function SmeApplications() {
                 {/* Applicant Notes if any */}
                 {selectedApp.notes && (
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                       Applicant Supporting Notes
                     </span>
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 leading-relaxed italic">
@@ -550,7 +394,7 @@ export default function SmeApplications() {
 
                 {/* Contact information */}
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                     Registered Contact Details
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-800">
@@ -568,25 +412,25 @@ export default function SmeApplications() {
                 {/* Approved Terms if present */}
                 {(selectedApp.status === 'Approved' || selectedApp.status === 'Disbursed') && (
                   <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
-                    <span className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
                       Formal Approved Facility Terms
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <div>
-                        <span className="text-[9.5px] text-emerald-600 block">Approved Principal</span>
-                        <span className="font-extrabold font-mono text-emerald-950 text-sm">
+                        <span className="text-xs text-emerald-600 block">Approved Principal</span>
+                        <span className="font-bold font-mono text-emerald-950 text-sm">
                           {formatRWF(selectedApp.approvedAmount || selectedApp.requestedAmount || 5000000)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[9.5px] text-emerald-600 block">Interest Rate</span>
-                        <span className="font-extrabold font-mono text-emerald-950 text-sm">
+                        <span className="text-xs text-emerald-600 block">Interest Rate</span>
+                        <span className="font-bold font-mono text-emerald-950 text-sm">
                           {selectedApp.interestRate || 14}% p.a.
                         </span>
                       </div>
                       <div>
-                        <span className="text-[9.5px] text-emerald-600 block">Monthly Installment</span>
-                        <span className="font-extrabold font-mono text-emerald-950 text-sm">
+                        <span className="text-xs text-emerald-600 block">Monthly Installment</span>
+                        <span className="font-bold font-mono text-emerald-950 text-sm">
                           {formatRWF(selectedApp.monthlyInstallment || 450000)}
                         </span>
                       </div>
@@ -607,7 +451,7 @@ export default function SmeApplications() {
 
                 {(selectedApp.status === 'Approved' || selectedApp.status === 'Disbursed') && (
                   <Link to="/repayments">
-                    <Button className="bg-[#2998d6] hover:bg-[#1f85be] text-white font-bold text-xs h-9 px-5 border-none flex items-center gap-2">
+                    <Button className="bg-brand hover:bg-brand-hover text-white font-bold text-xs h-9 px-5 border-none flex items-center gap-2">
                       <Coins className="w-4 h-4 text-emerald-300" />
                       Go to Repayments Ledger
                     </Button>

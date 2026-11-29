@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import {
   financialDemoApi,
   DigitalFinancialService,
-  DemoSme
 } from '../services/financialDemoApi';
-import { formatRWF } from '../lib/mockData';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,26 +15,20 @@ import {
   AlertCircle,
   Clock,
   Sparkles,
-  ExternalLink,
   Terminal,
-  ChevronRight,
-  ArrowRight,
   Search,
-  Filter,
   Check,
-  X,
-  FileText,
-  Building2,
+ X,
+
   Lock,
   Layers,
   Send,
-  HelpCircle,
-  DollarSign
+  Link,
 } from 'lucide-react';
 
 export default function DigitalFinancialServicesMarketplace() {
   const [services, setServices] = useState<DigitalFinancialService[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedService, setSelectedService] = useState<DigitalFinancialService | null>(null);
@@ -69,7 +60,7 @@ export default function DigitalFinancialServicesMarketplace() {
     try {
       const data = await financialDemoApi.getServices();
       setServices(data || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load services:', err);
       showToast('danger', 'Unable to load digital financial services.');
     } finally {
@@ -188,19 +179,19 @@ export default function DigitalFinancialServicesMarketplace() {
       )}
 
       {/* Marketplace header */}
-      <div className="bg-white rounded-[4px] p-5 shadow-sm border border-[#cbd5e1] border-t-4 border-t-[#2998d6] relative overflow-hidden">
+      <div className="bg-white rounded-lg p-5 shadow-sm border border-slate-300 border-t-4 border-t-[#2998d6] relative overflow-hidden">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-[4px] text-[10px] font-black uppercase tracking-wider bg-[#e0f2fe] text-[#0369a1] font-mono border border-[#bae6fd]">
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-brand-soft text-info-hover font-mono border border-brand-line">
                 FINANCIAL SERVICES
               </span>
-              <span className="px-2.5 py-0.5 rounded-[4px] text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Open finance services
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-[#1e293b] font-heading flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#2998d6]" />
+            <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink font-heading flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-brand" />
               Digital Financial Services Marketplace
             </h1>
             <p className="text-xs text-slate-500 max-w-2xl">
@@ -211,13 +202,13 @@ export default function DigitalFinancialServicesMarketplace() {
           <div className="flex items-center gap-2.5">
             <Link
               to="/banker/api-monitor"
-              className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition"
+              className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition"
             >
               <Terminal className="w-4 h-4 text-emerald-400" />
               <span>API Integration Matrix</span>
             </Link>
-            <div className="p-3 bg-[#f8fafc] rounded-xl border border-[#cbd5e1] text-right">
-              <span className="text-[10px] text-slate-500 uppercase font-mono block">Available services</span>
+            <div className="p-3 bg-surface rounded-xl border border-slate-300 text-right">
+              <span className="text-xs text-slate-500 uppercase font-mono block">Available services</span>
               <span className="text-base font-bold font-mono text-slate-900">{services.length} Solutions</span>
             </div>
           </div>
@@ -233,7 +224,7 @@ export default function DigitalFinancialServicesMarketplace() {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
                 selectedCategory === cat.id
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                  ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -262,7 +253,7 @@ export default function DigitalFinancialServicesMarketplace() {
           return (
             <Card
               key={service.id}
-              className={`bg-white border rounded-2xl shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between ${
+              className={`bg-white border rounded-2xl shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between ${
                 isConnected ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200'
               }`}
             >
@@ -270,7 +261,7 @@ export default function DigitalFinancialServicesMarketplace() {
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[10.5px] font-mono text-slate-500 uppercase tracking-wider block font-semibold">
+                    <span className="text-xs font-mono text-slate-500 uppercase tracking-wider block font-semibold">
                       {service.providerName}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 mt-0.5">
@@ -278,7 +269,7 @@ export default function DigitalFinancialServicesMarketplace() {
                     </h3>
                   </div>
 
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono border shrink-0 ${
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono border shrink-0 ${
                     isConnected
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -289,10 +280,10 @@ export default function DigitalFinancialServicesMarketplace() {
 
                 {/* Category Badge & Pricing */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 bg-sky-50 text-sky-700 rounded-md text-[10px] font-semibold font-mono border border-sky-200">
+                  <span className="px-2 py-0.5 bg-sky-50 text-sky-700 rounded-md text-xs font-semibold font-mono border border-sky-200">
                     {service.category}
                   </span>
-                  <span className="px-2 py-0.5 bg-slate-50 text-slate-700 rounded-md text-[10px] font-mono border border-slate-200">
+                  <span className="px-2 py-0.5 bg-slate-50 text-slate-700 rounded-md text-xs font-mono border border-slate-200">
                     Fees: {service.pricing}
                   </span>
                 </div>
@@ -303,12 +294,12 @@ export default function DigitalFinancialServicesMarketplace() {
 
                 {/* Features Pill List */}
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+                  <span className="text-xs font-mono uppercase text-slate-400 font-bold block">
                     Core Capabilities
                   </span>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
                     {service.features.map((feat, i) => (
-                      <li key={i} className="flex items-center gap-1.5 text-[11px]">
+                      <li key={i} className="flex items-center gap-1.5 text-xs">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span>{feat}</span>
                       </li>
@@ -317,7 +308,7 @@ export default function DigitalFinancialServicesMarketplace() {
                 </div>
 
                 {/* Eligibility & Requirements */}
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-150 text-[11px] space-y-1">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-150 text-xs space-y-1">
                   <div>
                     <span className="text-slate-400">Eligibility:</span>{' '}
                     <strong className="text-slate-700">{service.eligibilityCriteria}</strong>
@@ -330,7 +321,7 @@ export default function DigitalFinancialServicesMarketplace() {
 
                 {/* Action Button */}
                 <div className="pt-2 border-t border-slate-150 flex items-center justify-between">
-                  <div className="text-[10px] text-slate-400 font-mono">
+                  <div className="text-xs text-slate-400 font-mono">
                     API Endpoint: {service.endpointUrl.replace('https://api.', '')}
                   </div>
 
@@ -394,7 +385,7 @@ export default function DigitalFinancialServicesMarketplace() {
               {connectStep === 'details' && (
                 <div className="p-5 space-y-4">
                   <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-xl space-y-1">
-                    <span className="text-[10px] font-bold text-sky-800 uppercase font-mono block">
+                    <span className="text-xs font-bold text-sky-800 uppercase font-mono block">
                       Target Solution
                     </span>
                     <h4 className="text-sm font-bold text-slate-900">{selectedService.serviceName}</h4>
@@ -414,7 +405,7 @@ export default function DigitalFinancialServicesMarketplace() {
                         className="w-full p-2.5 border border-slate-200 rounded-lg text-xs font-mono"
                         placeholder="+250 788 123 456"
                       />
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="text-xs text-slate-400 block">
                         This MSISDN will receive instant USSD prompts and API notification callbacks.
                       </span>
                     </div>
@@ -432,7 +423,7 @@ export default function DigitalFinancialServicesMarketplace() {
                         className="w-full p-2.5 border border-slate-200 rounded-lg text-xs font-mono font-bold"
                         placeholder="100000"
                       />
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="text-xs text-slate-400 block">
                         Funds will be allocated into the high-yield interest reserve upon API creation.
                       </span>
                     </div>
@@ -466,7 +457,7 @@ export default function DigitalFinancialServicesMarketplace() {
                         className="w-full p-2.5 border border-slate-200 rounded-lg text-xs font-mono font-bold"
                         placeholder="15000000"
                       />
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="text-xs text-slate-400 block">
                         Directly linked to your active Elevata inventory balance.
                       </span>
                     </div>
@@ -478,10 +469,10 @@ export default function DigitalFinancialServicesMarketplace() {
                       <Lock className="w-3.5 h-3.5 text-slate-500" />
                       <span>Regulatory Data Sharing Disclosure</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed">
                       To complete this integration, Elevata will transmit the following verified SME records to <strong>{selectedService.providerName}</strong>:
                     </p>
-                    <ul className="list-disc pl-4 text-[10.5px] text-slate-600 space-y-0.5">
+                    <ul className="list-disc pl-4 text-xs text-slate-600 space-y-0.5">
                       <li>Official Business Name &amp; RRA Tax Identification Number (TIN)</li>
                       <li>Registered Owner National Identification and Phone</li>
                       <li>Verified 6-Month Elevata Turnover &amp; Cash Flow Health Score</li>
@@ -504,7 +495,7 @@ export default function DigitalFinancialServicesMarketplace() {
 
                   {/* Sandbox Outcome Selector */}
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                    <span className="text-[10px] font-bold text-amber-900 uppercase font-mono block mb-1">
+                    <span className="text-xs font-bold text-amber-900 uppercase font-mono block mb-1">
                       Provider response
                     </span>
                     <div className="grid grid-cols-2 gap-2">
@@ -608,7 +599,7 @@ export default function DigitalFinancialServicesMarketplace() {
                       {connectionResult.integrationDetails?.iban && (
                         <div className="flex justify-between">
                           <span className="text-slate-400">IBAN:</span>
-                          <span className="text-slate-900 text-[10.5px]">{connectionResult.integrationDetails.iban}</span>
+                          <span className="text-slate-900 text-xs">{connectionResult.integrationDetails.iban}</span>
                         </div>
                       )}
                       {connectionResult.integrationDetails?.merchantCode && (

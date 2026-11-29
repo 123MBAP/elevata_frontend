@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { formatRWF, MonthlyFinancial, InventoryItem, LoanDetails } from '../lib/mockData';
+import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import {
   ResponsiveContainer,
   BarChart,
@@ -45,7 +46,8 @@ import {
   CreditCard,
   Sparkles
 } from 'lucide-react';
-import { Card, CardContent } from '../assets/components/ui/card';
+import { StatusBadge } from '../assets/components/ui';
+import { colors } from '../lib/tokens';
 
 export type SmeDashboardTab = 'executive' | 'cashflow' | 'inventory' | 'financing' | 'radar';
 
@@ -72,8 +74,24 @@ const DEFAULT_MONTHLY_DATA: MonthlyFinancial[] = [
 ];
 
 export default function SmeDashboard() {
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAskingCopilot, setIsAskingCopilot] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 700);
+  };
+
+  const handleAskCopilot = () => {
+    setIsAskingCopilot(true);
+    setTimeout(() => {
+      navigate('/ai-bot');
+    }, 450);
+  };
 
   useEffect(() => {
     if (user?.role === 'ADMIN') {
@@ -140,317 +158,248 @@ export default function SmeDashboard() {
 
   const tabsConfig = [
     { id: 'executive' as SmeDashboardTab, label: 'Executive Cockpit', icon: <Activity className="w-4 h-4" />, count: activeSme.healthScore, color: 'text-emerald-600' },
-    { id: 'cashflow' as SmeDashboardTab, label: 'Cashflow & Runway', icon: <TrendingUp className="w-4 h-4" />, count: monthlyData.length, color: 'text-blue-600' },
+    { id: 'cashflow' as SmeDashboardTab, label: 'Cashflow & Runway', icon: <TrendingUp className="w-4 h-4" />, count: monthlyData.length, color: 'text-brand' },
     { id: 'inventory' as SmeDashboardTab, label: 'Stock & Catalog Health', icon: <Warehouse className="w-4 h-4" />, count: inventoryList.length, color: 'text-teal-600' },
     { id: 'financing' as SmeDashboardTab, label: 'Financing Capacity', icon: <Briefcase className="w-4 h-4" />, count: opportunities.length, color: 'text-purple-600' },
     { id: 'radar' as SmeDashboardTab, label: 'Risk Surveillance', icon: <AlertTriangle className="w-4 h-4" />, count: activeSme.riskAlerts?.length || 0, color: 'text-amber-600' }
   ];
 
-  return (
-    <div className="space-y-6 pb-12">
-      {/* ========================================================================= */}
-      {/* 1. TOP HEADER & QUICK RECORD ACTIONS */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-              SME Financial Operations &amp; Intelligence
-            </h1>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Live Verified
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Operational cockpit for <span className="font-semibold text-slate-700">{activeSme.name}</span> ({activeSme.sector || 'Commercial Enterprise'}).
-          </p>
-        </div>
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 bg-white border border-slate-300 rounded-xl m-6">
+        <ThreeDotsLoader
+          size="lg"
+          text="Syncing SME Financial Operations & Runway Intelligence..."
+          textPosition="bottom"
+        />
+      </div>
+    );
+  }
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+  const healthTone = activeSme.healthScore >= 80 ? 'text-success' : activeSme.healthScore >= 60 ? 'text-warning' : 'text-danger';
+
+  return (
+    <div className="space-y-5 pb-12">
+      {/* ===== Title bar + quick actions ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Activity className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Business dashboard</h1>
+            <p className="truncate text-sm text-white/80">
+              {activeSme.name} · {activeSme.sector || 'Commercial enterprise'}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 bg-brand-strong sm:grid-cols-5">
           <button
             type="button"
-            onClick={() => navigate('/loans')}
-            className="accounting-btn-primary"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="cell-btn cell-btn-white border-l border-t border-white/40 sm:border-t-0 disabled:opacity-60"
           >
-            <CreditCard className="w-3.5 h-3.5" />
-            <span>Loans &amp; Repay</span>
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} /> Refresh
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/financial-services')}
-            className="accounting-btn-secondary"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-            <span>Digital Services</span>
+          <button type="button" onClick={() => navigate('/activities?tab=sales')} className="cell-btn cell-btn-success border-l border-t border-white/40 sm:border-t-0">
+            <ShoppingBag /> New sale
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/activities?tab=sales')}
-            className="accounting-btn-secondary"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>New Sale</span>
+          <button type="button" onClick={() => navigate('/activities?tab=purchases')} className="cell-btn cell-btn-warning border-l border-t border-white/40 sm:border-t-0">
+            <Truck /> Restock
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/activities?tab=purchases')}
-            className="accounting-btn-secondary"
-          >
-            <Truck className="w-3.5 h-3.5" />
-            <span>Restock Intake</span>
+          <button type="button" onClick={() => navigate('/reports')} className="cell-btn cell-btn-primary border-l border-t border-white/40 sm:border-t-0">
+            <FileText /> Reports
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/reports')}
-            className="accounting-btn-secondary hover:bg-slate-50"
-          >
-            <FileText className="w-3.5 h-3.5 text-[#2998d6]" />
-            <span>Reports</span>
+          <button type="button" onClick={() => navigate('/repayments')} className="cell-btn cell-btn-dark border-l border-t border-white/40 sm:border-t-0">
+            <CreditCard /> Loans
           </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. MAIN FOLDER TABS BAR (Connected to Card Body) */}
-      {/* ========================================================================= */}
-      <div className="relative">
-        {/* MAIN WHITE CARD CONTAINER */}
-        <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none space-y-6">
-  
-          {/* ========================================================================= */}
-          {/* 3. EXECUTIVE FINANCIAL KPI METRIC CARDS */}
-          {/* ========================================================================= */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Monthly Turnover / Revenue</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-emerald-700">
-                {formatRWF(currentMonth.revenue)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span className={`font-semibold ${revenueGrowth >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {revenueGrowth >= 0 ? `+${revenueGrowth}%` : `${revenueGrowth}%`}
-                </span>
-                <span>vs previous period</span>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Operating Cash Reserves</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-[#2998d6]">
-                {formatRWF(activeSme.currentBalance)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Liquid cash across bank &amp; mobile drawers
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Financing Health Score</span>
-              <div className="mt-1 flex items-center gap-2">
-                <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900">
-                  {activeSme.healthScore}/100
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {activeSme.healthScore >= 80 ? 'Pre-Approved' : activeSme.healthScore >= 60 ? 'Standard' : 'Needs Review'}
-                </span>
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Borrowing room: <strong className="text-emerald-700">{formatRWF(activeSme.borrowingCapacity)}</strong>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Master Inventory Valuation</span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-purple-700">
-                {formatRWF(totalInventoryValue)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
-                <span>{inventoryList.length} catalog items</span>
-                {lowStockCount > 0 && (
-                  <span className="text-amber-600 font-semibold">· {lowStockCount} low stock</span>
-                )}
-              </div>
+      {/* ===== KPIs ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>This month</h2>
+          <small>{currentMonth.month || ''} · compared with the previous month</small>
+        </div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><DollarSign className="h-4 w-4" /> Revenue</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(currentMonth.revenue)}</div>
+            <div className="stat-hint">
+              <span className={`font-semibold ${revenueGrowth >= 0 ? 'text-success' : 'text-danger'}`}>
+                {revenueGrowth >= 0 ? `+${revenueGrowth}%` : `${revenueGrowth}%`}
+              </span>{' '}
+              vs previous month
             </div>
           </div>
-
-          {/* ========================================================================= */}
-          {/* 4. PERFORMANCE & CASHFLOW TRAJECTORY CHART */}
-          {/* ========================================================================= */}
-          <div className="accounting-card p-4 sm:p-5 border-[#cbd5e1]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-[#e2e8f0]">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#2998d6]" />
-                <h3 className="text-sm font-bold text-slate-800">
-                  Monthly Financial Performance &amp; Cashflow Trajectory (FRW)
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1 text-emerald-700 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-[#2998d6] rounded-xs" /> Revenue
-                </span>
-                <span className="flex items-center gap-1 text-slate-500 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-slate-400 rounded-xs" /> Expenses
-                </span>
-                <span className="flex items-center gap-1 text-emerald-600 font-semibold">
-                  <span className="w-2.5 h-2.5 bg-emerald-500 rounded-xs" /> Net Cashflow
-                </span>
-              </div>
-            </div>
-
-            <div className="h-64 sm:h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyData} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: '#64748b' }}
-                    axisLine={{ stroke: '#cbd5e1' }}
-                    tickLine={false}
-                    tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`}
-                  />
-                  <Tooltip
-                    formatter={(val: any) => formatRWF(Number(val))}
-                    contentStyle={{ borderRadius: 4, border: '1px solid #cbd5e1', fontSize: 12 }}
-                  />
-                  <Legend />
-                  <Bar dataKey="revenue" name="Operating Revenue" fill="#2998d6" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="expenses" name="Operating Expenses" fill="#94a3b8" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="inflow" name="Total Inflow" fill="#10b981" radius={[2, 2, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+          <div>
+            <div className="stat-head"><CreditCard className="h-4 w-4" /> Cash available</div>
+            <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(activeSme.currentBalance)}</div>
+            <div className="stat-hint">Bank and mobile money</div>
           </div>
-
-          {/* ========================================================================= */}
-          {/* 5. INVENTORY & RISK SURVEILLANCE SPLIT SECTION */}
-          {/* ========================================================================= */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Left 2 Cols: Master Inventory Catalog & Stock Status */}
-            <div className="lg:col-span-2 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="accounting-label font-bold text-slate-800 text-sm">
-                  Inventory Stock Level &amp; Reorder Tracker
-                </label>
-                <div className="relative w-full sm:w-56">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search inventory items..."
-                    value={inventorySearch}
-                    onChange={(e) => setInventorySearch(e.target.value)}
-                    className="accounting-input w-full pl-8 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                      <th className="py-2.5 px-3">Product Name</th>
-                      <th className="py-2.5 px-3">Category</th>
-                      <th className="py-2.5 px-3 text-center">Available Stock</th>
-                      <th className="py-2.5 px-3 text-right">Unit Price (FRW)</th>
-                      <th className="py-2.5 px-3 text-center">Stock Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e2e8f0] bg-white">
-                    {filteredInventory.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-400">
-                          No inventory items registered. Use the master catalog to create items.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredInventory.slice(0, 6).map((item) => (
-                        <tr key={item.id} className="hover:bg-slate-50/70">
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
-                            {item.name}
-                          </td>
-                          <td className="py-2.5 px-3 text-slate-500">
-                            {item.category || 'General'}
-                          </td>
-                          <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-800">
-                            {item.stockLevel} {item.unit}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700">
-                            {formatRWF(item.unitPrice || 0)}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                item.status === 'In Stock'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : item.status === 'Low Stock'
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : 'bg-rose-50 text-rose-700 border-rose-200'
-                              }`}
-                            >
-                              {item.status || 'In Stock'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Right 1 Col: AI Advisory & Financial Risk Radar */}
-            <div className="lg:col-span-1 space-y-4">
-              <div className="accounting-card p-5 border-[#cbd5e1] space-y-4">
-                <div className="pb-3 border-b border-[#e2e8f0]">
-                  <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold text-[10px]">
-                    AI Risk Surveillance Radar
-                  </span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    Readiness &amp; Early Warnings
-                  </h3>
-                </div>
-
-                <div className="space-y-2.5">
-                  {(activeSme.riskAlerts || []).length > 0 ? (
-                    activeSme.riskAlerts.slice(0, 3).map((alert, idx) => (
-                      <div
-                        key={alert.id || idx}
-                        className={`p-3 rounded-[4px] border text-xs leading-relaxed ${
-                          alert.type === 'danger'
-                            ? 'bg-rose-50/80 border-rose-200 text-rose-800'
-                            : alert.type === 'warning'
-                            ? 'bg-amber-50/80 border-amber-200 text-amber-800'
-                            : 'bg-sky-50/80 border-sky-200 text-sky-800'
-                        }`}
-                      >
-                        <div className="font-bold flex items-center gap-1.5 mb-1">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          <span>{alert.type === 'danger' ? 'High Risk Alert' : alert.type === 'warning' ? 'Attention Warning' : 'Operational Insight'}</span>
-                        </div>
-                        <p>{alert.text}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[4px] text-xs text-emerald-800 font-medium flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>All business indicators and tax compliance metrics are healthy.</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-[#e2e8f0]">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/bot')}
-                    className="accounting-btn-primary w-full"
-                  >
-                    <Activity className="w-3.5 h-3.5" />
-                    <span>Ask Elevata Copilot Advisor</span>
-                  </button>
-                </div>
-              </div>
+          <div>
+            <div className="stat-head"><ShieldCheck className="h-4 w-4" /> Health score</div>
+            <div className={`stat-value ${healthTone}`}>{activeSme.healthScore}/100</div>
+            <div className="stat-hint">Borrowing room {formatRWF(activeSme.borrowingCapacity)}</div>
+          </div>
+          <div>
+            <div className="stat-head"><Warehouse className="h-4 w-4" /> Stock value</div>
+            <div className="stat-value !text-lg xl:!text-2xl 2xl:!text-3xl">{formatRWF(totalInventoryValue)}</div>
+            <div className="stat-hint">
+              {inventoryList.length} items
+              {lowStockCount > 0 && <span className="font-semibold text-warning"> · {lowStockCount} low</span>}
             </div>
           </div>
         </div>
+        <div className="grid grid-cols-2 border-t border-slate-300 text-sm sm:grid-cols-4">
+          {[
+            { k: 'Expenses', v: formatRWF(currentMonth.expenses) },
+            { k: 'Net profit', v: formatRWF(netMonthlyProfit), tone: netMonthlyProfit >= 0 ? 'text-success' : 'text-danger' },
+            { k: 'Net margin', v: `${netMargin}%`, tone: netMargin >= 0 ? 'text-success' : 'text-danger' },
+            { k: 'Cash in / out', v: `${formatCompactRWF(currentMonth.inflow)} / ${formatCompactRWF(currentMonth.outflow)}` },
+          ].map((row) => (
+            <div key={row.k} className="flex items-center justify-between gap-2 border-r border-slate-300 px-4 py-2.5 last:border-r-0">
+              <span className="font-medium text-slate-600">{row.k}</span>
+              <span className={`font-mono font-semibold ${row.tone || 'text-ink'}`}>{row.v}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== Performance chart ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2 className="flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Monthly performance (FRW)</h2>
+          <small>Revenue · expenses · cash in</small>
+        </div>
+        <div className="h-72 w-full p-4">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={monthlyData} barGap={4}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
+              <XAxis dataKey="month" tick={{ fontSize: 12, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} />
+              <YAxis
+                tick={{ fontSize: 11, fill: colors.axis }}
+                axisLine={{ stroke: colors.line }}
+                tickLine={false}
+                tickFormatter={(val: number) => (val >= 1000000 ? `${(val / 1000000).toFixed(1)}M` : val >= 1000 ? `${Math.round(val / 1000)}K` : String(val))}
+              />
+              <Tooltip formatter={(val: any) => formatRWF(Number(val))} contentStyle={{ borderRadius: 0, border: `1px solid ${colors.line}`, fontSize: 12 }} />
+              <Legend />
+              <Bar dataKey="revenue" name="Revenue" fill={colors.brand} />
+              <Bar dataKey="expenses" name="Expenses" fill={colors.muted} />
+              <Bar dataKey="inflow" name="Cash in" fill={colors.success} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      {/* ===== Stock + risk ===== */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <section className="cell-panel xl:col-span-2">
+          <div className="cell-title">
+            <h2 className="flex items-center gap-2"><Package className="h-4 w-4" /> Stock levels</h2>
+            <button type="button" onClick={() => navigate('/activities?tab=purchases')} className="cell-btn cell-btn-warning cell-btn-sm">
+              <Plus /> Restock
+            </button>
+          </div>
+          <div className="cell-toolbar">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                placeholder="Search stock items…"
+                value={inventorySearch}
+                onChange={(e) => setInventorySearch(e.target.value)}
+                className="w-full pl-9 pr-3"
+              />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="cell-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th className="text-right">In stock</th>
+                  <th className="text-right">Unit price</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isRefreshing ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center">
+                      <ThreeDotsLoader size="md" text="Refreshing stock…" textPosition="bottom" centered />
+                    </td>
+                  </tr>
+                ) : filteredInventory.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-500">
+                      No stock items yet. Add products from Business Activities.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredInventory.slice(0, 8).map((item) => (
+                    <tr key={item.id}>
+                      <td className="font-semibold">{item.name}</td>
+                      <td className="text-slate-600">{item.category || 'General'}</td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">{item.stockLevel} {item.unit}</td>
+                      <td className="whitespace-nowrap text-right font-mono">{formatRWF(item.unitPrice || 0)}</td>
+                      <td>
+                        <StatusBadge
+                          label={item.status || 'In Stock'}
+                          tone={item.status === 'Low Stock' ? 'warning' : item.status === 'Out of Stock' ? 'danger' : 'success'}
+                          size="sm"
+                          icon={null}
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="cell-panel flex flex-col">
+          <div className="cell-title">
+            <h2 className="flex items-center gap-2"><BadgeAlert className="h-4 w-4" /> Warnings & readiness</h2>
+          </div>
+          <div className="flex-1">
+            {(activeSme.riskAlerts || []).length > 0 ? (
+              activeSme.riskAlerts.slice(0, 4).map((alert, idx) => {
+                const tone =
+                  alert.type === 'danger'
+                    ? 'border-l-danger bg-danger-soft text-danger-ink'
+                    : alert.type === 'warning'
+                    ? 'border-l-warning bg-warning-soft text-warning-ink'
+                    : 'border-l-info bg-info-soft text-info-ink';
+                return (
+                  <div key={alert.id || idx} className={`border-b border-l-4 border-slate-200 px-4 py-3 text-sm ${tone}`}>
+                    <div className="mb-0.5 flex items-center gap-1.5 font-semibold">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      {alert.type === 'danger' ? 'High risk' : alert.type === 'warning' ? 'Warning' : 'Insight'}
+                    </div>
+                    <p className="leading-relaxed">{alert.text}</p>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="flex items-center gap-2 border-l-4 border-l-success bg-success-soft px-4 py-3 text-sm font-medium text-success-ink">
+                <CheckCircle className="h-4 w-4 shrink-0" />
+                All business indicators look healthy.
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleAskCopilot}
+            disabled={isAskingCopilot}
+            className="cell-btn cell-btn-primary w-full border-t border-slate-400 disabled:opacity-60"
+          >
+            <Sparkles /> {isAskingCopilot ? 'Opening Copilot…' : 'Ask Elevata Copilot'}
+          </button>
+        </section>
       </div>
     </div>
   );

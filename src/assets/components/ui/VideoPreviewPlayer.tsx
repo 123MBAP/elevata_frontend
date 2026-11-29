@@ -158,7 +158,7 @@ export default function VideoPreviewPlayer({
               Please provide a valid link from YouTube, Vimeo, Loom, or a direct MP4 video link.
             </p>
             {url && (
-              <p className="font-mono text-[11px] text-amber-700 mt-1 truncate bg-white/60 px-2 py-1 rounded border border-amber-200">
+              <p className="font-mono text-xs text-amber-700 mt-1 truncate bg-white/60 px-2 py-1 rounded border border-amber-200">
                 {url}
               </p>
             )}
@@ -173,7 +173,7 @@ export default function VideoPreviewPlayer({
       {/* Top Header Bar */}
       <div className="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-md bg-[#2998d6]/20 text-[#2998d6] flex items-center justify-center shrink-0 border border-[#2998d6]/30">
+          <div className="w-6 h-6 rounded-md bg-brand/20 text-brand flex items-center justify-center shrink-0 border border-brand/30">
             <Video className="w-3.5 h-3.5" />
           </div>
           <span className="font-semibold text-slate-200 truncate">{title}</span>
@@ -181,7 +181,7 @@ export default function VideoPreviewPlayer({
 
         <div className="flex items-center gap-2 shrink-0">
           {showBadge && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/10 text-sky-400 border border-sky-500/20">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-500/10 text-sky-400 border border-sky-500/20">
               {info.providerName}
             </span>
           )}
@@ -228,7 +228,7 @@ export default function VideoPreviewPlayer({
                 href={info.directUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-colors"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Watch Video</span>
@@ -239,7 +239,7 @@ export default function VideoPreviewPlayer({
       </div>
 
       {/* Subtle Bottom Status Bar */}
-      <div className="px-3.5 py-1.5 bg-slate-900/60 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+      <div className="px-3.5 py-1.5 bg-slate-900/60 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
         <span className="flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3 text-emerald-400" />
           <span>Interactive Preview Loaded</span>

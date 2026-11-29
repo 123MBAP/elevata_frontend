@@ -6,8 +6,6 @@ import MainLayout from './assets/components/Layout/MainLayout';
 import SmeDashboard from './pages/SmeDashboard';
 import SmeAdvisor from './pages/SmeAdvisor';
 import BankOfficerDashboard from './pages/BankOfficerDashboard';
-import Inventory from './pages/Inventory';
-import Sales from './pages/Sales';
 import Reports from './pages/ReportsWorkspace';
 import TechAdvisor from './pages/TechAdvisor';
 import BusinessStartAdvisor from './pages/BusinessStartAdvisor';
@@ -18,7 +16,6 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import SmeMonitoring from './pages/SmeMonitoring';
 import OpportunityPublisher from './pages/OpportunityPublisher';
 import OpportunityHub from './pages/OpportunityHub';
-import Expenses from './pages/Expenses';
 import BusinessActivities from './pages/BusinessActivities';
 import BankerApplications from './pages/BankerApplications';
 import AdminUsersPage from './pages/AdminUsersPage';
@@ -55,7 +52,6 @@ function App() {
                 <Route path="my-repayments" element={<SmeRepayments />} />
                 <Route path="trainings" element={<SmeTrainingManager />} />
                 <Route path="training-manager" element={<SmeTrainingManager />} />
-                <Route path="inventory" element={<Inventory />} />
                 <Route path="activities" element={<BusinessActivities />} />
                 <Route path="business-activities" element={<BusinessActivities />} />
                 <Route path="sales" element={<BusinessActivities defaultTab="sales" />} />

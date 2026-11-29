@@ -1,433 +1,587 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Layers,
-  Plus,
-  Edit3,
-  Trash2,
-  Search,
-  CheckCircle,
-  AlertCircle,
-  X,
-  Save,
-  Tag,
-  FolderTree,
-  RotateCcw
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle, Edit3, Eye, EyeOff, Layers, Plus, RotateCcw, Save, Search, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
-import { Card } from '../assets/components/ui/card';
+import { StatusBadge } from '../assets/components/ui';
+import {
+  CATEGORY_ICONS,
+  FALLBACK_TEMPLATE,
+  iconFor,
+  invalidateCategoryCache,
+  type BusinessCategory,
+  type CategoryTemplate,
+  type JournalKey,
+  type KpiFormula
+} from '../lib/categoryTemplate';
 
-interface CategoryItem {
-  id: string;
+type Defaults = { base: CategoryTemplate; byType: Record<string, Partial<CategoryTemplate>> };
+
+const JOURNAL_KEYS: JournalKey[] = ['sales', 'purchases', 'cash_in', 'cash_out', 'other'];
+const TERM_KEYS: (keyof CategoryTemplate['terms'])[] = ['customer', 'customers', 'supplier', 'product', 'products', 'sale', 'sales', 'purchase', 'purchases'];
+const KPI_FORMULAS: { value: KpiFormula; label: string }[] = [
+  { value: 'gross_margin', label: 'Gross margin %' },
+  { value: 'net_margin', label: 'Net margin %' },
+  { value: 'cogs_ratio', label: 'Cost of goods ÷ revenue %' },
+  { value: 'expense_ratio', label: 'Expenses ÷ revenue %' },
+  { value: 'receivables_ratio', label: 'Unpaid sales ÷ revenue %' },
+  { value: 'average_sale', label: 'Average sale' },
+  { value: 'revenue_per_employee', label: 'Revenue per employee' },
+  { value: 'revenue_per_unit', label: 'Revenue per profile field (set field)' }
+];
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const mergeTemplate = <T,>(base: T, override: unknown): T => {
+  if (!isPlainObject(override)) return base;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [key, value] of Object.entries(override)) {
+    if (value === undefined || value === null) continue;
+    const current = out[key];
+    out[key] = isPlainObject(value) && isPlainObject(current) ? mergeTemplate(current, value) : value;
+  }
+  return out as T;
+};
+
+// ---------- line-based editing helpers ----------
+const listToText = (list: string[]) => list.join('\n');
+const textToList = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+const rowsToText = (rows: (string | undefined)[][]) => rows.map((r) => r.filter((c) => c !== undefined && c !== '').join(' | ')).join('\n');
+const textToRows = (text: string) => textToList(text).map((line) => line.split('|').map((c) => c.trim()));
+
+
+interface EditorState {
+  id: string | null;
   businessType: string;
-  createdAt?: string;
-  updatedAt?: string;
+  description: string;
+  icon: string;
+  isActive: boolean;
+  sortOrder: number;
+  template: CategoryTemplate;
+  // raw text for list fields so typing is not reformatted
+  unitsText: string;
+  expenseText: string;
+  milestoneText: string;
+  equipmentText: string;
+  segmentsText: string;
+  fieldsText: string;
+  kpisText: string;
 }
 
+const toEditor = (cat: BusinessCategory | null, defaultFor: (name: string) => CategoryTemplate): EditorState => {
+  const template = cat?.template || defaultFor('');
+  return {
+    id: cat?.id || null,
+    businessType: cat?.businessType || '',
+    description: cat?.description || '',
+    icon: cat?.icon || 'briefcase',
+    isActive: cat ? cat.isActive !== false : true,
+    sortOrder: cat?.sortOrder ?? 0,
+    template,
+    unitsText: listToText(template.units),
+    expenseText: listToText(template.expenseCategories),
+    milestoneText: listToText(template.milestoneCategories),
+    equipmentText: listToText(template.equipmentCategories),
+    segmentsText: rowsToText(template.customerSegments.map((s) => [s.value, s.label])),
+    fieldsText: rowsToText(template.profileFields.map((f) => [f.key, f.label, f.type, f.unit])),
+    kpisText: rowsToText(template.kpis.map((k) => [k.key, k.label, k.formula, k.field]))
+  };
+};
+
+/** Builds the edited template and reports the first problem found, if any. */
+const buildTemplate = (e: EditorState): { template?: CategoryTemplate; error?: string } => {
+  const segments = textToRows(e.segmentsText);
+  if (segments.some((r) => r.length < 2)) return { error: 'Each customer type needs "value | label".' };
+  const fields = textToRows(e.fieldsText);
+  if (fields.some((r) => r.length < 3 || !['text', 'number'].includes(r[2]))) return { error: 'Each profile field needs "key | label | text or number | unit (optional)".' };
+  const kpis = textToRows(e.kpisText);
+  const formulas = KPI_FORMULAS.map((f) => f.value as string);
+  if (kpis.some((r) => r.length < 3 || !formulas.includes(r[2]))) return { error: `Each highlight needs "key | label | formula". Formulas: ${formulas.join(', ')}.` };
+  if (kpis.some((r) => r[2] === 'revenue_per_unit' && !fields.some((f) => f[0] === r[3]))) {
+    return { error: 'A "revenue_per_unit" highlight must name one of the profile field keys as its 4th part.' };
+  }
+  if (!JOURNAL_KEYS.some((k) => e.template.journals[k].enabled)) return { error: 'Keep at least one journal enabled.' };
+  return {
+    template: {
+      ...e.template,
+      units: textToList(e.unitsText),
+      expenseCategories: textToList(e.expenseText),
+      milestoneCategories: textToList(e.milestoneText),
+      equipmentCategories: textToList(e.equipmentText),
+      customerSegments: segments.map(([value, label]) => ({ value, label })),
+      profileFields: fields.map(([key, label, type, unit]) => ({ key, label, type: type as 'text' | 'number', ...(unit ? { unit } : {}) })),
+      kpis: kpis.map(([key, label, formula, field]) => ({ key, label, formula: formula as KpiFormula, ...(field ? { field } : {}) }))
+    }
+  };
+};
+
+/** Only keys that differ from the built-in default are stored, so later default improvements still apply. */
+const diffFromDefault = (edited: CategoryTemplate, base: CategoryTemplate) => {
+  const out: Record<string, unknown> = {};
+  (Object.keys(edited) as (keyof CategoryTemplate)[]).forEach((key) => {
+    if (key === 'description' || key === 'icon' || key === 'version') return;
+    if (JSON.stringify(edited[key]) !== JSON.stringify(base[key])) out[key] = edited[key];
+  });
+  return out;
+};
+
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [categories, setCategories] = useState<BusinessCategory[]>([]);
+  const [defaults, setDefaults] = useState<Defaults | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Modal states
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [submittingAdd, setSubmittingAdd] = useState(false);
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [editorError, setEditorError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const [editingCategory, setEditingCategory] = useState<CategoryItem | null>(null);
-  const [editCategoryName, setEditCategoryName] = useState('');
-  const [submittingEdit, setSubmittingEdit] = useState(false);
-
-  const [deletingCategory, setDeletingCategory] = useState<CategoryItem | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<BusinessCategory | null>(null);
   const [submittingDelete, setSubmittingDelete] = useState(false);
 
-  const fetchCategories = async () => {
+  const defaultFor = useMemo(
+    () => (name: string): CategoryTemplate => {
+      const base = defaults?.base || FALLBACK_TEMPLATE;
+      const key = Object.keys(defaults?.byType || {}).find((k) => k.toLowerCase() === name.trim().toLowerCase());
+      return mergeTemplate(base, key ? defaults!.byType[key] : {});
+    },
+    [defaults]
+  );
+
+  const loadCategories = async () => {
     setLoading(true);
     try {
-      const res = await apiRequest('/categories');
-      if (res.success && res.data && Array.isArray(res.data.categories)) {
-        setCategories(res.data.categories);
-      }
-    } catch (err: any) {
-      console.error('Failed to load categories:', err);
-      setErrorMessage(err.message || 'Failed to load business categories');
+      const res = await apiRequest('/categories/admin');
+      setCategories(Array.isArray(res?.data?.categories) ? res.data.categories : []);
+      if (res?.data?.defaults) setDefaults(res.data.defaults);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to load business categories');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchCategories();
+    loadCategories();
   }, []);
 
-  const handleAddCategory = async (e: React.FormEvent) => {
+  const afterChange = (message: string) => {
+    invalidateCategoryCache();
+    setSuccessMessage(message);
+    loadCategories();
+  };
+
+  const saveEditor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCategoryName.trim()) return;
-
-    setSubmittingAdd(true);
-    setErrorMessage(null);
+    if (!editor) return;
+    const name = editor.businessType.trim();
+    if (!name) {
+      setEditorError('Category name is required.');
+      return;
+    }
+    const built = buildTemplate(editor);
+    if (built.error || !built.template) {
+      setEditorError(built.error || 'Invalid template.');
+      return;
+    }
+    const config = diffFromDefault(built.template, defaultFor(name));
+    const body = {
+      businessType: name,
+      description: editor.description.trim(),
+      icon: editor.icon,
+      isActive: editor.isActive,
+      sortOrder: editor.sortOrder,
+      config: Object.keys(config).length ? config : null
+    };
+    setSaving(true);
+    setEditorError(null);
     try {
-      const res = await apiRequest('/categories/admin', {
-        method: 'POST',
-        body: JSON.stringify({ businessType: newCategoryName.trim() })
+      await apiRequest(editor.id ? `/categories/admin/${editor.id}` : '/categories/admin', {
+        method: editor.id ? 'PUT' : 'POST',
+        body: JSON.stringify(body)
       });
-
-      if (res.success) {
-        setSuccessMessage(`Category '${newCategoryName.trim()}' created successfully.`);
-        setNewCategoryName('');
-        setShowAddModal(false);
-        fetchCategories();
-      }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to create category.');
+      setEditor(null);
+      afterChange(editor.id ? `Category '${name}' updated.` : `Category '${name}' created.`);
+    } catch (err) {
+      setEditorError(err instanceof Error ? err.message : 'Failed to save category.');
     } finally {
-      setSubmittingAdd(false);
+      setSaving(false);
     }
   };
 
-  const handleEditCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingCategory || !editCategoryName.trim()) return;
-
-    setSubmittingEdit(true);
-    setErrorMessage(null);
+  const toggleActive = async (cat: BusinessCategory) => {
     try {
-      const res = await apiRequest(`/categories/admin/${editingCategory.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ businessType: editCategoryName.trim() })
-      });
-
-      if (res.success) {
-        setSuccessMessage(`Category updated to '${editCategoryName.trim()}'.`);
-        setEditingCategory(null);
-        fetchCategories();
-      }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update category.');
-    } finally {
-      setSubmittingEdit(false);
+      await apiRequest(`/categories/admin/${cat.id}`, { method: 'PUT', body: JSON.stringify({ isActive: !cat.isActive }) });
+      afterChange(cat.isActive ? `'${cat.businessType}' is now hidden from registration.` : `'${cat.businessType}' is offered again.`);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to update category.');
     }
   };
 
   const handleDeleteCategory = async () => {
     if (!deletingCategory) return;
-
     setSubmittingDelete(true);
-    setErrorMessage(null);
     try {
-      const res = await apiRequest(`/categories/admin/${deletingCategory.id}`, {
-        method: 'DELETE'
-      });
-
-      if (res.success) {
-        setSuccessMessage(`Category '${deletingCategory.businessType}' removed successfully.`);
-        setDeletingCategory(null);
-        fetchCategories();
-      }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to delete category.');
+      await apiRequest(`/categories/admin/${deletingCategory.id}`, { method: 'DELETE' });
+      setDeletingCategory(null);
+      afterChange(`Category '${deletingCategory.businessType}' deleted.`);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to delete category.');
     } finally {
       setSubmittingDelete(false);
     }
   };
 
   const filteredCategories = categories.filter((c) =>
-    (c.businessType || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (c.id || '').toLowerCase().includes(searchTerm.toLowerCase())
+    [c.businessType, c.description].some((v) => (v || '').toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  return (
-    <div className="space-y-6 max-w-7xl mx-auto font-sans pb-16">
-      {/* Top Header Card */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
-              Business Categories
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-              Admin Configuration
-            </span>
-          </div>
-          <p className="text-xs md:text-sm text-slate-500">
-            Create and manage business sectors and categories used across registration and SME profiling.
-          </p>
-        </div>
+  const setTemplate = (patch: Partial<CategoryTemplate>) => editor && setEditor({ ...editor, template: { ...editor.template, ...patch } });
 
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Category</span>
+  const offeredCount = categories.filter((c) => c.isActive !== false).length;
+  const customisedCount = categories.filter((c) => c.hasCustomConfig).length;
+
+  const openNew = () => {
+    setEditorError(null);
+    setEditor(toEditor(null, defaultFor));
+  };
+
+  return (
+    <div className="space-y-5 pb-16">
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Layers className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Business categories</h1>
+            <p className="text-sm text-white/80">Each category is a template: wording, journals, units, expense types, profile fields and report highlights.</p>
+          </div>
+        </div>
+        <div className="flex items-stretch bg-brand-strong">
+          <button onClick={openNew} className="cell-btn cell-btn-success flex-1 border-l border-white/40">
+            <Plus /> Add category
           </button>
         </div>
       </div>
 
-      {/* Status Alerts */}
+      {/* Messages */}
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-xs font-medium">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-700 hover:text-emerald-900">
-            <X className="w-3.5 h-3.5" />
-          </button>
+        <div className="flex items-center justify-between border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3 text-sm font-medium text-success-ink">
+          <span className="flex items-center gap-2"><CheckCircle className="h-4 w-4" /> {successMessage}</span>
+          <button onClick={() => setSuccessMessage(null)} aria-label="Dismiss"><X className="h-4 w-4" /></button>
         </div>
       )}
-
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-xs font-medium">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-          <button onClick={() => setErrorMessage(null)} className="text-rose-700 hover:text-rose-900">
-            <X className="w-3.5 h-3.5" />
-          </button>
+        <div className="flex items-center justify-between border border-danger-line border-l-4 border-l-danger bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
+          <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {errorMessage}</span>
+          <button onClick={() => setErrorMessage(null)} aria-label="Dismiss"><X className="h-4 w-4" /></button>
         </div>
       )}
 
-      {/* Main Table Card */}
-      <Card className="rounded-2xl border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        {/* Search & Filter Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* ===== Overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title"><h2>Overview</h2></div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><Layers className="h-4 w-4" /> Categories</div>
+            <div className="stat-value">{categories.length}</div>
+            <div className="stat-hint">Defined in total</div>
+          </div>
+          <div>
+            <div className="stat-head"><Eye className="h-4 w-4" /> Offered</div>
+            <div className="stat-value text-success">{offeredCount}</div>
+            <div className="stat-hint">Visible at registration</div>
+          </div>
+          <div>
+            <div className="stat-head"><EyeOff className="h-4 w-4" /> Hidden</div>
+            <div className={`stat-value ${categories.length - offeredCount > 0 ? 'text-warning' : ''}`}>{categories.length - offeredCount}</div>
+            <div className="stat-hint">Not offered to new SMEs</div>
+          </div>
+          <div>
+            <div className="stat-head"><Edit3 className="h-4 w-4" /> Customised</div>
+            <div className="stat-value text-brand">{customisedCount}</div>
+            <div className="stat-hint">Differ from built-in default</div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Categories table ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Categories ({filteredCategories.length} of {categories.length})</h2>
+          <small>Edit · hide / offer · delete per row</small>
+        </div>
+        <div className="cell-toolbar">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search category or ID..."
-              className="w-full bg-slate-50 border border-gray-200 rounded-xl pl-9 pr-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:ring-1 focus:ring-emerald-500"
+              placeholder="Search categories…"
+              className="w-full pl-9 pr-3"
             />
           </div>
-
-          <div className="text-xs font-semibold text-slate-500">
-            Showing <strong className="text-slate-900">{filteredCategories.length}</strong> of{' '}
-            <strong className="text-slate-900">{categories.length}</strong> categories
-          </div>
+          <button onClick={openNew} className="cell-btn cell-btn-primary"><Plus /> New</button>
         </div>
-
-        {/* Categories Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="cell-table">
             <thead>
-              <tr className="border-b border-gray-200 text-slate-400 uppercase tracking-wider text-[10px] font-bold">
-                <th className="py-3 px-3">#</th>
-                <th className="py-3 px-3">Business Category Name</th>
-                <th className="py-3 px-3">Unique Identifier (ID)</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3 text-right">Actions</th>
+              <tr>
+                <th>Category</th>
+                <th>Sells</th>
+                <th>Template</th>
+                <th>Status</th>
+                <th className="text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-400">
-                    Loading business categories...
-                  </td>
-                </tr>
+                <tr><td colSpan={5} className="py-10 text-center text-slate-500">Loading business categories…</td></tr>
               ) : filteredCategories.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-400">
-                    No business categories found matching your query.
-                  </td>
-                </tr>
+                <tr><td colSpan={5} className="py-10 text-center text-slate-500">No business categories found.</td></tr>
               ) : (
-                filteredCategories.map((cat, idx) => (
-                  <tr key={cat.id} className="hover:bg-slate-50 transition">
-                    <td className="py-3 px-3 text-slate-400 font-medium">{idx + 1}</td>
-                    <td className="py-3 px-3 font-bold text-slate-900">
-                      <div className="flex items-center gap-2">
-                        <Tag className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>{cat.businessType}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-500 truncate max-w-[200px]">
-                      {cat.id}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                        Active
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => {
-                            setEditingCategory(cat);
-                            setEditCategoryName(cat.businessType);
-                          }}
-                          className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
-                          title="Edit category"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeletingCategory(cat)}
-                          className="p-1.5 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition"
-                          title="Delete category"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                filteredCategories.map((cat) => {
+                  const Icon = iconFor(cat.icon);
+                  return (
+                    <tr key={cat.id}>
+                      <td>
+                        <div className="flex items-start gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center bg-brand-soft text-brand"><Icon className="h-4 w-4" /></span>
+                          <div className="min-w-0">
+                            <div className="font-semibold">{cat.businessType}</div>
+                            <div className="max-w-md text-xs text-slate-500">{cat.description}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className="capitalize">{cat.template.sells}</span>
+                        {!cat.template.tracksStock && <div className="text-xs text-slate-500">No stock</div>}
+                      </td>
+                      <td>
+                        <StatusBadge label={cat.hasCustomConfig ? 'Customised' : 'Built-in default'} tone={cat.hasCustomConfig ? 'brand' : 'neutral'} size="sm" icon={null} />
+                      </td>
+                      <td>
+                        <StatusBadge label={cat.isActive ? 'Offered' : 'Hidden'} tone={cat.isActive ? 'success' : 'warning'} size="sm" icon={null} />
+                      </td>
+                      <td className="text-center">
+                        <div className="inline-flex">
+                          <button
+                            onClick={() => {
+                              setEditorError(null);
+                              setEditor(toEditor(cat, defaultFor));
+                            }}
+                            className="cell-btn cell-btn-primary cell-btn-sm"
+                            title="Edit category and template"
+                            aria-label={`Edit ${cat.businessType}`}
+                          >
+                            <Edit3 /> Edit
+                          </button>
+                          <button
+                            onClick={() => toggleActive(cat)}
+                            className="cell-btn cell-btn-dark cell-btn-sm"
+                            title={cat.isActive ? 'Hide from registration' : 'Offer again'}
+                            aria-label={cat.isActive ? `Hide ${cat.businessType}` : `Offer ${cat.businessType}`}
+                          >
+                            {cat.isActive ? <EyeOff /> : <Eye />} {cat.isActive ? 'Hide' : 'Offer'}
+                          </button>
+                          <button
+                            onClick={() => setDeletingCategory(cat)}
+                            className="cell-btn cell-btn-danger cell-btn-sm"
+                            title="Delete category"
+                            aria-label={`Delete ${cat.businessType}`}
+                          >
+                            <Trash2 />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-      </Card>
+      </section>
 
-      {/* =========================================================================
-          MODAL: Add Category
-      ========================================================================== */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-emerald-600" />
-                Add New Business Category
-              </h3>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-4 h-4" />
+      {/* ===== Category + template editor ===== */}
+      {editor && (
+        <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
+          <form onSubmit={saveEditor} className="my-6 flex w-full max-w-3xl flex-col border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="truncate text-lg font-bold !text-white">
+                  {editor.id ? `Edit “${editor.businessType}”` : 'New business category'}
+                </h3>
+                <p className="text-sm text-white/80">Only values that differ from the built-in default are saved.</p>
+              </div>
+              <button type="button" onClick={() => setEditor(null)} aria-label="Close" className="cell-btn cell-btn-danger border-l border-white/40">
+                <X /> Close
               </button>
             </div>
 
-            <form onSubmit={handleAddCategory} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Category / Business Type Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="e.g. Renewable Energy & Solar"
-                  className="w-full bg-slate-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:ring-1 focus:ring-emerald-500 font-medium"
-                />
+            <div className="space-y-5 bg-surface p-5">
+              {/* Basics */}
+              <div className="ebm-form" data-title="Basics">
+                <div>
+                  <label className="accounting-label">Category name <span className="text-danger">*</span></label>
+                  <input required value={editor.businessType} onChange={(e) => setEditor({ ...editor, businessType: e.target.value })} placeholder="e.g. Renewable Energy & Solar" />
+                </div>
+                <div>
+                  <label className="accounting-label">Short description</label>
+                  <input value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} placeholder="Who this category is for" />
+                </div>
+                <div>
+                  <label className="accounting-label">What the business sells</label>
+                  <select value={editor.template.sells} onChange={(e) => setTemplate({ sells: e.target.value as CategoryTemplate['sells'] })}>
+                    <option value="goods">Goods</option>
+                    <option value="services">Services</option>
+                    <option value="mixed">Goods and services</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="accounting-label">Options</label>
+                  <div className="flex flex-wrap items-center gap-6 px-4 py-3 text-sm">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={editor.template.tracksStock} onChange={(e) => setTemplate({ tracksStock: e.target.checked })} className="h-4 w-4 accent-brand" />
+                      Tracks stock
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={editor.isActive} onChange={(e) => setEditor({ ...editor, isActive: e.target.checked })} className="h-4 w-4 accent-brand" />
+                      Offered at registration
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label className="accounting-label">Icon</label>
+                  <div className="flex flex-wrap gap-1.5 px-4 py-2.5">
+                    {Object.entries(CATEGORY_ICONS).map(([name, IconCmp]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setEditor({ ...editor, icon: name })}
+                        aria-label={`Icon ${name}`}
+                        aria-pressed={editor.icon === name}
+                        className={`flex size-9 items-center justify-center border ${editor.icon === name ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-500 hover:bg-brand-soft hover:text-brand'}`}
+                      >
+                        <IconCmp className="h-4 w-4" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-white hover:bg-slate-50 border border-gray-200 text-slate-700 rounded-xl text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingAdd || !newCategoryName.trim()}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{submittingAdd ? 'Creating...' : 'Create Category'}</span>
-                </button>
+              {/* Wording */}
+              <div className="ebm-form" data-title="Wording (what each word is called)">
+                {TERM_KEYS.map((key) => (
+                  <div key={key}>
+                    <label className="accounting-label">{FALLBACK_TEMPLATE.terms[key]}</label>
+                    <input value={editor.template.terms[key]} onChange={(e) => setTemplate({ terms: { ...editor.template.terms, [key]: e.target.value } })} />
+                  </div>
+                ))}
               </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {/* =========================================================================
-          MODAL: Edit Category
-      ========================================================================== */}
-      {editingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-emerald-600" />
-                Edit Business Category
-              </h3>
-              <button onClick={() => setEditingCategory(null)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-4 h-4" />
-              </button>
+              {/* Journals */}
+              <section className="cell-panel">
+                <div className="cell-title"><h2>Journals in Business Activities</h2><small>Tick to show</small></div>
+                <table className="cell-table">
+                  <thead>
+                    <tr><th className="w-20 text-center">Show</th><th>Journal</th><th>Label shown to the SME</th></tr>
+                  </thead>
+                  <tbody>
+                    {JOURNAL_KEYS.map((key) => (
+                      <tr key={key}>
+                        <td className="text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Show ${key} journal`}
+                            checked={editor.template.journals[key].enabled}
+                            onChange={(e) => setTemplate({ journals: { ...editor.template.journals, [key]: { ...editor.template.journals[key], enabled: e.target.checked } } })}
+                            className="h-4 w-4 accent-brand"
+                          />
+                        </td>
+                        <td className="font-mono text-sm text-slate-600">{key}</td>
+                        <td className="!p-0">
+                          <input
+                            value={editor.template.journals[key].label}
+                            onChange={(e) => setTemplate({ journals: { ...editor.template.journals, [key]: { ...editor.template.journals[key], label: e.target.value } } })}
+                            aria-label={`${key} journal label`}
+                            className="ui-control h-11 w-full border-0 bg-transparent px-3 text-sm focus:bg-brand-soft focus:outline-none"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+
+              {/* Lists */}
+              <div className="ebm-form" data-title="Lists (one item per line)">
+                {([
+                  ['unitsText', 'Units of measure', ''],
+                  ['expenseText', 'Extra expense categories', ''],
+                  ['milestoneText', 'Milestone suggestions', ''],
+                  ['equipmentText', 'Equipment categories', ''],
+                  ['segmentsText', 'Customer types — value | label', 'retail | Walk-in customer'],
+                  ['fieldsText', 'Profile fields — key | label | text/number | unit', 'landSizeHa | Land under cultivation | number | ha'],
+                  ['kpisText', 'Report highlights — key | label | formula | field', 'revenue_per_ha | Revenue per hectare | revenue_per_unit | landSizeHa'],
+                ] as const).map(([field, label, placeholder]) => (
+                  <div key={field}>
+                    <label className="accounting-label">{label}</label>
+                    <textarea rows={4} value={editor[field]} onChange={(e) => setEditor({ ...editor, [field]: e.target.value })} placeholder={placeholder} className="font-mono" />
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-slate-600">
+                <strong>Formulas:</strong> {KPI_FORMULAS.map((f) => `${f.value} (${f.label})`).join(', ')}.
+              </p>
+
+              {editorError && (
+                <div role="alert" className="flex items-start gap-2 border border-danger-line border-l-4 border-l-danger bg-danger-soft p-3 text-sm text-danger-ink">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{editorError}</span>
+                </div>
+              )}
             </div>
 
-            <form onSubmit={handleEditCategory} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Category Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={editCategoryName}
-                  onChange={(e) => setEditCategoryName(e.target.value)}
-                  className="w-full bg-slate-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:ring-1 focus:ring-emerald-500 font-medium"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingCategory(null)}
-                  className="px-4 py-2 bg-white hover:bg-slate-50 border border-gray-200 text-slate-700 rounded-xl text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingEdit || !editCategoryName.trim()}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{submittingEdit ? 'Saving...' : 'Save Changes'}</span>
+            <div className="flex flex-col-reverse items-stretch justify-between border-t border-slate-400 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  const fresh = toEditor(null, defaultFor);
+                  const template = defaultFor(editor.businessType);
+                  setEditor({ ...fresh, id: editor.id, businessType: editor.businessType, description: editor.description, icon: editor.icon, isActive: editor.isActive, sortOrder: editor.sortOrder, ...toEditorLists(template), template });
+                }}
+                className="cell-btn bg-white text-slate-600 hover:bg-surface hover:text-ink"
+              >
+                <RotateCcw /> Reset template to built-in default
+              </button>
+              <div className="grid grid-cols-2">
+                <button type="button" onClick={() => setEditor(null)} className="cell-btn cell-btn-dark !shadow-none border-l border-slate-300">Cancel</button>
+                <button type="submit" disabled={saving} className="cell-btn cell-btn-primary disabled:opacity-60">
+                  <Save /> {saving ? 'Saving…' : 'Save category'}
                 </button>
               </div>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* =========================================================================
-          MODAL: Delete Category Confirmation
-      ========================================================================== */}
+      {/* ===== Delete confirmation ===== */}
       {deletingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-bold text-rose-700 flex items-center gap-2">
-                <Trash2 className="w-4 h-4 text-rose-600" />
-                Delete Category
-              </h3>
-              <button onClick={() => setDeletingCategory(null)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-4 h-4" />
-              </button>
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md border border-danger bg-white shadow-modal">
+            <div className="flex items-center gap-2 bg-danger px-5 py-3.5 text-white">
+              <Trash2 className="h-5 w-5" />
+              <h3 className="text-lg font-bold !text-white">Delete category</h3>
             </div>
-
-            <p className="text-xs text-slate-600">
-              Are you sure you want to delete the business category{' '}
-              <strong className="text-slate-900">"{deletingCategory.businessType}"</strong>? This will remove it from the selectable categories list.
+            <p className="p-5 text-sm leading-relaxed text-body">
+              Delete <strong className="text-ink">“{deletingCategory.businessType}”</strong>? This cannot be undone. Businesses already in this
+              category keep the name but fall back to the generic template, and are asked to choose a new category at their next login.
+              To stop offering it without affecting anyone, use <strong>Hide</strong> instead.
             </p>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeletingCategory(null)}
-                className="px-4 py-2 bg-white hover:bg-slate-50 border border-gray-200 text-slate-700 rounded-xl text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteCategory}
-                disabled={submittingDelete}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{submittingDelete ? 'Deleting...' : 'Confirm Delete'}</span>
+            <div className="grid grid-cols-2 border-t border-slate-400">
+              <button type="button" onClick={() => setDeletingCategory(null)} className="cell-btn cell-btn-dark !shadow-none border-r border-slate-300">Cancel</button>
+              <button type="button" onClick={handleDeleteCategory} disabled={submittingDelete} className="cell-btn bg-danger text-white hover:bg-danger-hover disabled:opacity-60">
+                <Trash2 /> {submittingDelete ? 'Deleting…' : 'Delete permanently'}
               </button>
             </div>
           </div>
@@ -436,3 +590,13 @@ export default function AdminCategoriesPage() {
     </div>
   );
 }
+
+const toEditorLists = (template: CategoryTemplate) => ({
+  unitsText: listToText(template.units),
+  expenseText: listToText(template.expenseCategories),
+  milestoneText: listToText(template.milestoneCategories),
+  equipmentText: listToText(template.equipmentCategories),
+  segmentsText: rowsToText(template.customerSegments.map((s) => [s.value, s.label])),
+  fieldsText: rowsToText(template.profileFields.map((f) => [f.key, f.label, f.type, f.unit])),
+  kpisText: rowsToText(template.kpis.map((k) => [k.key, k.label, k.formula, k.field]))
+});
