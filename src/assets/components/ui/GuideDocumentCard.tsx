@@ -42,15 +42,15 @@ const getFileTypeInfo = (docName: string, mimeType?: string) => {
   if (lowerName.endsWith('.pdf') || lowerMime.includes('pdf')) {
     return {
       badge: 'PDF',
-      color: 'bg-rose-50 text-rose-700 border-rose-200',
-      icon: <FileText className="w-5 h-5 text-rose-600" />
+      color: 'bg-danger-soft text-danger-ink border-danger-line',
+      icon: <FileText className="w-5 h-5 text-danger" />
     };
   }
   if (lowerName.endsWith('.doc') || lowerName.endsWith('.docx') || lowerMime.includes('word') || lowerMime.includes('msword')) {
     return {
       badge: 'DOCX',
-      color: 'bg-blue-50 text-blue-700 border-blue-200',
-      icon: <FileCheck className="w-5 h-5 text-blue-600" />
+      color: 'bg-brand-soft text-brand-strong border-brand-line',
+      icon: <FileCheck className="w-5 h-5 text-brand" />
     };
   }
   if (lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx') || lowerName.endsWith('.csv') || lowerMime.includes('spreadsheet') || lowerMime.includes('excel')) {
@@ -69,8 +69,8 @@ const getFileTypeInfo = (docName: string, mimeType?: string) => {
   }
   return {
     badge: 'DOC',
-    color: 'bg-sky-50 text-sky-700 border-sky-200',
-    icon: <File className="w-5 h-5 text-sky-600" />
+    color: 'bg-info-soft text-info-ink border-info-line',
+    icon: <File className="w-5 h-5 text-info" />
   };
 };
 
@@ -96,21 +96,21 @@ export default function GuideDocumentCard({
   };
 
   return (
-    <div className={`p-4 rounded-xl bg-white border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all hover:border-[#2998d6]/50 ${className}`}>
+    <div className={`p-4 rounded-xl bg-white border border-line shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all hover:border-brand/50 ${className}`}>
       <div className="flex items-center gap-3.5 min-w-0">
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${typeInfo.color}`}>
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${typeInfo.color}`}>
           {typeInfo.icon}
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-900 text-xs sm:text-sm truncate block">
+            <span className="block truncate text-sm font-semibold text-ink">
               {document.name}
             </span>
-            <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border uppercase font-mono shrink-0 ${typeInfo.color}`}>
+            <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-semibold ${typeInfo.color}`}>
               {typeInfo.badge}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
             <span>{formatFileSize(document.size)}</span>
             <span>•</span>
             <span className="text-emerald-700 font-semibold flex items-center gap-1">
@@ -126,7 +126,7 @@ export default function GuideDocumentCard({
           <button
             type="button"
             onClick={handleDownloadOrOpen}
-            className="px-3.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0284c7] border border-sky-200 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-brand shadow-sm transition hover:border-brand-line hover:bg-brand-soft"
             title="Download or view official guide document"
           >
             {document.fileData ? <Download className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
@@ -138,7 +138,7 @@ export default function GuideDocumentCard({
           <button
             type="button"
             onClick={onRemove}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-danger hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
             title="Remove guide document"
           >
             <Trash2 className="w-4 h-4" />

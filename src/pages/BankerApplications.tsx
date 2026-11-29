@@ -3,6 +3,8 @@ import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { useNavigate } from 'react-router-dom';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
+import { StatusBadge } from '../assets/components/ui';
+import { ClipboardCheck, RefreshCw, BarChart3, Megaphone, Coins, Layers, Clock, CheckCircle, XCircle, Search, X, Eye } from 'lucide-react';
 import { apiFile } from '../lib/api';
 import { openBlankViewerTab, writeDocumentViewer } from '../lib/documentViewer';
 
@@ -119,8 +121,10 @@ export default function BankerApplications() {
     setReviewStatus(app.status);
     setReviewFeedback(app.feedback || '');
     setApprovedAmount(app.approvedAmount || app.requestedAmount || 5000000);
-    setInterestRate(app.interestRate || 12);
-    setTermMonths(app.termMonths || 12);
+    // Default to the rate/term the publisher advertised on the opportunity
+    const opp = opportunities.find(o => o.id === app.opportunityId);
+    setInterestRate(app.interestRate ?? opp?.loanRate ?? 12);
+    setTermMonths(app.termMonths || opp?.loanTerm || 12);
     setDisburseNow(false);
   };
 
@@ -131,7 +135,7 @@ export default function BankerApplications() {
 
     try {
       const parsedAmount = Number(approvedAmount) || selectedApp.requestedAmount || 5000000;
-      const parsedRate = Number(interestRate) || 12;
+      const parsedRate = Number.isFinite(Number(interestRate)) ? Number(interestRate) : 12;
       const parsedTerm = Number(termMonths) || 12;
       const calculatedInstallment = Math.round((parsedAmount * (1 + (parsedRate / 100) * (parsedTerm / 12))) / (parsedTerm || 1));
 
@@ -330,7 +334,7 @@ export default function BankerApplications() {
       case 'Rejected':
         return 'bg-rose-50 text-rose-700 border-rose-200';
       case 'Under Review':
-        return 'bg-sky-50 text-[#1f85be] border-sky-200';
+        return 'bg-sky-50 text-brand-hover border-sky-200';
       default:
         return 'bg-amber-50 text-amber-700 border-amber-200';
     }
@@ -405,280 +409,181 @@ export default function BankerApplications() {
   }, [selectedSme]);
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Toast Notification Banner */}
+    <div className="space-y-5 pb-12">
+      {/* Toast */}
       {toastMessage && (
-        <div className={`fixed top-5 right-5 z-80 px-4 py-3 rounded-[4px] shadow-lg text-xs font-semibold ${
-          toastMessage.type === 'success' ? 'bg-[#2998d6] text-white' :
-          toastMessage.type === 'danger' ? 'bg-rose-600 text-white' :
-          toastMessage.type === 'warning' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white'
+        <div className={`fixed right-5 top-5 z-[90] px-4 py-3 text-sm font-semibold text-white shadow-modal ${
+          toastMessage.type === 'success' ? 'bg-brand' :
+          toastMessage.type === 'danger' ? 'bg-danger' :
+          toastMessage.type === 'warning' ? 'bg-warning' : 'bg-ink'
         }`}>
           <span>{toastMessage.text}</span>
         </div>
       )}
 
-      {/* 1. TOP HEADER & WORKSPACE ACTIONS BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-            Loan &amp; Facility Credit Applications
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Institutional underwriting desk for assessing submitted dossiers, verifying business health metrics, and issuing facility decisions.
-          </p>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <ClipboardCheck className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Credit applications</h1>
+            <p className="text-sm text-white/80">Review submitted dossiers, check business health and record credit decisions.</p>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="grid grid-cols-2 bg-brand-strong sm:flex">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="accounting-btn-secondary"
+            className="cell-btn cell-btn-white border-l border-white/40 disabled:opacity-60"
           >
-            {isRefreshing ? (
-              <ThreeDotsLoader size="xs" color="bg-slate-600" text="Syncing..." />
-            ) : (
-              <span>Refresh Pipeline</span>
-            )}
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} /> {isRefreshing ? 'Syncing…' : 'Refresh'}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker/repayments')}
-            className="accounting-btn-primary"
-          >
-            <span>SME Repayment Ledger</span>
+          <button type="button" onClick={() => navigate('/banker')} className="cell-btn cell-btn-dark border-l border-white/40">
+            <BarChart3 /> Portfolio
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker')}
-            className="accounting-btn-secondary"
-          >
-            <span>Portfolio Intelligence</span>
+          <button type="button" onClick={() => navigate('/banker/publisher')} className="cell-btn cell-btn-success border-l border-white/40">
+            <Megaphone /> Publish
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker/publisher')}
-            className="accounting-btn-secondary"
-          >
-            <span>Publish Opportunity</span>
+          <button type="button" onClick={() => navigate('/banker/repayments')} className="cell-btn cell-btn-primary border-l border-white/40">
+            <Coins /> Repayment ledger
           </button>
         </div>
       </div>
 
-      {/* 2. MAIN CONTAINER CARD */}
-      <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] space-y-6">
+      {/* ===== Pipeline overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Application pipeline</h2>
+          <small>{formatRWF(stats.totalVolume)} requested in total</small>
+        </div>
+        <div className="cell-stats">
+          {[
+            { label: 'Total applications', value: stats.total, hint: 'All submitted dossiers', icon: Layers, tone: '' },
+            { label: 'Under review', value: stats.review, hint: 'Being assessed now', icon: Clock, tone: 'text-brand' },
+            { label: 'Approved & disbursed', value: stats.approved, hint: 'Active or repaid facilities', icon: CheckCircle, tone: 'text-success' },
+            { label: 'Declined', value: stats.rejected, hint: 'Feedback sent to SME', icon: XCircle, tone: 'text-danger' },
+          ].map((s) => (
+            <div key={s.label}>
+              <div className="stat-head">
+                <s.icon className="h-4 w-4" /> {s.label}
+              </div>
+              <div className={`stat-value ${s.tone}`}>{s.value}</div>
+              <div className="stat-hint">{s.hint}</div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-        {/* 3. PORTFOLIO EXECUTIVE METRIC CARDS */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Total Application Pipeline
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-slate-900">
-              {stats.total}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              {formatRWF(stats.totalVolume)} requested capital
-            </div>
-          </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Under Review (In Progress)
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-[#2998d6]">
-              {stats.review}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Active credit committee assessments
-            </div>
-          </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Approved &amp; Disbursed
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-emerald-700">
-              {stats.approved}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Active or fulfilled credit facilities
-            </div>
-          </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Declined Applications
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-rose-700">
-              {stats.rejected}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Eligibility gap feedback communicated
-            </div>
-          </div>
+      {/* ===== Applications ledger ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Applications ({filteredApplications.length} of {applications.length})</h2>
+          <small>Open a row to review the dossier</small>
         </div>
 
-        {/* 4. FILTER AND SEARCH BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] p-3 rounded-[4px] border border-[#cbd5e1]">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+        <div className="cell-toolbar">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
-              placeholder="Search by SME business name, program title, sector, or application ID..."
+              placeholder="Search SME, program, sector or reference…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="accounting-input !h-9 text-xs flex-1 min-w-[240px]"
+              className="w-full pl-9 pr-3"
             />
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="accounting-select !h-9 text-xs w-48"
-            >
-              <option value="All">All Application Statuses</option>
-              <option value="Submitted">Submitted (New)</option>
-              <option value="Under Review">Under Review</option>
-              <option value="Approved">Approved</option>
-              <option value="Disbursed">Disbursed</option>
-              <option value="Completed">Completed (Repaid)</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-
-            <select
-              value={sectorFilter}
-              onChange={(e) => setSectorFilter(e.target.value)}
-              className="accounting-select !h-9 text-xs w-44"
-            >
-              <option value="All">All Sectors</option>
-              {uniqueSectors.map((sec) => (
-                <option key={sec} value={sec}>{sec}</option>
-              ))}
-            </select>
-
-            {(searchTerm || statusFilter !== 'All' || sectorFilter !== 'All') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm('');
-                  setStatusFilter('All');
-                  setSectorFilter('All');
-                }}
-                className="px-2.5 py-1 text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
-              >
-                Clear Filters
-              </button>
-            )}
           </div>
-
-          <div className="text-[11px] font-mono text-slate-500 font-semibold">
-            Showing {filteredApplications.length} of {applications.length} applications
-          </div>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-52 px-3">
+            <option value="All">All statuses</option>
+            <option value="Submitted">Submitted (new)</option>
+            <option value="Under Review">Under review</option>
+            <option value="Approved">Approved</option>
+            <option value="Disbursed">Disbursed</option>
+            <option value="Completed">Completed (repaid)</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-48 px-3">
+            <option value="All">All sectors</option>
+            {uniqueSectors.map((sec) => (
+              <option key={sec} value={sec}>{sec}</option>
+            ))}
+          </select>
+          {(searchTerm || statusFilter !== 'All' || sectorFilter !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('All');
+                setSectorFilter('All');
+              }}
+              className="cell-btn bg-white text-danger hover:bg-danger-soft"
+            >
+              <X /> Clear
+            </button>
+          )}
         </div>
 
-        {/* 5. APPLICATIONS LEDGER TABLE */}
-        <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto">
+          <table className="cell-table">
             <thead>
-              <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                <th className="py-2.5 px-3 text-center w-12">#</th>
-                <th className="py-2.5 px-3 min-w-[200px]">Applicant SME &amp; Sector</th>
-                <th className="py-2.5 px-3 min-w-[200px]">Applied Credit Opportunity</th>
-                <th className="py-2.5 px-3 text-right w-36">Requested Amount</th>
-                <th className="py-2.5 px-3 w-40">Health &amp; Readiness</th>
-                <th className="py-2.5 px-3 w-28">Applied Date</th>
-                <th className="py-2.5 px-3 w-32">Documentation</th>
-                <th className="py-2.5 px-3 text-center w-32">Decision Status</th>
-                <th className="py-2.5 px-3 text-center w-36">Underwrite</th>
+              <tr>
+                <th className="w-12 text-center">#</th>
+                <th>Applicant SME</th>
+                <th>Credit opportunity</th>
+                <th className="text-right">Requested</th>
+                <th>Readiness / health</th>
+                <th>Applied</th>
+                <th className="text-center">Docs</th>
+                <th>Status</th>
+                <th className="text-center">Review</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0] bg-white">
+            <tbody>
               {isRefreshing ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center bg-slate-50/50">
-                    <ThreeDotsLoader
-                      size="md"
-                      text="Synchronizing live borrower application dossiers..."
-                      textPosition="bottom"
-                      centered
-                    />
+                  <td colSpan={9} className="py-12 text-center">
+                    <ThreeDotsLoader size="md" text="Loading application dossiers…" textPosition="bottom" centered />
                   </td>
                 </tr>
               ) : filteredApplications.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-400">
-                    No loan or credit facility applications match the specified criteria.
+                  <td colSpan={9} className="py-10 text-center text-slate-500">
+                    No applications match these filters.
                   </td>
                 </tr>
               ) : (
                 filteredApplications.map((app, index) => {
                   const docs = getSubmittedDocuments(app);
-                  const isApproved = ['Approved', 'Disbursed', 'Completed'].includes(app.status);
-
                   return (
-                    <tr key={app.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold">
-                        {index + 1}
+                    <tr key={app.id} onDoubleClick={() => handleOpenReview(app)} className="cursor-default">
+                      <td className="text-center font-mono font-semibold text-slate-500">{index + 1}</td>
+                      <td>
+                        <div className="font-semibold">{app.smeName}</div>
+                        <div className="text-xs text-slate-500">{app.smeSector} · Ref {app.id.slice(0, 8)}</div>
                       </td>
-
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-900">{app.smeName}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {app.smeSector} · Ref: {app.id.slice(0, 8)}
+                      <td>
+                        <div className="font-medium">{app.opportunityTitle}</div>
+                        <div className="text-xs text-slate-500">{selectedOpp?.institution || app.institution || 'Credit desk'}</div>
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">{formatRWF(app.requestedAmount || 5000000)}</td>
+                      <td className="min-w-[160px]">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500">Readiness</span>
+                          <span className="font-mono font-semibold text-success">{app.smeReadiness}%</span>
+                        </div>
+                        <div className="mt-1 h-1.5 w-full bg-slate-200">
+                          <div className="h-full bg-success" style={{ width: `${app.smeReadiness}%` }} />
+                        </div>
+                        <div className="mt-1 text-xs text-slate-500">
+                          Health <strong className="font-mono text-ink">{app.smeHealth}%</strong>
                         </div>
                       </td>
-
-                      <td className="py-2.5 px-3">
-                        <div className="font-medium text-slate-800">{app.opportunityTitle}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          Institution: {selectedOpp?.institution || 'Credit Desk'}
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {formatRWF(app.requestedAmount || 5000000)}
-                      </td>
-
-                      <td className="py-2.5 px-3">
-                        <div className="space-y-1">
-                          <div className="flex justify-between items-center text-[10px] font-mono">
-                            <span className="text-slate-500">Readiness:</span>
-                            <span className="font-bold text-emerald-700">{app.smeReadiness}%</span>
-                          </div>
-                          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden border border-slate-200">
-                            <div
-                              className="h-full bg-emerald-600 rounded-full"
-                              style={{ width: `${app.smeReadiness}%` }}
-                            />
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-mono">
-                            Health Score: <strong className="text-slate-700">{app.smeHealth}%</strong>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 font-mono text-slate-600 text-[11px]">
-                        {app.appliedAt}
-                      </td>
-
-                      <td className="py-2.5 px-3">
-                        <span className="inline-block px-2 py-0.5 rounded-[3px] bg-slate-100 text-slate-700 font-mono text-[10px] font-bold border border-slate-200">
-                          {docs.length} Files Attached
-                        </span>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(app.status)}`}>
-                          {app.status}
-                        </span>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReview(app)}
-                          className="px-2.5 py-1 rounded-[3px] bg-slate-100 hover:bg-[#2998d6] hover:text-white text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Review Dossier
+                      <td className="whitespace-nowrap font-mono text-sm">{app.appliedAt}</td>
+                      <td className="text-center font-mono font-semibold">{docs.length}</td>
+                      <td><StatusBadge status={app.status} size="sm" /></td>
+                      <td className="text-center">
+                        <button type="button" onClick={() => handleOpenReview(app)} className="cell-btn cell-btn-primary cell-btn-sm">
+                          <Eye /> Review
                         </button>
                       </td>
                     </tr>
@@ -688,25 +593,23 @@ export default function BankerApplications() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* 6. COMPREHENSIVE UNDERWRITING REVIEW MODAL */}
       {selectedAppId && selectedApp && selectedSme && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white border border-[#cbd5e1] rounded-[4px] shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:p-5">
+          <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal">
             
             {/* Modal Header */}
-            <div className="px-5 py-3.5 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center shrink-0">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono">
-                    Application Dossier #{selectedApp.id}
+            <div className="flex shrink-0 items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-white/75">
+                    Dossier #{selectedApp.id.slice(0, 8)}
                   </span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(selectedApp.status)}`}>
-                    {selectedApp.status}
-                  </span>
+                  <StatusBadge status={selectedApp.status} size="sm" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 mt-0.5">
+                <h3 className="mt-1 truncate text-lg font-bold !text-white">
                   {selectedApp.smeName} — {selectedApp.opportunityTitle}
                 </h3>
               </div>
@@ -714,15 +617,16 @@ export default function BankerApplications() {
               <button
                 type="button"
                 onClick={() => setSelectedAppId(null)}
-                className="px-2.5 py-1 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer"
+                className="cell-btn cell-btn-danger border-l border-white/40"
+                aria-label="Close"
               >
-                Close
+                <X /> Close
               </button>
             </div>
 
             {/* Segmented Tab Controls */}
-            <div className="px-5 py-2.5 bg-slate-100 border-b border-[#cbd5e1] shrink-0">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+            <div className="shrink-0 border-b border-slate-400 bg-brand-soft">
+              <div className="grid grid-cols-2 sm:grid-cols-5">
                 {[
                   { id: 'overview', label: '1. Applicant Dossier' },
                   { id: 'metrics', label: '2. Financial Health' },
@@ -736,10 +640,10 @@ export default function BankerApplications() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveReviewTab(tab.id as any)}
-                      className={`py-1.5 px-2 rounded-[3px] text-xs font-semibold transition text-center cursor-pointer ${
+                      className={`min-h-11 border-r border-b border-slate-300 px-2 text-center text-sm font-semibold transition last:border-r-0 sm:border-b-0 ${
                         isActive
-                          ? 'bg-[#2998d6] text-white'
-                          : 'bg-white text-slate-600 hover:bg-slate-200 border border-slate-300'
+                          ? 'bg-brand text-white'
+                          : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
                       }`}
                     >
                       {tab.label}
@@ -750,84 +654,84 @@ export default function BankerApplications() {
             </div>
 
             {/* Modal Scrollable Body */}
-            <div className="p-5 overflow-y-auto flex-1 space-y-5 text-xs bg-[#f8fafc]">
+            <div className="review-cells flex-1 space-y-5 overflow-y-auto bg-surface p-5 text-sm">
 
               {/* TAB 1: APPLICANT DOSSIER */}
               {activeReviewTab === 'overview' && (
                 <div className="space-y-4">
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
+                  <div className="accounting-card p-4 border-slate-300 space-y-3">
+                    <div className="flex items-center justify-between border-b border-line pb-2">
                       <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
                         Verified Enterprise Profile
                       </span>
-                      <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-bold">
+                      <span className="text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-bold">
                         Registration &amp; KYC Verified
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                       <div>
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">Legal Entity Name</span>
+                        <span className="text-xs text-slate-400 font-mono block uppercase">Legal Entity Name</span>
                         <strong className="text-slate-900 block font-bold">{selectedSme.name}</strong>
-                        <span className="text-[10px] text-slate-500 font-mono">TIN: 109283741</span>
+                        <span className="text-xs text-slate-500 font-mono">TIN: 109283741</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">Sector &amp; Industry</span>
+                        <span className="text-xs text-slate-400 font-mono block uppercase">Sector &amp; Industry</span>
                         <strong className="text-slate-800 block font-bold">{selectedSme.sector}</strong>
-                        <span className="text-[10px] text-slate-500">{selectedSme.age || 3} Years in operation</span>
+                        <span className="text-xs text-slate-500">{selectedSme.age || 3} Years in operation</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">Principal Owner</span>
+                        <span className="text-xs text-slate-400 font-mono block uppercase">Principal Owner</span>
                         <strong className="text-slate-800 block font-bold">{selectedSme.ownerName}</strong>
-                        <span className="text-[10px] text-slate-500">Managing Director</span>
+                        <span className="text-xs text-slate-500">Managing Director</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">Contact Details</span>
-                        <strong className="text-slate-800 block font-mono text-[11px] truncate">{selectedSme.email}</strong>
-                        <span className="text-[10px] text-slate-500 font-mono">+250 788 123 456</span>
+                        <span className="text-xs text-slate-400 font-mono block uppercase">Contact Details</span>
+                        <strong className="text-slate-800 block font-mono text-xs truncate">{selectedSme.email}</strong>
+                        <span className="text-xs text-slate-500 font-mono">+250 788 123 456</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
+                  <div className="accounting-card p-4 border-slate-300 space-y-3">
+                    <div className="flex items-center justify-between border-b border-line pb-2">
                       <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
                         Requested Facility Parameters
                       </span>
-                      <span className="text-[11px] font-mono text-slate-600 font-bold">
+                      <span className="text-xs font-mono text-slate-600 font-bold">
                         Facility Type: {selectedOpp?.category || 'Credit Facility'}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase block">Maximum Facility Size</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase block">Maximum Facility Size</span>
                         <strong className="text-sm font-bold text-slate-900 block font-mono mt-0.5">
                           {selectedOpp?.maxFunding || '25,000,000 FRW'}
                         </strong>
                       </div>
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase block">Interest Rate (% p.a.)</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase block">Interest Rate (% p.a.)</span>
                         <strong className="text-sm font-bold text-emerald-800 block font-mono mt-0.5">
                           {selectedOpp?.loanRate || 12}% Fixed
                         </strong>
                       </div>
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase block">Repayment Term</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase block">Repayment Term</span>
                         <strong className="text-sm font-bold text-slate-900 block font-mono mt-0.5">
                           {selectedOpp?.loanTerm || 24} Months
                         </strong>
                       </div>
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase block">Grace Period</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase block">Grace Period</span>
                         <strong className="text-sm font-bold text-slate-900 block font-mono mt-0.5">
                           {selectedOpp?.loanGrace || 3} Months
                         </strong>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#e2e8f0]">
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Intended Purpose of Financing</span>
+                    <div className="pt-2 border-t border-line">
+                      <span className="text-xs text-slate-400 uppercase font-bold block">Intended Purpose of Financing</span>
                       <p className="text-xs text-slate-700 font-medium mt-0.5">
                         Working Capital &amp; Inventory Bulk Restocking. Applicant intends to purchase inventory directly from registered wholesale cooperatives to support rising market demand.
                       </p>
@@ -840,57 +744,57 @@ export default function BankerApplications() {
               {activeReviewTab === 'metrics' && smeFinancialMetrics && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="accounting-card p-3 border-[#cbd5e1]">
+                    <div className="accounting-card p-3 border-slate-300">
                       <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Business Health</span>
                       <div className="text-xl font-bold text-slate-900 font-mono mt-0.5">
                         {selectedSme.healthScore}/100
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-700">
+                      <span className="text-xs font-bold text-emerald-700">
                         {selectedSme.riskRating} Risk Profile
                       </span>
                     </div>
 
-                    <div className="accounting-card p-3 border-[#cbd5e1]">
+                    <div className="accounting-card p-3 border-slate-300">
                       <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Loan Readiness</span>
                       <div className="text-xl font-bold text-emerald-600 font-mono mt-0.5">
                         {selectedApp.smeReadiness}%
                       </div>
-                      <span className="text-[10px] text-emerald-600 font-semibold">Pre-Qualified</span>
+                      <span className="text-xs text-emerald-600 font-semibold">Pre-Qualified</span>
                     </div>
 
-                    <div className="accounting-card p-3 border-[#cbd5e1]">
+                    <div className="accounting-card p-3 border-slate-300">
                       <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Monthly Turnover (Avg)</span>
                       <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                         {formatRWF(smeFinancialMetrics.avgMonthlyRev)}
                       </div>
-                      <span className="text-[10px] text-slate-500 font-mono">Run-rate: {formatRWF(smeFinancialMetrics.annualRunRate)}</span>
+                      <span className="text-xs text-slate-500 font-mono">Run-rate: {formatRWF(smeFinancialMetrics.annualRunRate)}</span>
                     </div>
 
-                    <div className="accounting-card p-3 border-[#cbd5e1]">
+                    <div className="accounting-card p-3 border-slate-300">
                       <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Operating Balance</span>
-                      <div className="text-base font-bold text-[#2998d6] font-mono mt-0.5">
+                      <div className="text-base font-bold text-brand font-mono mt-0.5">
                         {formatRWF(selectedSme.currentBalance)}
                       </div>
-                      <span className="text-[10px] text-slate-500">Margin: +{smeFinancialMetrics.netCashMargin}%</span>
+                      <span className="text-xs text-slate-500">Margin: +{smeFinancialMetrics.netCashMargin}%</span>
                     </div>
                   </div>
 
                   {/* 6-Month Financial Ledger */}
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
+                  <div className="accounting-card p-4 border-slate-300 space-y-3">
+                    <div className="flex items-center justify-between border-b border-line pb-2">
                       <div>
                         <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">6-Month Financial History</h4>
-                        <p className="text-[11px] text-slate-500">Verified through Elevata digital accounting books</p>
+                        <p className="text-xs text-slate-500">Verified through Elevata digital accounting books</p>
                       </div>
-                      <span className="text-[11px] font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-[3px] border border-slate-300">
+                      <span className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300">
                         DSCR: {smeFinancialMetrics.dscrRatio}x Coverage
                       </span>
                     </div>
 
-                    <div className="overflow-x-auto border border-[#cbd5e1] rounded-[3px]">
+                    <div className="overflow-x-auto border border-slate-300 rounded-md">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[10px] uppercase tracking-wider">
+                          <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                             <th className="py-2 px-3">Month</th>
                             <th className="py-2 px-3 text-right">Revenue</th>
                             <th className="py-2 px-3 text-right">Expenses</th>
@@ -899,7 +803,7 @@ export default function BankerApplications() {
                             <th className="py-2 px-3 text-right">Net Buffer</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e2e8f0] font-mono text-[11px] bg-white">
+                        <tbody className="divide-y divide-line font-mono text-xs bg-white">
                           {smeFinancialMetrics.monthlyData.map((m, idx) => {
                             const net = m.revenue - m.expenses;
                             return (
@@ -930,19 +834,19 @@ export default function BankerApplications() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Submitted Requirements Dossier</h4>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Verification files supplied by the SME applicant.
                       </p>
                     </div>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-[3px] border border-emerald-200">
+                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
                       {activeDocumentsList.length} Files Supplied
                     </span>
                   </div>
 
-                  <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
+                  <div className="overflow-x-auto border border-slate-300 rounded-lg bg-white">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                        <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                           <th className="py-2.5 px-3 w-16">Format</th>
                           <th className="py-2.5 px-3">Document Name &amp; Issuer</th>
                           <th className="py-2.5 px-3 w-32">Doc Reference</th>
@@ -951,7 +855,7 @@ export default function BankerApplications() {
                           <th className="py-2.5 px-3 text-center w-48">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                      <tbody className="divide-y divide-line bg-white">
                         {activeDocumentsList.map((doc) => (
                           <tr key={doc.id} className="hover:bg-slate-50">
                             <td className="py-2.5 px-3 font-mono font-bold text-slate-700">
@@ -959,16 +863,16 @@ export default function BankerApplications() {
                             </td>
                             <td className="py-2.5 px-3">
                               <div className="font-bold text-slate-900">{doc.name}</div>
-                              <div className="text-[10px] text-slate-500">{doc.summary}</div>
+                              <div className="text-xs text-slate-500">{doc.summary}</div>
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-[10px] text-slate-600">
+                            <td className="py-2.5 px-3 font-mono text-xs text-slate-600">
                               {doc.docNumber}
                             </td>
                             <td className="py-2.5 px-3 font-mono text-slate-600">
                               {doc.fileSize}
                             </td>
                             <td className="py-2.5 px-3 text-center">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 {doc.status}
                               </span>
                             </td>
@@ -977,7 +881,7 @@ export default function BankerApplications() {
                                 type="button"
                                 onClick={() => handleOpenDocument(doc)}
                                 disabled={documentLoading}
-                                className="px-2 py-1 rounded-[3px] bg-slate-900 text-white font-semibold text-[10px] hover:bg-slate-800 cursor-pointer"
+                                className="px-2 py-1 rounded-md bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 cursor-pointer"
                               >
                                 View
                               </button>
@@ -985,14 +889,14 @@ export default function BankerApplications() {
                                 type="button"
                                 onClick={() => handleOpenInNewTab(doc)}
                                 disabled={documentLoading}
-                                className="px-2 py-1 rounded-[3px] bg-slate-100 text-slate-700 font-semibold text-[10px] hover:bg-slate-200 border border-slate-300 cursor-pointer"
+                                className="px-2 py-1 rounded-md bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 border border-slate-300 cursor-pointer"
                               >
                                 New Tab
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDownloadDocument(doc)}
-                                className="px-2 py-1 rounded-[3px] bg-slate-100 text-slate-700 font-semibold text-[10px] hover:bg-slate-200 border border-slate-300 cursor-pointer"
+                                className="px-2 py-1 rounded-md bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 border border-slate-300 cursor-pointer"
                               >
                                 Download
                               </button>
@@ -1008,27 +912,27 @@ export default function BankerApplications() {
               {/* TAB 4: ELIGIBILITY MATRIX */}
               {activeReviewTab === 'eligibility' && selectedOpp && smeFinancialMetrics && (
                 <div className="space-y-4">
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
+                  <div className="accounting-card p-4 border-slate-300 space-y-3">
+                    <div className="flex items-center justify-between border-b border-line pb-2">
                       <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         Opportunity Eligibility Matrix
                       </h4>
-                      <span className="text-[10px] text-slate-500 font-mono">
+                      <span className="text-xs text-slate-500 font-mono">
                         Against {selectedOpp.title} standards
                       </span>
                     </div>
 
-                    <div className="overflow-x-auto border border-[#cbd5e1] rounded-[3px]">
+                    <div className="overflow-x-auto border border-slate-300 rounded-md">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[10px] uppercase tracking-wider">
+                          <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                             <th className="py-2 px-3">Evaluation Factor</th>
                             <th className="py-2 px-3">Opportunity Threshold</th>
                             <th className="py-2 px-3">Applicant Dossier</th>
                             <th className="py-2 px-3 text-right">Result</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                        <tbody className="divide-y divide-line bg-white">
                           {[
                             {
                               factor: 'Target Sector',
@@ -1066,7 +970,7 @@ export default function BankerApplications() {
                               <td className="py-2 px-3 text-slate-600 font-mono">{row.req}</td>
                               <td className="py-2 px-3 text-slate-900 font-mono font-bold">{row.val}</td>
                               <td className="py-2 px-3 text-right">
-                                <span className={`inline-block px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase ${
+                                <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold uppercase ${
                                   row.pass ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
                                 }`}>
                                   {row.pass ? 'PASSED' : 'FAILED'}
@@ -1080,7 +984,7 @@ export default function BankerApplications() {
                   </div>
 
                   <div className="accounting-card p-4 border-emerald-200 bg-emerald-50/50 space-y-2">
-                    <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider block">
                       Underwriting Recommendation
                     </span>
                     <p className="text-xs text-slate-700 leading-relaxed">
@@ -1089,28 +993,37 @@ export default function BankerApplications() {
                   </div>
                 </div>
               )}
-
+              {activeReviewTab === 'eligibility' && !(selectedOpp && smeFinancialMetrics) && (
+                <div className="accounting-card p-4">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <span className="accounting-label">Underwriting AI</span>
+                  </div>
+                  <p className="text-sm text-body">
+                    The eligibility check needs the published opportunity this application belongs to, and it could not be found (it may have been deleted or unpublished). The applicant dossier, financial health and documents tabs are still available.
+                  </p>
+                </div>
+              )}
               {/* TAB 5: PAYMENTS & REPAYMENTS LEDGER */}
               {activeReviewTab === 'payments' && selectedApp && (
                 <div className="space-y-4">
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e2e8f0] pb-3">
+                  <div className="accounting-card p-4 border-slate-300 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
                       <div>
                         <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
                           Credit Facility Account &amp; Repayment Ledger
                         </h4>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Track disbursements, recorded repayments, and active principal balances.
                         </p>
                       </div>
 
                       <div>
                         {selectedApp.disbursed ? (
-                          <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-[3px] text-[10px] font-bold uppercase tracking-wider border border-emerald-200">
+                          <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-md text-xs font-bold uppercase tracking-wider border border-emerald-200">
                             Disbursed {selectedApp.disbursedAt ? `(${selectedApp.disbursedAt.slice(0, 10)})` : ''}
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 bg-amber-50 text-amber-800 rounded-[3px] text-[10px] font-bold uppercase tracking-wider border border-amber-200">
+                          <span className="px-2.5 py-1 bg-amber-50 text-amber-800 rounded-md text-xs font-bold uppercase tracking-wider border border-amber-200">
                             Pending Capital Disbursement
                           </span>
                         )}
@@ -1118,48 +1031,48 @@ export default function BankerApplications() {
                     </div>
 
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Approved Facility</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Approved Facility</span>
                         <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                           {formatRWF(selectedApp.approvedAmount || selectedApp.requestedAmount || 5000000)}
                         </div>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                        <span className="text-xs text-slate-500 block mt-0.5">
                           {selectedApp.interestRate || 12}% p.a. · {selectedApp.termMonths || 12} Mos
                         </span>
                       </div>
 
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
-                        <div className="text-base font-bold text-[#2998d6] font-mono mt-0.5">
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
+                        <div className="text-base font-bold text-brand font-mono mt-0.5">
                           {formatRWF(selectedApp.monthlyInstallment || 0)}
                         </div>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                        <span className="text-xs text-slate-500 block mt-0.5">
                           Next Due: {selectedApp.nextDueDate || 'Within 30 days'}
                         </span>
                       </div>
 
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Total Repaid</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Repaid</span>
                         <div className="text-base font-bold text-emerald-700 font-mono mt-0.5">
                           {formatRWF(selectedApp.totalPaid || 0)}
                         </div>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                        <span className="text-xs text-slate-500 block mt-0.5">
                           of {formatRWF(selectedApp.totalPayable || 0)} payable
                         </span>
                       </div>
 
-                      <div className="p-3 bg-white border border-[#cbd5e1] rounded-[3px]">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
+                      <div className="p-3 bg-white border border-slate-300 rounded-md">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
                         <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                           {formatRWF(selectedApp.remainingBalance !== undefined ? selectedApp.remainingBalance : (selectedApp.totalPayable || 0))}
                         </div>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                        <span className="text-xs text-slate-500 block mt-0.5">
                           {(selectedApp.remainingBalance ?? 1) === 0 ? 'Facility Fully Settled' : 'Active Balance'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e2e8f0]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
                       {!selectedApp.disbursed && (
                         <button
                           type="button"
@@ -1190,16 +1103,16 @@ export default function BankerApplications() {
                   </div>
 
                   {/* Transactions Table */}
-                  <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
+                  <div className="accounting-card p-4 border-slate-300 space-y-3">
                     <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold block">
                       Repayment Transactions Log ({selectedApp.payments?.length || 0})
                     </span>
 
                     {selectedApp.payments && selectedApp.payments.length > 0 ? (
-                      <div className="overflow-x-auto border border-[#cbd5e1] rounded-[3px]">
+                      <div className="overflow-x-auto border border-slate-300 rounded-md">
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
-                            <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[10px] uppercase tracking-wider">
+                            <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                               <th className="p-2.5">Date</th>
                               <th className="p-2.5">Reference</th>
                               <th className="p-2.5">Payer</th>
@@ -1209,7 +1122,7 @@ export default function BankerApplications() {
                               <th className="p-2.5">Notes</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#e2e8f0] font-mono text-[11px] bg-white">
+                          <tbody className="divide-y divide-line font-mono text-xs bg-white">
                             {selectedApp.payments.map((p) => (
                               <tr key={p.id} className="hover:bg-slate-50">
                                 <td className="p-2.5 text-slate-600">{new Date(p.paidAt).toLocaleDateString()}</td>
@@ -1218,18 +1131,18 @@ export default function BankerApplications() {
                                 <td className="p-2.5 font-sans text-slate-600">{p.method}</td>
                                 <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
                                 <td className="p-2.5 text-center">
-                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[9px] font-bold">
+                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold">
                                     {p.status}
                                   </span>
                                 </td>
-                                <td className="p-2.5 font-sans text-slate-500 text-[10.5px] truncate max-w-xs">{p.notes || '-'}</td>
+                                <td className="p-2.5 font-sans text-slate-500 text-xs truncate max-w-xs">{p.notes || '-'}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
                     ) : (
-                      <div className="p-6 bg-white rounded-[3px] border border-[#cbd5e1] text-center text-slate-400 text-xs">
+                      <div className="p-6 bg-white rounded-md border border-slate-300 text-center text-slate-400 text-xs">
                         No repayment transactions recorded yet for this facility.
                       </div>
                     )}
@@ -1240,30 +1153,30 @@ export default function BankerApplications() {
             </div>
 
             {/* Modal Decision Footer */}
-            <form onSubmit={handleSubmitReview} className="p-4 border-t border-[#cbd5e1] bg-white space-y-3 shrink-0">
+            <form onSubmit={handleSubmitReview} className="review-footer shrink-0 space-y-3 border-t-2 border-brand-strong bg-brand-soft/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-                  Decision Presets:
+                <span className="text-sm font-bold text-brand-strong">
+                  Credit decision — quick presets:
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-px bg-slate-300">
                   <button
                     type="button"
                     onClick={() => applyPresetFeedback('Approved', 'Approved. Documentation and cash flow meet credit risk standards. Ready for disbursement.')}
-                    className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-[3px] text-[10px] font-bold cursor-pointer"
+                    className="cell-btn cell-btn-sm bg-success text-white hover:bg-success-hover"
                   >
                     Approve (Standard)
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPresetFeedback('Under Review', 'Application placed under review. Additional bank statement verification requested.')}
-                    className="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-[#1f85be] border border-sky-200 rounded-[3px] text-[10px] font-bold cursor-pointer"
+                    className="cell-btn cell-btn-sm cell-btn-primary"
                   >
                     Request Info
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPresetFeedback('Rejected', 'Application declined due to sector concentration exposure and insufficient operational history.')}
-                    className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-[3px] text-[10px] font-bold cursor-pointer"
+                    className="cell-btn cell-btn-sm bg-danger text-white hover:bg-danger-hover"
                   >
                     Decline
                   </button>
@@ -1303,8 +1216,8 @@ export default function BankerApplications() {
               </div>
 
               {reviewStatus === 'Approved' && (
-                <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-[3px] space-y-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-900 block">
+                <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-md space-y-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-900 block">
                     Approved Facility Parameters
                   </span>
 
@@ -1349,18 +1262,39 @@ export default function BankerApplications() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-emerald-200 text-xs">
-                    <div>
-                      <span className="text-[10px] text-slate-500">Monthly Installment: </span>
-                      <strong className="text-emerald-900 font-mono font-bold">
-                        {formatRWF(Math.round((approvedAmount * (1 + (interestRate / 100) * (termMonths / 12))) / (termMonths || 1)))}
-                      </strong>
-                    </div>
+                    {(() => {
+                      const interest = Math.round(approvedAmount * (interestRate / 100) * (termMonths / 12));
+                      const total = approvedAmount + interest;
+                      return (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                          <span>
+                            <span className="text-xs text-slate-500">Interest ({interestRate}% flat × {termMonths} mo): </span>
+                            <strong className="text-amber-700 font-mono font-bold">{formatRWF(interest)}</strong>
+                          </span>
+                          <span>
+                            <span className="text-xs text-slate-500">Total Payable: </span>
+                            <strong className="text-slate-900 font-mono font-bold">{formatRWF(total)}</strong>
+                          </span>
+                          <span>
+                            <span className="text-xs text-slate-500">Monthly Installment: </span>
+                            <strong className="text-emerald-900 font-mono font-bold">
+                              {formatRWF(Math.round(total / (termMonths || 1)))}
+                            </strong>
+                          </span>
+                          {selectedOpp?.loanRate !== undefined && selectedOpp.loanRate !== interestRate && (
+                            <span className="text-xs text-amber-700">
+                              Published rate is {selectedOpp.loanRate}% p.a.
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                     <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-emerald-950">
                       <input
                         type="checkbox"
                         checked={disburseNow}
                         onChange={(e) => setDisburseNow(e.target.checked)}
-                        className="rounded text-[#2998d6] w-4 h-4 cursor-pointer"
+                        className="rounded text-brand w-4 h-4 cursor-pointer"
                       />
                       Disburse Funds Immediately
                     </label>
@@ -1368,7 +1302,7 @@ export default function BankerApplications() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-1 border-t border-[#e2e8f0]">
+              <div className="flex justify-end gap-2 pt-1 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setSelectedAppId(null)}
@@ -1390,24 +1324,24 @@ export default function BankerApplications() {
 
       {/* 7. DISBURSE CAPITAL MODAL */}
       {isDisburseModalOpen && selectedApp && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-lg rounded-[4px] bg-white border border-[#cbd5e1] shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center">
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white border border-slate-300 shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-slate-300 bg-surface flex justify-between items-center">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Release Capital Disbursement</h3>
-                <p className="text-[11px] text-slate-500">{selectedApp.smeName} · {selectedApp.opportunityTitle}</p>
+                <p className="text-xs text-slate-500">{selectedApp.smeName} · {selectedApp.opportunityTitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDisburseModalOpen(false)}
-                className="px-2 py-0.5 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
             </div>
 
             <form onSubmit={handleDisburseFunds} className="p-5 space-y-4 text-xs">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[3px]">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md">
                 <span className="accounting-label uppercase tracking-wider text-emerald-800 font-bold block">Approved Facility</span>
                 <span className="text-base font-bold text-emerald-950 font-mono">
                   {formatRWF(selectedApp.approvedAmount || selectedApp.requestedAmount || 5000000)}
@@ -1440,7 +1374,7 @@ export default function BankerApplications() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e8f0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsDisburseModalOpen(false)}
@@ -1463,24 +1397,24 @@ export default function BankerApplications() {
 
       {/* 8. RECORD OFFLINE REPAYMENT MODAL */}
       {isRecordPaymentOpen && selectedApp && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-lg rounded-[4px] bg-white border border-[#cbd5e1] shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center">
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white border border-slate-300 shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-slate-300 bg-surface flex justify-between items-center">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Record Borrower Repayment</h3>
-                <p className="text-[11px] text-slate-500">{selectedApp.smeName} · Ref #{selectedApp.id.slice(0, 8)}</p>
+                <p className="text-xs text-slate-500">{selectedApp.smeName} · Ref #{selectedApp.id.slice(0, 8)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsRecordPaymentOpen(false)}
-                className="px-2 py-0.5 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
             </div>
 
             <form onSubmit={handleRecordOfflinePayment} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-[#cbd5e1] rounded-[3px]">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-300 rounded-md">
                 <div>
                   <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Remaining Balance</span>
                   <span className="text-sm font-bold text-slate-900 font-mono">
@@ -1489,7 +1423,7 @@ export default function BankerApplications() {
                 </div>
                 <div>
                   <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Scheduled Installment</span>
-                  <span className="text-sm font-bold text-[#2998d6] font-mono">
+                  <span className="text-sm font-bold text-brand font-mono">
                     {formatRWF(selectedApp.monthlyInstallment || 0)}
                   </span>
                 </div>
@@ -1552,7 +1486,7 @@ export default function BankerApplications() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e8f0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsRecordPaymentOpen(false)}
@@ -1575,19 +1509,19 @@ export default function BankerApplications() {
 
       {/* 9. DOCUMENT PREVIEW MODAL */}
       {previewDoc && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-3 sm:p-6">
-          <div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[4px] border border-[#cbd5e1] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#f8fafc] px-5 py-3.5">
+        <div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-900/60 p-3 sm:p-6">
+          <div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-300 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-300 bg-surface px-5 py-3.5">
               <div>
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">{previewDoc.name}</h4>
-                <span className="text-[11px] text-slate-500 font-mono">
+                <span className="text-xs text-slate-500 font-mono">
                   {previewDoc.fileName || previewDoc.name} · {previewDoc.fileType} · {previewDoc.fileSize}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={closeDocumentPreview}
-                className="px-2.5 py-1 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
@@ -1598,18 +1532,18 @@ export default function BankerApplications() {
                 <iframe
                   src={previewUrl}
                   title={previewDoc.name}
-                  className="h-full min-h-[70vh] w-full rounded-[3px] border border-[#cbd5e1] bg-white"
+                  className="h-full min-h-[70vh] w-full rounded-md border border-slate-300 bg-white"
                 />
               ) : previewUrl && previewDoc.mimeType?.startsWith('image/') ? (
-                <div className="flex h-full min-h-[70vh] items-center justify-center overflow-auto rounded-[3px] border border-[#cbd5e1] bg-white p-4">
+                <div className="flex h-full min-h-[70vh] items-center justify-center overflow-auto rounded-md border border-slate-300 bg-white p-4">
                   <img src={previewUrl} alt={previewDoc.name} className="max-h-full max-w-full object-contain" />
                 </div>
               ) : previewText !== null ? (
-                <div className="h-full min-h-[70vh] overflow-auto rounded-[3px] border border-[#cbd5e1] bg-white p-5">
+                <div className="h-full min-h-[70vh] overflow-auto rounded-md border border-slate-300 bg-white p-5">
                   <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-slate-700">{previewText}</pre>
                 </div>
               ) : (
-                <div className="flex h-64 flex-col items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white px-6 text-center">
+                <div className="flex h-64 flex-col items-center justify-center rounded-md border border-slate-300 bg-white px-6 text-center">
                   <p className="text-sm font-bold text-slate-700">{previewDoc.fileType} document attached</p>
                   <p className="mt-1 text-xs text-slate-500">
                     Use the buttons below to open in a new tab or download the file.
@@ -1618,8 +1552,8 @@ export default function BankerApplications() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#cbd5e1] bg-white px-5 py-3">
-              <span className="font-mono text-[11px] text-slate-500">{previewDoc.docNumber}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-300 bg-white px-5 py-3">
+              <span className="font-mono text-xs text-slate-500">{previewDoc.docNumber}</span>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

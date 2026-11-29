@@ -3,6 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
+import designSystem from './eslint-rules/design-system.js'
 
 export default tseslint.config(
   { ignores: ['dist'] },
@@ -23,6 +24,20 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
+    },
+  },
+  // Elevata design system guard — see DESIGN_SYSTEM.md
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/lib/tokens.ts',
+      // Intentional dark "live classroom" theme
+      'src/assets/components/VirtualTrainingAttendeeModal.tsx',
+      'src/assets/components/VirtualTrainingDeliveryModal.tsx',
+    ],
+    plugins: { elevata: designSystem },
+    rules: {
+      'elevata/no-off-system-classes': 'warn',
     },
   },
 )

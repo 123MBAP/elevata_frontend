@@ -97,10 +97,10 @@ export default function LoginPage() {
         className="login-glass relative z-10 w-full max-w-[340px] px-5 py-6 sm:px-6 sm:py-7"
       >
         <div className="mb-5 flex flex-col items-center text-center">
-          <div className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-xs">
+          <div className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-sm">
             <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
           </div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#0284c7]">Elevata</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.38em] text-info">Elevata</p>
           <h1 className="mt-1.5 text-[1.15rem] font-semibold tracking-[0.2em] text-slate-900">{categoryStep ? 'YOUR BUSINESS' : 'USER LOGIN'}</h1>
         </div>
 
@@ -110,12 +110,12 @@ export default function LoginPage() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[12px] text-red-700"
+              className="mb-4 flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-2.5 py-2 text-xs text-danger-ink"
             >
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" />
               <div>
-                <span className="font-semibold text-red-800">{categoryStep ? 'Something went wrong' : 'Sign in failed'}</span>
-                <p className="mt-0.5 text-[11px] text-red-600">{error}</p>
+                <span className="font-semibold text-danger-ink">{categoryStep ? 'Something went wrong' : 'Sign in failed'}</span>
+                <p className="mt-0.5 text-xs text-danger">{error}</p>
               </div>
             </motion.div>
           )}
@@ -123,7 +123,7 @@ export default function LoginPage() {
 
         {categoryStep ? (
           <div className="space-y-4">
-            <p className="text-[12px] leading-relaxed text-slate-600">
+            <p className="text-xs leading-relaxed text-slate-600">
               {categoryStep.current
                 ? `Your business is registered as “${categoryStep.current}”, which is no longer in the category list. `
                 : 'Your business has no category yet. '}
@@ -135,11 +135,11 @@ export default function LoginPage() {
               type="button"
               onClick={handleSaveCategory}
               disabled={savingCategory || !chosenType}
-              className="flex h-10 w-full items-center justify-center rounded-sm bg-[#0b1c24] text-[12px] font-extrabold tracking-[0.24em] text-white shadow-sm transition hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center rounded-sm bg-header-deep text-xs font-bold tracking-[0.24em] text-white shadow-sm transition hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
             >
               {savingCategory ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : 'CONTINUE'}
             </motion.button>
-            <button type="button" onClick={() => goHome('BUSINESS')} className="w-full text-center text-[12px] text-slate-500 hover:text-slate-800">
+            <button type="button" onClick={() => goHome('BUSINESS')} className="w-full text-center text-xs text-slate-500 hover:text-slate-800">
               Decide later
             </button>
           </div>
@@ -181,14 +181,14 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between pt-0.5 text-[12px]">
+          <div className="flex items-center justify-between pt-0.5 text-xs">
             <label
               className="flex cursor-pointer select-none items-center gap-2 text-slate-600 hover:text-slate-800"
               onClick={() => setRememberMe(!rememberMe)}
             >
               <div
-                className={`flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border transition ${
-                  rememberMe ? 'border-[#0284c7] bg-[#0284c7] text-white' : 'border-slate-300 bg-white'
+                className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm border transition ${
+                  rememberMe ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white'
                 }`}
               >
                 {rememberMe && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -196,7 +196,7 @@ export default function LoginPage() {
               Remember me
             </label>
 
-            <Link to="/forgot-password" className="font-medium text-[#0284c7] transition hover:text-[#0369a1]">
+            <Link to="/forgot-password" className="font-medium text-info transition hover:text-info-hover">
               Forgot Password?
             </Link>
           </div>
@@ -205,7 +205,7 @@ export default function LoginPage() {
             whileTap={{ scale: 0.99 }}
             type="submit"
             disabled={loading}
-            className="mt-1 flex h-10 w-full items-center justify-center rounded-sm bg-[#0b1c24] text-[12px] font-extrabold tracking-[0.24em] text-white shadow-sm transition hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-1 flex h-10 w-full items-center justify-center rounded-sm bg-header-deep text-xs font-bold tracking-[0.24em] text-white shadow-sm transition hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -214,14 +214,14 @@ export default function LoginPage() {
             )}
           </motion.button>
 
-          <p className="pt-1 text-center text-[12px] text-slate-500">
+          <p className="pt-1 text-center text-xs text-slate-500">
             Don&apos;t have account?{' '}
-            <Link to="/register" className="font-semibold text-[#0284c7] hover:underline">
+            <Link to="/register" className="font-semibold text-info hover:underline">
               Register
             </Link>
           </p>
 
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+          <div className="pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-xs text-slate-400">
             <Link to="/terms" className="hover:text-slate-600 transition-colors">
               Terms & Conditions
             </Link>

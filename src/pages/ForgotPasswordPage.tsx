@@ -98,7 +98,7 @@ export default function ForgotPasswordPage() {
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white/10">
             <img src={logo} alt="Elevata" className="h-10 w-10 object-contain" />
           </div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.42em] text-white/80">Elevata</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.42em] text-white/80">Elevata</p>
           <h2 className="mt-3 text-[1.35rem] font-light tracking-[0.18em] text-white">
             RESET PASSWORD
           </h2>
@@ -117,12 +117,12 @@ export default function ForgotPasswordPage() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200/30 bg-red-500/15 px-4 py-3 text-sm text-red-50"
+                className="mb-5 flex items-start gap-2.5 rounded-2xl border border-danger-line/30 bg-danger/15 px-4 py-3 text-sm text-danger-line"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
                 <div>
                   <span className="font-semibold">Reset Error</span>
-                  <p className="mt-0.5 text-red-100/90">{error}</p>
+                  <p className="mt-0.5 text-danger-line/90">{error}</p>
                 </div>
               </motion.div>
             )}
@@ -147,7 +147,7 @@ export default function ForgotPasswordPage() {
           {step === 1 ? (
             <form onSubmit={handleRequestCode} className="space-y-4">
               <div className="space-y-1">
-                <label htmlFor="email" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                <label htmlFor="email" className="mb-1 block text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
                   Email Address
                 </label>
                 <div className="login-field">
@@ -168,7 +168,7 @@ export default function ForgotPasswordPage() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={loading || !email}
-                className="flex h-12 w-full items-center justify-center rounded-sm bg-[#0b1c24] text-[13px] font-extrabold tracking-[0.18em] text-white shadow-[0_10px_24px_rgba(8,20,28,0.35)] transition hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center rounded-sm bg-header-deep text-sm font-bold tracking-[0.18em] text-white shadow-modal transition hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -183,7 +183,7 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleResetPassword} className="space-y-4">
               {/* Verification Code */}
               <div className="space-y-1">
-                <label htmlFor="code" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                <label htmlFor="code" className="mb-1 block text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
                   6-Digit Reset Code
                 </label>
                 <div className="login-field">
@@ -201,7 +201,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="newPassword" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                <label htmlFor="newPassword" className="mb-1 block text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
                   New Password
                 </label>
                 <div className="login-field no-icon">
@@ -224,7 +224,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="confirmPassword" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                <label htmlFor="confirmPassword" className="mb-1 block text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
                   Confirm New Password
                 </label>
                 <div className="login-field no-icon">
@@ -251,7 +251,7 @@ export default function ForgotPasswordPage() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={loading || !code || !newPassword || !confirmPassword}
-                className="flex h-12 w-full items-center justify-center rounded-sm bg-[#0b1c24] text-[13px] font-extrabold tracking-[0.18em] text-white shadow-[0_10px_24px_rgba(8,20,28,0.35)] transition hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center rounded-sm bg-header-deep text-sm font-bold tracking-[0.18em] text-white shadow-modal transition hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

@@ -405,13 +405,13 @@ export default function RegisterPage() {
         {/* Logo and Brand Name */}
         <div className="flex flex-col items-center text-center">
           <Link to="/" className="flex flex-col items-center gap-2 transition-opacity hover:opacity-90">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-xs">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-sm">
               <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#0284c7]">Elevata</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.38em] text-info">Elevata</span>
           </Link>
           <h1 className="mt-2 text-[1.15rem] font-semibold tracking-[0.2em] text-slate-900">REGISTRATION</h1>
-          <p className="mt-1 text-[12px] text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Create your professional Elevata account
           </p>
         </div>
@@ -419,7 +419,7 @@ export default function RegisterPage() {
         {/* Wizard Progress Header */}
         <div className="mb-4 mt-5 border-b border-slate-200 pb-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
+            <span className="text-xs font-bold uppercase tracking-wider text-info">
               Step {step} of {totalSteps}
             </span>
             <div className="flex gap-1.5">
@@ -427,7 +427,7 @@ export default function RegisterPage() {
                 <div
                   key={i}
                   className={`h-1.5 w-5 rounded-full transition-all duration-300 ${
-                    i <= step ? 'bg-[#0284c7]' : 'bg-slate-200'
+                    i <= step ? 'bg-brand' : 'bg-slate-200'
                   }`}
                 />
               ))}
@@ -439,7 +439,7 @@ export default function RegisterPage() {
             {step === 3 && 'Administrative Address'}
             {step === 4 && 'Geolocation Mapping'}
           </h2>
-          <p className="mt-0.5 text-[12px] text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {step === 1 && 'Choose your registration profile type and security details.'}
             {step === 2 && (formData.registrationType === 'SME' ? 'Tell us about your registered business.' : 'Fill in institution category and regulatory license.')}
             {step === 3 && 'Select your local operating headquarters inside Rwanda.'}
@@ -454,12 +454,12 @@ export default function RegisterPage() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              className="mb-4 flex items-start gap-2.5 rounded-lg border border-danger-line bg-danger-soft p-3 text-sm text-danger-ink"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
               <div>
-                <span className="font-semibold text-red-800">Validation Notice</span>
-                <p className="mt-0.5 text-xs text-red-600">{error}</p>
+                <span className="font-semibold text-danger-ink">Validation Notice</span>
+                <p className="mt-0.5 text-xs text-danger">{error}</p>
               </div>
             </motion.div>
           )}
@@ -471,7 +471,7 @@ export default function RegisterPage() {
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
               {/* Role Selection Cards */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Register as
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -482,7 +482,7 @@ export default function RegisterPage() {
                   >
                     <Briefcase className="mx-auto mb-1 h-5 w-5 text-slate-600" />
                     <span className="block text-xs font-bold text-slate-900">SME Owner</span>
-                    <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">Personalised Offers & Eligibility</span>
+                    <span className="mt-0.5 block text-xs leading-tight text-slate-500">Personalised Offers & Eligibility</span>
                   </div>
 
                   {/* Financial Institution Card */}
@@ -492,14 +492,14 @@ export default function RegisterPage() {
                   >
                     <ShieldCheck className="mx-auto mb-1 h-5 w-5 text-slate-600" />
                     <span className="block text-xs font-bold text-slate-900">Financial Institution</span>
-                    <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">Publish Financial Products</span>
+                    <span className="mt-0.5 block text-xs leading-tight text-slate-500">Publish Financial Products</span>
                   </div>
                 </div>
               </div>
 
               {/* Full Name input based on role */}
               <div>
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   {formData.registrationType === 'SME' ? 'Owner full name' : 'Representative full name'}
                 </label>
                 <input
@@ -514,7 +514,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Email address
                 </label>
                 <input
@@ -531,7 +531,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={handleSendVerificationCode}
                     disabled={!formData.email || verificationLoading || emailVerified}
-                    className="h-8 rounded-md border border-sky-300 px-3 text-xs font-semibold text-[#0284c7] transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
+                    className="h-8 rounded-md border border-sky-300 px-3 text-xs font-semibold text-info transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
                   >
                     {emailVerified ? 'Email verified' : verificationLoading ? 'Sending...' : verificationSent ? 'Resend code' : 'Send verification code'}
                   </button>
@@ -553,7 +553,7 @@ export default function RegisterPage() {
                       type="button"
                       onClick={handleVerifyEmail}
                       disabled={verificationCode.length !== 6 || verificationLoading}
-                      className="h-10 shrink-0 rounded-md bg-[#0b1c24] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-10 shrink-0 rounded-md bg-header-deep px-3 text-xs font-semibold text-white transition-colors hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Verify
                     </button>
@@ -565,7 +565,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Phone number
                 </label>
                 <input
@@ -580,7 +580,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Password (8+ characters)
                 </label>
                 <div className="relative flex items-center">
@@ -606,7 +606,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                   Confirm password
                 </label>
                 <div className="relative flex items-center">
@@ -640,7 +640,7 @@ export default function RegisterPage() {
                 /* SME FIELDS */
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Business Name
                     </label>
                     <input
@@ -655,7 +655,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                       What kind of business is it?
                     </label>
                     <CategoryPicker
@@ -671,7 +671,7 @@ export default function RegisterPage() {
                 /* FINANCIAL INSTITUTION FIELDS */
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Institution Name
                     </label>
                     <input
@@ -687,7 +687,7 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                         Category
                       </label>
                       <div className="relative">
@@ -712,7 +712,7 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                         Scope
                       </label>
                       <div className="relative">
@@ -738,7 +738,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Regulatory License Number
                     </label>
                     <input
@@ -753,7 +753,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                       Official Website URL (Optional)
                     </label>
                     <input
@@ -775,7 +775,7 @@ export default function RegisterPage() {
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Province
                   </label>
                   <div className="relative">
@@ -800,7 +800,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     District
                   </label>
                   <div className="relative">
@@ -828,7 +828,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Sector
                   </label>
                   <div className="relative">
@@ -854,7 +854,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Cell
                   </label>
                   <div className="relative">
@@ -882,7 +882,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Village
                   </label>
                   <div className="relative">
@@ -908,7 +908,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Known Place
                   </label>
                   <input
@@ -928,14 +928,14 @@ export default function RegisterPage() {
           {step === 4 && (
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
-                <Compass className="mx-auto mb-2 h-7 w-7 text-[#0284c7]" />
-                <p className="mx-auto mb-3 max-w-xs text-[13px] leading-relaxed text-slate-600">
+                <Compass className="mx-auto mb-2 h-7 w-7 text-info" />
+                <p className="mx-auto mb-3 max-w-xs text-sm leading-relaxed text-slate-600">
                   Elevata location requirements help credit institutions verify SME business nodes and operating ranges.
                 </p>
                 <button
                   type="button"
                   onClick={handleLocateMe}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-sky-300 bg-white px-4 text-xs font-bold text-[#0284c7] shadow-xs transition-colors hover:bg-sky-50"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-sky-300 bg-white px-4 text-xs font-bold text-info shadow-sm transition-colors hover:bg-sky-50"
                 >
                   Retrieve Geolocation Coords
                 </button>
@@ -943,7 +943,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Latitude
                   </label>
                   <input
@@ -958,7 +958,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
                     Longitude
                   </label>
                   <input
@@ -983,22 +983,22 @@ export default function RegisterPage() {
                 onClick={() => setAgreedToTerms(!agreedToTerms)}
               >
                 <div
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${
+                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors ${
                     agreedToTerms
-                      ? 'border-[#0284c7] bg-[#0284c7] text-white'
+                      ? 'border-brand bg-brand text-white'
                       : 'border-slate-300 bg-white group-hover:border-slate-400'
                   }`}
                 >
                   {agreedToTerms && <Check className="h-3 w-3 stroke-[3]" />}
                 </div>
-                <span className="text-[12px] text-slate-600 leading-snug">
+                <span className="text-xs text-slate-600 leading-snug">
                   I agree to the{' '}
                   <Link
                     to="/terms"
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-[#0284c7] underline hover:text-[#0369a1] transition-colors"
+                    className="font-semibold text-info underline hover:text-info-hover transition-colors"
                   >
                     Terms &amp; Conditions
                   </Link>{' '}
@@ -1008,7 +1008,7 @@ export default function RegisterPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-[#0284c7] underline hover:text-[#0369a1] transition-colors"
+                    className="font-semibold text-info underline hover:text-info-hover transition-colors"
                   >
                     Privacy Policy
                   </Link>
@@ -1025,7 +1025,7 @@ export default function RegisterPage() {
                 type="button"
                 onClick={handlePrevStep}
                 disabled={loading}
-                className="flex h-10 items-center justify-center gap-1 rounded-sm border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-10 items-center justify-center gap-1 rounded-sm border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4" /> Back
               </button>
@@ -1036,7 +1036,7 @@ export default function RegisterPage() {
                 whileTap={{ scale: 0.99 }}
                 type="button"
                 onClick={handleNextStep}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-[#0b1c24] text-[13px] font-extrabold tracking-[0.14em] text-white transition-colors hover:bg-[#07141a]"
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-header-deep text-sm font-bold tracking-[0.14em] text-white transition-colors hover:bg-header-deep"
               >
                 Next <ArrowRight className="h-4 w-4" />
               </motion.button>
@@ -1045,7 +1045,7 @@ export default function RegisterPage() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={loading}
-                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-[#0b1c24] text-[13px] font-extrabold tracking-[0.14em] text-white transition-colors hover:bg-[#07141a] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-header-deep text-sm font-bold tracking-[0.14em] text-white transition-colors hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
@@ -1059,18 +1059,18 @@ export default function RegisterPage() {
 
         <div className="relative flex items-center py-3">
           <div className="h-px flex-grow bg-slate-200"></div>
-          <span className="mx-4 flex-shrink text-[12px] text-slate-400">or</span>
+          <span className="mx-4 flex-shrink text-xs text-slate-400">or</span>
           <div className="h-px flex-grow bg-slate-200"></div>
         </div>
 
-        <div className="text-center text-[13px] text-slate-600">
+        <div className="text-center text-sm text-slate-600">
           Already on Elevata?{' '}
-          <Link to="/login" className="font-semibold text-[#0284c7] hover:underline">
+          <Link to="/login" className="font-semibold text-info hover:underline">
             Sign in
           </Link>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+        <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-xs text-slate-400">
           <Link to="/terms" target="_blank" className="hover:text-slate-600 transition-colors">
             Terms &amp; Conditions
           </Link>

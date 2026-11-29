@@ -28,49 +28,18 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
-import {
-  classifyCashIn,
-  classifyCashOut,
-  isCancelled,
-  isSettled,
-  toLocalInputDate,
-  type CashFlowClass,
-  type PnlClass
-} from '../lib/ledgerClassification';
+import { toLocalInputDate, type CashFlowClass, type PnlClass } from '../lib/ledgerClassification';
+import { buildLedger, type LedgerRow, type RowType } from '../lib/ledger';
 import { useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
+import { colors } from '../lib/tokens';
 
 type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export type ReportTab = 'pnl' | 'cashflow' | 'sales_journal' | 'purchases_cogs' | 'activity_log';
-type RowType = 'Sale' | 'Purchase' | 'Cash In' | 'Cash Out' | 'Expense' | 'Activity';
 type PaymentFilter = 'all' | 'settled' | 'unsettled';
-
-type LedgerRow = {
-  key: string;
-  date: Date;
-  type: RowType;
-  description: string;
-  counterparty?: string;
-  category?: string;
-  invoiceRef?: string;
-  paymentMethod?: string;
-  status: string;
-  /** Always positive; direction tells which way it moved. */
-  amount: number;
-  direction: 'in' | 'out' | 'none';
-  pnl: PnlClass;
-  cashFlow: CashFlowClass;
-  /** True when money actually changed hands (not credit / pending / cancelled). */
-  cashMoved: boolean;
-  /** Cost of the goods sold on this sale (sales only). */
-  cogs: number;
-  /** Sale lines whose cost price is unknown. */
-  cogsMissingLines: number;
-  note?: string;
-};
 
 const TYPE_BADGE: Record<RowType, string> = {
   Sale: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Purchase: 'bg-blue-50 text-blue-700 border-blue-200',
+  Purchase: 'bg-brand-soft text-brand-strong border-brand-line',
   'Cash In': 'bg-teal-50 text-teal-700 border-teal-200',
   'Cash Out': 'bg-amber-50 text-amber-700 border-amber-200',
   Expense: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -89,11 +58,6 @@ const CASHFLOW_LABEL: Record<CashFlowClass, string> = {
   operating: 'Operating',
   investing: 'Investing',
   financing: 'Financing'
-};
-
-const safeDate = (value: string | undefined) => {
-  const date = value ? new Date(value) : new Date();
-  return Number.isNaN(date.getTime()) ? new Date() : date;
 };
 
 const periodStart = (period: Period) => {
@@ -188,175 +152,8 @@ export default function ReportsWorkspace() {
   const [typeFilter, setTypeFilter] = useState<'all' | RowType>('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
 
-  // Cost price lookup used to compute cost of goods sold (by product id, then by name).
-  const costLookup = useMemo(() => {
-    const byId = new Map<string, number>();
-    const byName = new Map<string, number>();
-    const catalog = products?.length ? products : [];
-    catalog.forEach((p) => {
-      const cost = Number(p.costPrice || 0);
-      if (cost > 0) {
-        byId.set(String(p.id), cost);
-        byName.set(p.name.trim().toLowerCase(), cost);
-      }
-    });
-    (activeSme.inventoryItems || []).forEach((item) => {
-      const cost = Number(item.costPrice || 0);
-      if (cost > 0 && !byId.has(String(item.id))) byId.set(String(item.id), cost);
-      if (cost > 0 && !byName.has(item.name.trim().toLowerCase())) byName.set(item.name.trim().toLowerCase(), cost);
-    });
-    return (productId?: string, name?: string) =>
-      (productId && byId.get(String(productId))) || (name && byName.get(name.trim().toLowerCase())) || 0;
-  }, [products, activeSme.inventoryItems]);
-
-  // Unified ledger: every money movement, classified.
-  const ledger = useMemo<LedgerRow[]>(() => {
-    const rows: LedgerRow[] = [];
-
-    activeSme.sales.forEach((sale) => {
-      const cancelled = isCancelled(sale.status);
-      let cogs = 0;
-      let missing = 0;
-      const items = sale.items?.length
-        ? sale.items
-        : [{ productName: sale.product, quantity: sale.quantity, unitPrice: sale.price, unit: sale.unit || 'pcs', total: sale.total }];
-      items.forEach((item) => {
-        const unitCost = costLookup((item as { productId?: string }).productId, item.productName);
-        if (unitCost > 0) cogs += unitCost * Number(item.quantity || 0);
-        else missing += 1;
-      });
-      rows.push({
-        key: `sale-${sale.id}`,
-        date: safeDate(sale.date),
-        type: 'Sale',
-        description: sale.product || 'Sale',
-        counterparty: sale.customer,
-        category: sale.status || 'Completed',
-        invoiceRef: sale.invoiceNumber,
-        paymentMethod: sale.paymentMethod || 'Cash',
-        status: sale.status || 'Completed',
-        amount: Number(sale.total) || 0,
-        direction: cancelled ? 'none' : 'in',
-        pnl: cancelled ? 'none' : 'revenue',
-        cashFlow: 'operating',
-        cashMoved: !cancelled && isSettled(sale.status, sale.paymentMethod),
-        cogs: cancelled ? 0 : cogs,
-        cogsMissingLines: cancelled ? 0 : missing,
-        note: cancelled ? 'Cancelled' : !isSettled(sale.status, sale.paymentMethod) ? 'Not paid yet — owed by customer' : undefined
-      });
-    });
-
-    (activeSme.purchases || []).forEach((purchase) => {
-      const cancelled = isCancelled(purchase.status);
-      const first = purchase.items?.[0];
-      rows.push({
-        key: `purchase-${purchase.id}`,
-        date: safeDate(purchase.date),
-        type: 'Purchase',
-        description: first ? `${first.productName}${purchase.items!.length > 1 ? ` (+${purchase.items!.length - 1} items)` : ''}` : 'Stock purchase',
-        counterparty: purchase.supplier,
-        category: 'Stock / inventory',
-        invoiceRef: purchase.invoiceRef,
-        paymentMethod: purchase.paymentMethod || 'Cash',
-        status: purchase.status || 'Completed',
-        amount: Number(purchase.totalAmount) || 0,
-        direction: cancelled ? 'none' : 'out',
-        // Stock bought becomes inventory; it is expensed (as COGS) only when sold.
-        pnl: 'none',
-        cashFlow: 'operating',
-        cashMoved: !cancelled && isSettled(purchase.status, purchase.paymentMethod),
-        cogs: 0,
-        cogsMissingLines: 0,
-        note: !isSettled(purchase.status, purchase.paymentMethod) ? 'Not paid yet — owed to supplier' : 'Added to stock; cost counted when sold'
-      });
-    });
-
-    (activeSme.cashIns || []).forEach((cash) => {
-      const cls = classifyCashIn(cash.category || cash.reason);
-      rows.push({
-        key: `cashin-${cash.id}`,
-        date: safeDate(cash.date),
-        type: 'Cash In',
-        description: cash.reason,
-        counterparty: cash.source,
-        category: cash.category || cash.reason,
-        invoiceRef: (cash.metadata?.reference as string) || undefined,
-        paymentMethod: cash.paymentMethod || 'Bank Transfer',
-        status: cash.status || 'Completed',
-        amount: Number(cash.amount) || 0,
-        direction: 'in',
-        pnl: cls.pnl,
-        cashFlow: cls.cashFlow,
-        cashMoved: isSettled(cash.status),
-        cogs: 0,
-        cogsMissingLines: 0,
-        note: cls.note
-      });
-    });
-
-    (activeSme.cashOuts || []).forEach((cash) => {
-      const cls = classifyCashOut(cash.category);
-      rows.push({
-        key: `cashout-${cash.id}`,
-        date: safeDate(cash.date),
-        type: 'Cash Out',
-        description: cash.description,
-        counterparty: (cash.metadata?.payee as string) || undefined,
-        category: cash.category || 'Expense',
-        invoiceRef: (cash.metadata?.voucherRef as string) || undefined,
-        paymentMethod: cash.paymentMethod || 'Cash',
-        status: cash.status || 'Completed',
-        amount: Number(cash.amount) || 0,
-        direction: 'out',
-        pnl: cls.pnl,
-        cashFlow: cls.cashFlow,
-        cashMoved: isSettled(cash.status),
-        cogs: 0,
-        cogsMissingLines: 0,
-        note: cls.note
-      });
-    });
-
-    (activeSme.expenses || []).forEach((expense) => {
-      rows.push({
-        key: `expense-${expense.id}`,
-        date: safeDate(expense.date),
-        type: 'Expense',
-        description: expense.description,
-        category: expense.category,
-        status: 'Completed',
-        amount: Number(expense.amount) || 0,
-        direction: 'out',
-        pnl: 'opex',
-        cashFlow: 'operating',
-        cashMoved: true,
-        cogs: 0,
-        cogsMissingLines: 0
-      });
-    });
-
-    // Milestones are shown in the activity log only; their value is a budget, not a movement of money.
-    (activeSme.otherActivities || []).forEach((act) => {
-      rows.push({
-        key: `activity-${act.id}`,
-        date: safeDate(act.date),
-        type: 'Activity',
-        description: act.title,
-        category: act.category,
-        status: act.status || 'Completed',
-        amount: Number(act.amount) || 0,
-        direction: 'none',
-        pnl: 'none',
-        cashFlow: 'operating',
-        cashMoved: false,
-        cogs: 0,
-        cogsMissingLines: 0,
-        note: act.amount ? 'Budget / contract value — record the actual payment as Cash In or Cash Out' : undefined
-      });
-    });
-
-    return rows.sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [activeSme, costLookup]);
+  // Unified ledger: every money movement, classified (shared with the balance sheet).
+  const ledger = useMemo<LedgerRow[]>(() => buildLedger(activeSme, products), [activeSme, products]);
 
   const filteredByDate = useMemo(() => {
     const start = new Date(`${from}T00:00:00`);
@@ -487,7 +284,7 @@ export default function ReportsWorkspace() {
   const tabsConfig: { id: ReportTab; label: string; icon: React.ReactNode; color: string }[] = [
     { id: 'pnl', label: 'Profit & Loss', icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-600' },
     { id: 'cashflow', label: 'Cash Flow', icon: <ArrowDownLeft className="w-4 h-4" />, color: 'text-teal-600' },
-    { id: 'sales_journal', label: template.journals.sales.label, icon: <ShoppingBag className="w-4 h-4" />, color: 'text-blue-600' },
+    { id: 'sales_journal', label: template.journals.sales.label, icon: <ShoppingBag className="w-4 h-4" />, color: 'text-brand' },
     { id: 'purchases_cogs', label: template.tracksStock ? `${template.journals.purchases.label} & Stock Cost` : template.journals.purchases.label, icon: <Truck className="w-4 h-4" />, color: 'text-amber-600' },
     { id: 'activity_log', label: 'Full Activity Log', icon: <ListChecks className="w-4 h-4" />, color: 'text-purple-600' }
   ];
@@ -599,39 +396,43 @@ export default function ReportsWorkspace() {
   const tabCount = (tab: ReportTab) => tabRows(tab, filteredByDate).length;
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header & export */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">Financial Reports</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Profit, cash flow and journals for <span className="font-semibold text-slate-700">{activeSme.name}</span>, prepared from your recorded activities (not audited).
-          </p>
+    <div className="space-y-5 pb-12">
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BarChart3 className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Financial reports</h1>
+            <p className="truncate text-sm text-white/80">
+              Profit, cash flow and journals for {activeSme.name} — prepared from your records (not audited).
+            </p>
+          </div>
         </div>
-
-        <div className="relative flex items-center gap-2 self-start sm:self-auto">
-          <button type="button" onClick={() => setExportOpen((v) => !v)} disabled={!tabFiltered.length && !statementLines.length} className="accounting-btn-primary">
-            <Download className="w-3.5 h-3.5" />
-            <span>Export {activeTabLabel}</span>
+        <div className="relative flex items-stretch bg-brand-strong">
+          <button
+            type="button"
+            onClick={() => setExportOpen((v) => !v)}
+            disabled={!tabFiltered.length && !statementLines.length}
+            className="cell-btn cell-btn-warning flex-1 border-l border-white/40 disabled:opacity-60"
+          >
+            <Download /> Export {activeTabLabel}
           </button>
           {exportOpen && (
-            <div className="absolute right-0 top-10 z-30 w-48 rounded-[4px] border border-[#cbd5e1] bg-white p-1.5 shadow-xl">
-              <button type="button" onClick={exportPdf} className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <FileText className="h-4 w-4 text-[#2998d6]" />
-                <span>Export PDF</span>
+            <div className="absolute right-0 top-full z-30 w-52 border border-slate-400 bg-white shadow-modal">
+              <button type="button" onClick={exportPdf} className="flex w-full items-center gap-2 border-b border-line px-3 py-2.5 text-sm font-medium text-ink hover:bg-brand-soft">
+                <FileText className="h-4 w-4 text-brand" /> Export PDF
               </button>
-              <button type="button" onClick={exportExcel} className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                <span>Export Excel (.xlsx)</span>
+              <button type="button" onClick={exportExcel} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-medium text-ink hover:bg-brand-soft">
+                <FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel (.xlsx)
               </button>
             </div>
           )}
         </div>
       </div>
 
-      <div className="relative">
-        {/* Report tabs */}
-        <div className="flex items-end overflow-x-auto scrollbar-none z-10 relative space-x-1 sm:space-x-1.5 -mb-[1px]">
+      {/* ===== Report tabs + filters ===== */}
+      <section className="cell-panel">
+        <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400">
           {tabsConfig.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -639,16 +440,13 @@ export default function ReportsWorkspace() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`group relative flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-t-[6px] text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap select-none border-t border-x ${
-                  isActive
-                    ? 'bg-white text-slate-900 font-bold border-[#cbd5e1] border-b-white border-b-2 z-20 -mb-[1px]'
-                    : 'bg-[#f1f5f9] hover:bg-[#e4eaf2] text-[#475569] font-medium border-[#cbd5e1] border-b-[#cbd5e1]'
+                className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                  isActive ? 'bg-brand text-white' : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
                 }`}
               >
-                {isActive && <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#2998d6] rounded-t-[6px]" />}
-                <span className={isActive ? tab.color : 'text-slate-400'}>{tab.icon}</span>
-                <span>{tab.label}</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isActive ? 'bg-[#2998d6] text-white' : 'bg-[#cbd5e1] text-[#334155]'}`}>
+                <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                {tab.label}
+                <span className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
                   {tabCount(tab.id)}
                 </span>
               </button>
@@ -656,245 +454,223 @@ export default function ReportsWorkspace() {
           })}
         </div>
 
-        <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none space-y-6">
-          {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            <div>
-              <label className="accounting-label">Reporting period</label>
-              <select value={period} onChange={(e) => selectPeriod(e.target.value as Period)} className="accounting-select w-full">
-                <option value="day">Today</option>
-                <option value="week">Last 7 days</option>
-                <option value="month">This month to date</option>
-                <option value="quarter">This quarter to date</option>
-                <option value="year">This year to date</option>
-              </select>
-            </div>
-            <div>
-              <label className="accounting-label">Entry type</label>
-              <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | RowType)} className="accounting-select w-full">
-                <option value="all">All types</option>
-                <option value="Sale">Sales</option>
-                <option value="Purchase">Purchases</option>
-                <option value="Cash In">Cash in</option>
-                <option value="Cash Out">Cash out</option>
-                <option value="Expense">Expenses (older entries)</option>
-                <option value="Activity">Activities / milestones</option>
-              </select>
-            </div>
-            <div>
-              <label className="accounting-label">Payment status</label>
-              <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)} className="accounting-select w-full">
-                <option value="all">All</option>
-                <option value="settled">Paid / cash moved</option>
-                <option value="unsettled">Not paid yet (credit, pending)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 pb-2 border-b border-[#e2e8f0]">
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <label className="accounting-label">Date from</label>
-                <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="accounting-input w-36 text-xs" />
-              </div>
-              <div>
-                <label className="accounting-label">Date to</label>
-                <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="accounting-input w-36 text-xs" />
-              </div>
-              <div className="self-end pb-0.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
-                  <CalendarDays className="w-3.5 h-3.5 text-[#2998d6]" />
-                  <span>{filteredByDate.length} entries in period</span>
-                </span>
-              </div>
-            </div>
-            <div className="relative w-full sm:w-64 self-end">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="text" placeholder="Search description, party, ref..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="accounting-input w-full pl-8 text-xs" />
-            </div>
-          </div>
-
-          {/* KPI cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">{template.terms.sales} revenue</span>
-              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-emerald-700">{formatRWF(totals.revenue)}</div>
-              <div className="mt-1 text-[11px] text-slate-500">{totals.salesCount} {template.terms.sales.toLowerCase()} · {formatRWF(totals.receivables)} not paid yet</div>
-            </div>
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Gross profit</span>
-              <div className={`mt-1 text-lg sm:text-xl font-bold font-mono ${totals.grossProfit >= 0 ? 'text-slate-900' : 'text-rose-700'}`}>{formatRWF(totals.grossProfit)}</div>
-              <div className="mt-1 text-[11px] text-slate-500">Margin {totals.grossMargin}% · cost of goods {formatRWF(totals.cogs)}</div>
-            </div>
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Net profit</span>
-              <div className={`mt-1 text-lg sm:text-xl font-bold font-mono ${totals.netProfit >= 0 ? 'text-[#2998d6]' : 'text-rose-700'}`}>{formatRWF(totals.netProfit)}</div>
-              <div className="mt-1 text-[11px] text-slate-500">Net margin {totals.netMargin}% · expenses {formatRWF(totals.opex)}</div>
-            </div>
-            <div className="accounting-card p-4 border-[#cbd5e1]">
-              <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">Net change in cash</span>
-              <div className={`mt-1 text-lg sm:text-xl font-bold font-mono ${totals.netCash >= 0 ? 'text-teal-700' : 'text-rose-700'}`}>{formatRWF(totals.netCash)}</div>
-              <div className="mt-1 text-[11px] text-slate-500">Includes loans & owner money · financing {formatRWF(totals.financing.net)}</div>
-            </div>
-          </div>
-
-          {/* Highlights chosen by the business category template */}
-          {highlights.length > 0 && (
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Highlights for {activeSme.businessType || 'your business'}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                {highlights.map((h) => (
-                  <div key={h.key} className="accounting-card p-4 border-[#cbd5e1]">
-                    <span className="accounting-label text-slate-500 font-bold">{h.label}</span>
-                    <div className="mt-1 text-lg font-bold font-mono text-slate-900">{h.value ?? '—'}</div>
-                    {h.hint && <div className="mt-1 text-[11px] text-slate-500">{h.hint}</div>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {totals.cogsMissingLines > 0 && (
-            <div className="flex items-start gap-2 rounded-[4px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                {totals.cogsMissingLines} sold item line(s) have no cost price, so cost of goods sold is understated and profit is overstated.
-                Add a cost price to those products in Inventory to fix this.
-              </span>
-            </div>
-          )}
-
-          {/* Statement for the active tab */}
-          {statementLines.length > 0 && (
-            <div className="accounting-card p-4 sm:p-5 border-[#cbd5e1]">
-              <h3 className="text-sm font-bold text-slate-800 mb-3">{activeTabLabel} statement · {from} to {to}</h3>
-              <table className="w-full max-w-xl text-xs">
-                <tbody className="divide-y divide-[#e2e8f0]">
-                  {statementLines.map((line, idx) => (
-                    <tr key={`${line.label}-${idx}`} className={line.strong ? 'bg-slate-50' : ''}>
-                      <td className={`py-1.5 ${line.indent ? 'pl-5 text-slate-500' : 'pl-2'} ${line.strong ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{line.label}</td>
-                      <td className={`py-1.5 pr-2 text-right font-mono ${line.strong ? 'font-bold' : ''} ${line.amount < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
-                        {line.amount < 0 ? `(${formatRWF(Math.abs(line.amount))})` : formatRWF(line.amount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {activeTab === 'cashflow' && (
-                <p className="mt-3 text-[11px] text-slate-500">
-                  Only money that actually moved is counted. Credit sales and purchases appear here when you record the payment (Cash In "Payment collected…" or Cash Out "Payment to supplier…").
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Trend chart */}
-          {(activeTab === 'pnl' || activeTab === 'sales_journal') && (
-            <div className="accounting-card p-4 sm:p-5 border-[#cbd5e1]">
-              <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#e2e8f0]">
-                <BarChart3 className="w-4 h-4 text-[#2998d6]" />
-                <h3 className="text-sm font-bold text-slate-800">Revenue, costs and profit ({from} to {to})</h3>
-              </div>
-              <div className="h-64 sm:h-72 w-full">
-                {chartData.length ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} barGap={4}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                      <YAxis
-                        tick={{ fontSize: 10, fill: '#64748b' }}
-                        axisLine={{ stroke: '#cbd5e1' }}
-                        tickLine={false}
-                        tickFormatter={(value) => (Math.abs(value) >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : `${Math.round(value / 1000)}K`)}
-                      />
-                      <Tooltip formatter={(value) => formatRWF(Number(value))} contentStyle={{ borderRadius: 4, border: '1px solid #cbd5e1', fontSize: 12 }} />
-                      <Legend />
-                      <Bar dataKey="Revenue" fill="#2998d6" radius={[2, 2, 0, 0]} />
-                      <Bar dataKey="Costs" fill="#94a3b8" radius={[2, 2, 0, 0]} />
-                      <Bar dataKey="Profit" fill="#10b981" radius={[2, 2, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                    No sales or expenses in this period. Record them in Business Activities.
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Entries table */}
-          <div>
-            <label className="accounting-label font-bold text-slate-800 text-sm mb-2 block">Entries ({tabFiltered.length})</label>
-            <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Type</th>
-                    <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 px-3">Party</th>
-                    <th className="py-2.5 px-3">Category</th>
-                    <th className="py-2.5 px-3">Payment</th>
-                    <th className="py-2.5 px-3">Treated as</th>
-                    <th className="py-2.5 px-3 text-right">Amount (FRW)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#e2e8f0] bg-white">
-                  {tabFiltered.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">No entries match the selected filters.</td>
-                    </tr>
-                  ) : (
-                    tabFiltered.map((row) => {
-                      const value = signed(row);
-                      return (
-                        <tr key={row.key} className="hover:bg-slate-50/70 align-top">
-                          <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
-                            {row.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </td>
-                          <td className="py-2 px-3 whitespace-nowrap">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TYPE_BADGE[row.type]}`}>{row.type}</span>
-                          </td>
-                          <td className="py-2 px-3 max-w-xs">
-                            <div className="font-semibold text-slate-900 truncate">{row.description}</div>
-                            {row.invoiceRef && <div className="font-mono text-[10px] text-slate-400">{row.invoiceRef}</div>}
-                          </td>
-                          <td className="py-2 px-3 text-slate-600">{row.counterparty || '—'}</td>
-                          <td className="py-2 px-3 text-slate-600">{row.category || '—'}</td>
-                          <td className="py-2 px-3 whitespace-nowrap">
-                            <div className="text-slate-600">{row.paymentMethod || '—'}</div>
-                            {row.direction !== 'none' && (
-                              <div className={`text-[10px] font-semibold ${row.cashMoved ? 'text-emerald-600' : 'text-amber-600'}`}>
-                                {row.cashMoved ? 'Paid' : row.status === 'Cancelled' ? 'Cancelled' : 'Not paid yet'}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-2 px-3 text-slate-600">
-                            <div>{PNL_LABEL[row.pnl]}</div>
-                            {row.note && <div className="text-[10px] text-slate-400">{row.note}</div>}
-                          </td>
-                          <td className="py-2 px-3 text-right font-mono font-bold whitespace-nowrap">
-                            {row.direction === 'none' ? (
-                              <span className="text-slate-400">{row.amount ? formatRWF(row.amount) : '—'}</span>
-                            ) : value >= 0 ? (
-                              <span className="text-emerald-700">+{formatRWF(value)}</span>
-                            ) : (
-                              <span className="text-rose-700">-{formatRWF(Math.abs(value))}</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+        <div className="cell-toolbar">
+          <select value={period} onChange={(e) => selectPeriod(e.target.value as Period)} className="w-48 px-3" aria-label="Reporting period">
+            <option value="day">Today</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">This month to date</option>
+            <option value="quarter">This quarter to date</option>
+            <option value="year">This year to date</option>
+          </select>
+          <label className="flex items-center bg-white pl-3 text-xs font-semibold text-slate-500">
+            From
+            <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40 px-2" />
+          </label>
+          <label className="flex items-center bg-white pl-3 text-xs font-semibold text-slate-500">
+            To
+            <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40 px-2" />
+          </label>
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | RowType)} className="w-44 px-3" aria-label="Entry type">
+            <option value="all">All entry types</option>
+            <option value="Sale">Sales</option>
+            <option value="Purchase">Purchases</option>
+            <option value="Cash In">Cash in</option>
+            <option value="Cash Out">Cash out</option>
+            <option value="Expense">Expenses (older)</option>
+            <option value="Activity">Activities</option>
+          </select>
+          <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)} className="w-48 px-3" aria-label="Payment status">
+            <option value="all">Any payment status</option>
+            <option value="settled">Paid / cash moved</option>
+            <option value="unsettled">Not paid yet</option>
+          </select>
+          <div className="relative min-w-[200px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input type="text" placeholder="Search description, party, ref…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3" />
           </div>
         </div>
+        <div className="flex items-center gap-2 border-b border-slate-300 bg-surface px-4 py-2 text-sm text-slate-600">
+          <CalendarDays className="h-4 w-4 text-brand" />
+          <strong className="font-mono text-ink">{filteredByDate.length}</strong> entries between {from} and {to}
+        </div>
+
+        {/* KPIs */}
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head">{template.terms.sales} revenue</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(totals.revenue)}</div>
+            <div className="stat-hint">{totals.salesCount} {template.terms.sales.toLowerCase()} · {formatRWF(totals.receivables)} unpaid</div>
+          </div>
+          <div>
+            <div className="stat-head">Gross profit</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.grossProfit >= 0 ? '' : 'text-danger'}`}>{formatRWF(totals.grossProfit)}</div>
+            <div className="stat-hint">Margin {totals.grossMargin}% · cost of goods {formatRWF(totals.cogs)}</div>
+          </div>
+          <div>
+            <div className="stat-head">Net profit</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.netProfit >= 0 ? 'text-brand' : 'text-danger'}`}>{formatRWF(totals.netProfit)}</div>
+            <div className="stat-hint">Margin {totals.netMargin}% · expenses {formatRWF(totals.opex)}</div>
+          </div>
+          <div>
+            <div className="stat-head">Net change in cash</div>
+            <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.netCash >= 0 ? 'text-teal-700' : 'text-danger'}`}>{formatRWF(totals.netCash)}</div>
+            <div className="stat-hint">Includes loans & owner money ({formatRWF(totals.financing.net)})</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Highlights from the business category template */}
+      {highlights.length > 0 && (
+        <section className="cell-panel">
+          <div className="cell-title"><h2>Highlights for {activeSme.businessType || 'your business'}</h2></div>
+          <div className="grid grid-cols-1 sm:grid-cols-3">
+            {highlights.map((h) => (
+              <div key={h.key} className="border-b border-r border-slate-300 px-4 py-3 last:border-r-0">
+                <div className="text-sm font-semibold text-slate-600">{h.label}</div>
+                <div className="mt-1 font-mono text-xl font-bold text-ink">{h.value ?? '—'}</div>
+                {h.hint && <div className="mt-0.5 text-xs text-slate-500">{h.hint}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {totals.cogsMissingLines > 0 && (
+        <div className="flex items-start gap-2 border border-warning-line border-l-4 border-l-warning bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {totals.cogsMissingLines} sold item line(s) have no cost price, so cost of goods is understated and profit overstated.
+            Add a cost price to those products to fix this.
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        {/* Statement */}
+        {statementLines.length > 0 && (
+          <section className="cell-panel">
+            <div className="cell-title"><h2>{activeTabLabel} statement</h2><small>{from} → {to}</small></div>
+            <table className="cell-table">
+              <tbody>
+                {statementLines.map((line, idx) => (
+                  <tr key={`${line.label}-${idx}`} className={line.strong ? '!bg-brand-soft' : ''}>
+                    <td className={`${line.indent ? 'pl-8 text-slate-600' : ''} ${line.strong ? 'font-bold text-ink' : ''}`}>{line.label}</td>
+                    <td className={`w-44 whitespace-nowrap text-right font-mono ${line.strong ? 'font-bold' : ''} ${line.amount < 0 ? 'text-danger' : ''}`}>
+                      {line.amount < 0 ? `(${formatRWF(Math.abs(line.amount))})` : formatRWF(line.amount || 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {activeTab === 'cashflow' && (
+              <p className="border-t border-slate-300 px-4 py-3 text-xs text-slate-600">
+                Only money that actually moved is counted. Credit sales and purchases appear when you record the payment.
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Trend chart */}
+        {(activeTab === 'pnl' || activeTab === 'sales_journal') && (
+          <section className={`cell-panel ${statementLines.length > 0 ? '' : 'xl:col-span-2'}`}>
+            <div className="cell-title"><h2 className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Revenue, costs and profit</h2><small>{from} → {to}</small></div>
+            <div className="h-72 w-full p-4">
+              {chartData.length ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} barGap={4}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.line} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: colors.axis }} axisLine={{ stroke: colors.line }} tickLine={false} />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: colors.axis }}
+                      axisLine={{ stroke: colors.line }}
+                      tickLine={false}
+                      tickFormatter={(value) => (Math.abs(value) >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : `${Math.round(value / 1000)}K`)}
+                    />
+                    <Tooltip formatter={(value) => formatRWF(Number(value))} contentStyle={{ borderRadius: 0, border: `1px solid ${colors.line}`, fontSize: 12 }} />
+                    <Legend />
+                    <Bar dataKey="Revenue" fill={colors.brand} />
+                    <Bar dataKey="Costs" fill={colors.muted} />
+                    <Bar dataKey="Profit" fill={colors.success} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                  No sales or expenses in this period. Record them in Business Activities.
+                </div>
+              )}
+            </div>
+          </section>
+        )}
       </div>
+
+      {/* Entries */}
+      <section className="cell-panel">
+        <div className="cell-title"><h2>Entries ({tabFiltered.length})</h2><small>{activeTabLabel}</small></div>
+        <div className="overflow-x-auto">
+          <table className="cell-table min-w-[980px]">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Party</th>
+                <th>Category</th>
+                <th>Payment</th>
+                <th>Treated as</th>
+                <th className="text-right">Amount (FRW)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tabFiltered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-slate-500">No entries match the selected filters.</td>
+                </tr>
+              ) : (
+                tabFiltered.map((row) => {
+                  const value = signed(row);
+                  return (
+                    <tr key={row.key} className="align-top">
+                      <td className="whitespace-nowrap font-mono text-sm">
+                        {row.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className={`border px-2 py-0.5 text-xs font-semibold ${TYPE_BADGE[row.type]}`}>{row.type}</span>
+                      </td>
+                      <td className="max-w-xs">
+                        <div className="truncate font-semibold">{row.description}</div>
+                        {row.invoiceRef && <div className="font-mono text-xs text-slate-500">{row.invoiceRef}</div>}
+                      </td>
+                      <td className="text-slate-700">{row.counterparty || '—'}</td>
+                      <td className="text-slate-700">{row.category || '—'}</td>
+                      <td className="whitespace-nowrap">
+                        <div className="text-slate-700">{row.paymentMethod || '—'}</div>
+                        {row.direction !== 'none' && (
+                          <div className={`text-xs font-semibold ${row.cashMoved ? 'text-success' : 'text-warning'}`}>
+                            {row.cashMoved ? 'Paid' : row.status === 'Cancelled' ? 'Cancelled' : 'Not paid yet'}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-slate-700">
+                        <div>{PNL_LABEL[row.pnl]}</div>
+                        {row.note && <div className="text-xs text-slate-500">{row.note}</div>}
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">
+                        {row.direction === 'none' ? (
+                          <span className="text-slate-400">{row.amount ? formatRWF(row.amount) : '—'}</span>
+                        ) : value >= 0 ? (
+                          <span className="text-success">+{formatRWF(value)}</span>
+                        ) : (
+                          <span className="text-danger">-{formatRWF(Math.abs(value))}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

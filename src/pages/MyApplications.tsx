@@ -70,8 +70,8 @@ const getStatusBadge = (status: string) => {
     case 'under_review':
       return {
         label: 'Under Review',
-        bg: 'bg-sky-50 text-[#0284c7] border-sky-200',
-        icon: <Activity className="w-3.5 h-3.5 text-[#0284c7] animate-pulse" />
+        bg: 'bg-sky-50 text-info border-sky-200',
+        icon: <Activity className="w-3.5 h-3.5 text-info animate-pulse" />
       };
     case 'rejected':
       return {
@@ -217,18 +217,18 @@ export default function MyApplications() {
     <div className="space-y-6 font-sans pb-16">
       {/* Toast popup */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-[#1a2332] text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-200 border border-[#2d3b4e]">
-          <Sparkles className="w-4.5 h-4.5 text-[#38bdf8] shrink-0" />
+        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-header text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-200 border border-header-line">
+          <Sparkles className="w-4.5 h-4.5 text-sky-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#e2e8f0]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-line">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#1e293b] font-heading flex items-center gap-2.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink font-heading flex items-center gap-2.5">
             <span>My Credit &amp; Financing Applications</span>
-            <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0284c7] border border-sky-200">
+            <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-info border border-sky-200">
               {applications.length} {applications.length === 1 ? 'Dossier' : 'Dossiers'}
             </span>
           </h1>
@@ -245,13 +245,13 @@ export default function MyApplications() {
             className="accounting-btn-secondary !h-9 !text-xs !px-3.5 flex items-center gap-1.5"
             title="Synchronize status with bank servers"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isRefreshingApps ? 'animate-spin text-[#2998d6]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isRefreshingApps ? 'animate-spin text-brand' : ''}`} />
             <span>{isRefreshingApps ? 'Syncing...' : 'Refresh Status'}</span>
           </button>
 
           <Link
             to="/opportunity-hub"
-            className="accounting-btn-primary !h-9 !text-xs !px-4 flex items-center gap-1.5 shadow-xs"
+            className="accounting-btn-primary !h-9 !text-xs !px-4 flex items-center gap-1.5 shadow-sm"
           >
             <Coins className="w-3.5 h-3.5" />
             <span>Opportunity Catalog</span>
@@ -264,17 +264,17 @@ export default function MyApplications() {
         {/* All */}
         <div
           onClick={() => setAppStatusFilter('all')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex flex-col justify-between ${
-            appStatusFilter === 'all' ? 'border-[#2998d6] ring-2 ring-[#2998d6]/30 shadow-xs' : ''
+          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex flex-col justify-between ${
+            appStatusFilter === 'all' ? 'border-brand ring-2 ring-brand/30 shadow-sm' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">All Applications</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">All Applications</span>
             <FileText className="w-4 h-4 text-slate-400" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
             <span className="text-2xl font-bold font-mono text-slate-900">{applicationStats.total}</span>
-            <span className="text-[10px] text-slate-400">Total made</span>
+            <span className="text-xs text-slate-400">Total made</span>
           </div>
         </div>
 
@@ -282,33 +282,33 @@ export default function MyApplications() {
         <div
           onClick={() => setAppStatusFilter('pending')}
           className={`accounting-card p-4 transition-all cursor-pointer hover:border-amber-400 flex flex-col justify-between ${
-            appStatusFilter === 'pending' ? 'border-amber-400 ring-2 ring-amber-400/30 bg-amber-50/20 shadow-xs' : ''
+            appStatusFilter === 'pending' ? 'border-amber-400 ring-2 ring-amber-400/30 bg-amber-50/20 shadow-sm' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Pending</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
             <span className="text-2xl font-bold font-mono text-amber-700">{applicationStats.pending}</span>
-            <span className="text-[10px] text-amber-600/80">Intake queue</span>
+            <span className="text-xs text-amber-600/80">Intake queue</span>
           </div>
         </div>
 
         {/* Under Review */}
         <div
           onClick={() => setAppStatusFilter('under_review')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-[#2998d6] flex flex-col justify-between ${
-            appStatusFilter === 'under_review' ? 'border-[#2998d6] ring-2 ring-[#2998d6]/30 bg-sky-50/20 shadow-xs' : ''
+          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex flex-col justify-between ${
+            appStatusFilter === 'under_review' ? 'border-brand ring-2 ring-brand/30 bg-sky-50/20 shadow-sm' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#0284c7]">Under Review</span>
-            <Activity className="w-4 h-4 text-[#0284c7]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-info">Under Review</span>
+            <Activity className="w-4 h-4 text-info" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-[#0284c7]">{applicationStats.underReview}</span>
-            <span className="text-[10px] text-[#0284c7]/80">With committee</span>
+            <span className="text-2xl font-bold font-mono text-info">{applicationStats.underReview}</span>
+            <span className="text-xs text-info/80">With committee</span>
           </div>
         </div>
 
@@ -316,16 +316,16 @@ export default function MyApplications() {
         <div
           onClick={() => setAppStatusFilter('completed')}
           className={`accounting-card p-4 transition-all cursor-pointer hover:border-emerald-500 flex flex-col justify-between ${
-            appStatusFilter === 'completed' ? 'border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 shadow-xs' : ''
+            appStatusFilter === 'completed' ? 'border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 shadow-sm' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Completed</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Completed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
             <span className="text-2xl font-bold font-mono text-emerald-700">{applicationStats.completed}</span>
-            <span className="text-[10px] text-emerald-600/80">Approved</span>
+            <span className="text-xs text-emerald-600/80">Approved</span>
           </div>
         </div>
 
@@ -333,16 +333,16 @@ export default function MyApplications() {
         <div
           onClick={() => setAppStatusFilter('rejected')}
           className={`accounting-card p-4 transition-all cursor-pointer hover:border-rose-400 flex flex-col justify-between ${
-            appStatusFilter === 'rejected' ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20 shadow-xs' : ''
+            appStatusFilter === 'rejected' ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20 shadow-sm' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">Rejected</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-rose-700">Rejected</span>
             <AlertCircle className="w-4 h-4 text-rose-500" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
             <span className="text-2xl font-bold font-mono text-rose-700">{applicationStats.rejected}</span>
-            <span className="text-[10px] text-rose-600/80">Needs revision</span>
+            <span className="text-xs text-rose-600/80">Needs revision</span>
           </div>
         </div>
       </div>
@@ -365,12 +365,12 @@ export default function MyApplications() {
                 onClick={() => setAppStatusFilter(pill.id as any)}
                 className={`px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isPillActive
-                    ? 'bg-[#1a2332] text-white shadow-xs'
+                    ? 'bg-header text-white shadow-sm'
                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <span>{pill.label}</span>
-                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+                <span className={`text-xs font-mono font-bold px-1.5 py-0.2 rounded-full ${
                   isPillActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                 }`}>
                   {pill.count}
@@ -438,7 +438,7 @@ export default function MyApplications() {
             <div
               key={app.id}
               className={`accounting-card overflow-hidden transition-all duration-150 ${
-                isExpanded ? 'border-[#2998d6] shadow-md' : 'border-[#cbd5e1] hover:border-[#2998d6] shadow-sm'
+                isExpanded ? 'border-brand shadow-md' : 'border-slate-300 hover:border-brand shadow-sm'
               }`}
             >
               <button
@@ -449,14 +449,14 @@ export default function MyApplications() {
                 <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-bold bg-[#1a2332] text-white px-2.5 py-0.5 rounded uppercase tracking-wider font-mono">
+                      <span className="text-xs font-bold bg-header text-white px-2.5 py-0.5 rounded uppercase tracking-wider font-mono">
                         {matchedOpp?.category || 'Financing Facility'}
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10.5px] font-bold uppercase tracking-wider border ${statusBadge.bg}`}>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border ${statusBadge.bg}`}>
                         {statusBadge.icon}
                         <span>{statusBadge.label}</span>
                       </span>
-                      <span className="text-[10.5px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
+                      <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
                         Ref: #{app.id.slice(0, 8).toUpperCase()}
                       </span>
                     </div>
@@ -468,9 +468,9 @@ export default function MyApplications() {
                       <ChevronRight className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-sans">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 font-sans">
                       <span className="flex items-center gap-1 font-semibold text-slate-800">
-                        <Building2 className="w-3.5 h-3.5 text-[#2998d6]" />
+                        <Building2 className="w-3.5 h-3.5 text-brand" />
                         <span>{app.institution || matchedOpp?.institution || 'Credit Institution'}</span>
                       </span>
                       <span>•</span>
@@ -481,7 +481,7 @@ export default function MyApplications() {
                       {missingDocsCount > 0 ? (
                         <>
                           <span>•</span>
-                          <span className="text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[10px] flex items-center gap-1">
+                          <span className="text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-xs flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
                             {missingDocsCount} required
                           </span>
@@ -489,7 +489,7 @@ export default function MyApplications() {
                       ) : (
                         <>
                           <span>•</span>
-                          <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px] flex items-center gap-1">
+                          <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-xs flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             Complete
                           </span>
@@ -500,13 +500,13 @@ export default function MyApplications() {
 
                   <div className="flex flex-wrap items-center gap-3 xl:justify-end">
                     <div className="min-w-[124px]">
-                      <span className="text-[9px] text-slate-400 uppercase font-semibold block">Requested</span>
+                      <span className="text-xs text-slate-400 uppercase font-semibold block">Requested</span>
                       <strong className="text-sm font-bold text-slate-900 block mt-0.5 font-mono">
                         {app.requestedAmount ? formatRWF(app.requestedAmount) : (matchedOpp?.maxFunding || 'Discretionary')}
                       </strong>
                     </div>
                     <div className="min-w-[110px]">
-                      <span className="text-[9px] text-slate-400 uppercase font-semibold block">Term</span>
+                      <span className="text-xs text-slate-400 uppercase font-semibold block">Term</span>
                       <strong className="text-sm font-bold text-slate-700 block mt-0.5 font-mono">
                         {app.termMonths ? `${app.termMonths}M` : (matchedOpp?.loanTerm ? `${matchedOpp.loanTerm}M` : '24M')}
                       </strong>
@@ -518,12 +518,12 @@ export default function MyApplications() {
               {isExpanded && (
                 <div className="px-4 pb-5 sm:px-5 sm:pb-6 space-y-6 border-t border-slate-150 pt-5">
                   <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-4 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider">
                       <span className="flex items-center gap-1.5">
-                        <Activity className="w-3.5 h-3.5 text-[#2998d6]" />
+                        <Activity className="w-3.5 h-3.5 text-brand" />
                         Underwriting Audit Pipeline
                       </span>
-                      <span className="text-[10px] text-slate-500 font-mono font-medium">
+                      <span className="text-xs text-slate-500 font-mono font-medium">
                         {statusCategory === 'completed'
                           ? '100% Completed'
                           : statusCategory === 'under_review'
@@ -536,33 +536,33 @@ export default function MyApplications() {
 
                     <div className="grid grid-cols-4 gap-2 pt-2">
                       <div className="flex flex-col items-center text-center space-y-1">
-                        <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs font-bold text-xs ring-4 ring-emerald-100">
+                        <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm font-bold text-xs ring-4 ring-emerald-100">
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </div>
-                        <span className="text-[10.5px] font-bold text-slate-900 leading-tight">1. Lodged</span>
-                        <span className="text-[9px] text-slate-400 font-mono hidden sm:block">Application Received</span>
+                        <span className="text-xs font-bold text-slate-900 leading-tight">1. Lodged</span>
+                        <span className="text-xs text-slate-400 font-mono hidden sm:block">Application Received</span>
                       </div>
 
                       <div className="flex flex-col items-center text-center space-y-1">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-xs transition-all ${
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all ${
                           statusCategory === 'pending'
                             ? 'bg-amber-500 text-white ring-4 ring-amber-100 animate-pulse'
                             : 'bg-emerald-600 text-white ring-4 ring-emerald-100'
                         }`}>
                           {statusCategory === 'pending' ? <Clock className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </div>
-                        <span className={`text-[10.5px] font-bold leading-tight ${statusCategory === 'pending' ? 'text-amber-700' : 'text-slate-900'}`}>
+                        <span className={`text-xs font-bold leading-tight ${statusCategory === 'pending' ? 'text-amber-700' : 'text-slate-900'}`}>
                           2. Intake
                         </span>
-                        <span className="text-[9px] text-slate-400 font-mono hidden sm:block">
+                        <span className="text-xs text-slate-400 font-mono hidden sm:block">
                           {statusCategory === 'pending' ? 'Screening Active' : 'Verified'}
                         </span>
                       </div>
 
                       <div className="flex flex-col items-center text-center space-y-1">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-xs transition-all ${
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all ${
                           statusCategory === 'under_review'
-                            ? 'bg-[#2998d6] text-white ring-4 ring-sky-100 animate-pulse'
+                            ? 'bg-brand text-white ring-4 ring-sky-100 animate-pulse'
                             : statusCategory === 'completed'
                             ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
                             : statusCategory === 'rejected'
@@ -579,18 +579,18 @@ export default function MyApplications() {
                             <Clock className="w-3.5 h-3.5 text-slate-400" />
                           )}
                         </div>
-                        <span className={`text-[10.5px] font-bold leading-tight ${
-                          statusCategory === 'under_review' ? 'text-[#0284c7]' : statusCategory === 'rejected' ? 'text-rose-700' : 'text-slate-900'
+                        <span className={`text-xs font-bold leading-tight ${
+                          statusCategory === 'under_review' ? 'text-info' : statusCategory === 'rejected' ? 'text-rose-700' : 'text-slate-900'
                         }`}>
                           3. Risk Audit
                         </span>
-                        <span className="text-[9px] text-slate-400 font-mono hidden sm:block">
+                        <span className="text-xs text-slate-400 font-mono hidden sm:block">
                           {statusCategory === 'under_review' ? 'Under Review' : statusCategory === 'rejected' ? 'Findings Raised' : 'Committee Audit'}
                         </span>
                       </div>
 
                       <div className="flex flex-col items-center text-center space-y-1">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-xs transition-all ${
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all ${
                           statusCategory === 'completed'
                             ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
                             : statusCategory === 'rejected'
@@ -605,12 +605,12 @@ export default function MyApplications() {
                             <Lock className="w-3 h-3 text-slate-400" />
                           )}
                         </div>
-                        <span className={`text-[10.5px] font-bold leading-tight ${
+                        <span className={`text-xs font-bold leading-tight ${
                           statusCategory === 'completed' ? 'text-emerald-700' : statusCategory === 'rejected' ? 'text-rose-700' : 'text-slate-400'
                         }`}>
                           4. Decision
                         </span>
-                        <span className="text-[9px] text-slate-400 font-mono hidden sm:block">
+                        <span className="text-xs text-slate-400 font-mono hidden sm:block">
                           {statusCategory === 'completed' ? 'Completed & Approved' : statusCategory === 'rejected' ? 'Declined' : 'Pending Review'}
                         </span>
                       </div>
@@ -621,10 +621,10 @@ export default function MyApplications() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <div>
                         <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 font-sans">
-                          <ShieldCheck className="w-4 h-4 text-[#2998d6]" />
+                          <ShieldCheck className="w-4 h-4 text-brand" />
                           Program Requirements &amp; Verification Documents
                         </h4>
-                        <p className="text-[10.5px] text-slate-500 font-sans mt-0.5">
+                        <p className="text-xs text-slate-500 font-sans mt-0.5">
                           Mandatory conditions verified against your SME submission.
                         </p>
                       </div>
@@ -632,9 +632,9 @@ export default function MyApplications() {
                       <button
                         type="button"
                         onClick={() => openUploadDocModal(app)}
-                        className="accounting-btn-secondary !h-7 !text-[11px] !px-2.5 self-start sm:self-auto flex items-center gap-1.5 cursor-pointer"
+                        className="accounting-btn-secondary !h-7 !text-xs !px-2.5 self-start sm:self-auto flex items-center gap-1.5 cursor-pointer"
                       >
-                        <FilePlus className="w-3.5 h-3.5 text-[#2998d6]" />
+                        <FilePlus className="w-3.5 h-3.5 text-brand" />
                         <span>Upload Additional File</span>
                       </button>
                     </div>
@@ -667,25 +667,25 @@ export default function MyApplications() {
                                 <div>
                                   <h5 className="text-xs font-bold text-slate-900 leading-tight">{reqDoc}</h5>
                                   {isProvided ? (
-                                    <div className="mt-1 text-[10px] text-slate-500 font-mono space-y-0.5">
+                                    <div className="mt-1 text-xs text-slate-500 font-mono space-y-0.5">
                                       <p className="truncate text-slate-700 font-semibold max-w-[240px]">{matchedUploadedDoc.fileName}</p>
                                       <p className="text-slate-400">
                                         {formatFileSize(matchedUploadedDoc.sizeBytes)} · Uploaded: {new Date(matchedUploadedDoc.uploadedAt || Date.now()).toLocaleDateString()}
                                       </p>
                                     </div>
                                   ) : (
-                                    <p className="text-[10.5px] text-amber-700 mt-1">Mandatory underwriting requirement pending submission.</p>
+                                    <p className="text-xs text-amber-700 mt-1">Mandatory underwriting requirement pending submission.</p>
                                   )}
                                 </div>
                               </div>
 
                               <div>
                                 {isProvided ? (
-                                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
                                     Submitted
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
                                     Required
                                   </span>
                                 )}
@@ -693,7 +693,7 @@ export default function MyApplications() {
                             </div>
 
                             <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
-                              <span className="text-[9.5px] text-slate-400 font-mono">
+                              <span className="text-xs text-slate-400 font-mono">
                                 {isProvided ? 'Verified Format' : 'Accepted: PDF, Office, Img (<=10MB)'}
                               </span>
 
@@ -701,16 +701,16 @@ export default function MyApplications() {
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadDoc(matchedUploadedDoc)}
-                                  className="px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded transition flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded transition flex items-center gap-1 cursor-pointer"
                                 >
-                                  <Download className="w-3 h-3 text-[#2998d6]" />
+                                  <Download className="w-3 h-3 text-brand" />
                                   <span>Download</span>
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => openUploadDocModal(app, reqDoc)}
-                                  className="px-2.5 py-1 text-[10.5px] font-bold text-white bg-[#2998d6] hover:bg-[#1f85be] rounded shadow-2xs transition flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-bold text-white bg-brand hover:bg-brand-hover rounded shadow-sm transition flex items-center gap-1 cursor-pointer"
                                 >
                                   <UploadCloud className="w-3 h-3" />
                                   <span>Upload Now</span>
@@ -724,7 +724,7 @@ export default function MyApplications() {
 
                     {extraUploadedDocs.length > 0 && (
                       <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
+                        <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
                           <Paperclip className="w-3.5 h-3.5 text-slate-400" />
                           Additional Supporting Attachments ({extraUploadedDocs.length})
                         </span>
@@ -732,15 +732,15 @@ export default function MyApplications() {
                           {extraUploadedDocs.map((extraDoc, idx) => (
                             <div key={idx} className="p-2.5 bg-white rounded border border-slate-200 flex items-center justify-between text-xs">
                               <div className="truncate mr-2">
-                                <strong className="block text-[11px] text-slate-800 font-semibold truncate">{extraDoc.documentType}</strong>
-                                <span className="text-[9.5px] text-slate-400 font-mono">{extraDoc.fileName} · {formatFileSize(extraDoc.sizeBytes)}</span>
+                                <strong className="block text-xs text-slate-800 font-semibold truncate">{extraDoc.documentType}</strong>
+                                <span className="text-xs text-slate-400 font-mono">{extraDoc.fileName} · {formatFileSize(extraDoc.sizeBytes)}</span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => handleDownloadDoc(extraDoc)}
-                                className="px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 shrink-0 flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 shrink-0 flex items-center gap-1 cursor-pointer"
                               >
-                                <Download className="w-3 h-3 text-[#2998d6]" />
+                                <Download className="w-3 h-3 text-brand" />
                                 <span>Download</span>
                               </button>
                             </div>
@@ -750,16 +750,16 @@ export default function MyApplications() {
                     )}
 
                     <div className="p-3.5 bg-slate-50/80 border border-slate-200 rounded-lg space-y-2">
-                      <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block font-sans">
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block font-sans">
                         SME Profile Underwriting Standard Matching
                       </span>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                         <div className="p-2.5 bg-white rounded border border-slate-200 space-y-0.5">
-                          <span className="text-[9px] text-slate-400 block uppercase font-semibold">Min Health Score</span>
+                          <span className="text-xs text-slate-400 block uppercase font-semibold">Min Health Score</span>
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-800 font-mono">{matchedOpp?.minHealthScore || 60}% Req</span>
-                            <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded font-mono ${
+                            <span className={`text-xs font-bold px-1.5 py-0.2 rounded font-mono ${
                               (app.smeHealth || activeSme.healthScore) >= (matchedOpp?.minHealthScore || 60)
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -770,13 +770,13 @@ export default function MyApplications() {
                         </div>
 
                         <div className="p-2.5 bg-white rounded border border-slate-200 space-y-0.5">
-                          <span className="text-[9px] text-slate-400 block uppercase font-semibold">Loan Readiness</span>
+                          <span className="text-xs text-slate-400 block uppercase font-semibold">Loan Readiness</span>
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-800 font-mono">{matchedOpp?.minReadinessScore || 65}% Req</span>
-                            <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded font-mono ${
+                            <span className={`text-xs font-bold px-1.5 py-0.2 rounded font-mono ${
                               (app.smeReadiness || calculatedReadiness) >= (matchedOpp?.minReadinessScore || 65)
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-sky-50 text-[#0284c7] border border-sky-200'
+                                : 'bg-sky-50 text-info border border-sky-200'
                             }`}>
                               {app.smeReadiness || calculatedReadiness}% Index
                             </span>
@@ -784,24 +784,24 @@ export default function MyApplications() {
                         </div>
 
                         <div className="p-2.5 bg-white rounded border border-slate-200 space-y-0.5">
-                          <span className="text-[9px] text-slate-400 block uppercase font-semibold">RDB / Tax Status</span>
+                          <span className="text-xs text-slate-400 block uppercase font-semibold">RDB / Tax Status</span>
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-800 text-[11px] truncate">
+                            <span className="font-bold text-slate-800 text-xs truncate">
                               {matchedOpp?.taxCompliance ? 'RRA Clearance' : 'Registered SME'}
                             </span>
-                            <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded font-mono">
+                            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded font-mono">
                               Pass
                             </span>
                           </div>
                         </div>
 
                         <div className="p-2.5 bg-white rounded border border-slate-200 space-y-0.5">
-                          <span className="text-[9px] text-slate-400 block uppercase font-semibold">Security Structure</span>
+                          <span className="text-xs text-slate-400 block uppercase font-semibold">Security Structure</span>
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-800 text-[11px] truncate" title={matchedOpp?.collateralRequired ? (matchedOpp.collateralType || 'Asset Pledge') : 'Unsecured'}>
+                            <span className="font-bold text-slate-800 text-xs truncate" title={matchedOpp?.collateralRequired ? (matchedOpp.collateralType || 'Asset Pledge') : 'Unsecured'}>
                               {matchedOpp?.collateralRequired ? (matchedOpp.collateralType || 'Asset Pledge') : 'No Collateral'}
                             </span>
-                            <span className="text-[9px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded font-mono">
+                            <span className="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded font-mono">
                               Standard
                             </span>
                           </div>
@@ -813,32 +813,32 @@ export default function MyApplications() {
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-slate-700 uppercase tracking-widest flex items-center gap-1.5 font-sans">
-                          <Building2 className="w-3.5 h-3.5 text-[#2998d6]" />
+                        <span className="text-xs font-bold text-slate-700 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                          <Building2 className="w-3.5 h-3.5 text-brand" />
                           Financial Institution Review Decision &amp; Remarks
                         </span>
-                        <span className="text-[9px] font-mono text-slate-400">
+                        <span className="text-xs font-mono text-slate-400">
                           Desk: {app.institution || matchedOpp?.institution || 'Credit Desk'}
                         </span>
                       </div>
-                      <div className="mt-1.5 p-3 bg-white border border-slate-200 rounded text-xs text-slate-700 leading-relaxed font-sans shadow-2xs">
+                      <div className="mt-1.5 p-3 bg-white border border-slate-200 rounded text-xs text-slate-700 leading-relaxed font-sans shadow-sm">
                         {app.feedback || 'Application received and placed in credit intake pool. Awaiting underwriter inspection of submitted trading books.'}
                       </div>
                     </div>
 
                     <div className="pt-2 border-t border-slate-200 space-y-1.5 text-xs">
-                      <span className="text-[10px] font-bold text-[#0284c7] uppercase tracking-widest flex items-center gap-1 font-sans">
-                        <Sparkles className="w-3.5 h-3.5 text-[#2998d6]" />
+                      <span className="text-xs font-bold text-info uppercase tracking-widest flex items-center gap-1 font-sans">
+                        <Sparkles className="w-3.5 h-3.5 text-brand" />
                         Elevata AI Fast-Track Recommendation
                       </span>
                       {app.aiSuggestions && app.aiSuggestions.length > 0 ? (
-                        <ul className="list-disc pl-4 space-y-1 text-slate-600 text-[11px]">
+                        <ul className="list-disc pl-4 space-y-1 text-slate-600 text-xs">
                           {app.aiSuggestions.map((suggestion, sIdx) => (
                             <li key={sIdx}>{suggestion}</li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                        <p className="text-xs text-slate-600 leading-relaxed">
                           {statusCategory === 'pending'
                             ? 'Your file is in the initial desk screening queue. Continue recording daily sales and inventory in the ledger to maintain positive momentum.'
                             : statusCategory === 'under_review'
@@ -857,8 +857,8 @@ export default function MyApplications() {
         })}
 
         {filteredApplications.length === 0 && (
-          <div className="rounded-xl border border-dashed border-[#cbd5e1] p-12 text-center space-y-3 bg-slate-50/50">
-            <div className="w-12 h-12 rounded-full bg-sky-50 text-[#2998d6] mx-auto flex items-center justify-center border border-sky-100">
+          <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center space-y-3 bg-slate-50/50">
+            <div className="w-12 h-12 rounded-full bg-sky-50 text-brand mx-auto flex items-center justify-center border border-sky-100">
               <FileText className="w-6 h-6" />
             </div>
             <div className="space-y-1">
@@ -902,17 +902,17 @@ export default function MyApplications() {
       {/* UPLOAD ADDITIONAL / REQUIRED DOCUMENT MODAL */}
       {uploadModalApp && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white border border-[#cbd5e1] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
+          <div className="bg-white border border-slate-300 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
             {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-800 bg-[#1a2332] text-white flex justify-between items-start">
+            <div className="px-5 py-4 border-b border-slate-800 bg-header text-white flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[9px] font-bold bg-[#2998d6] text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
+                <span className="text-xs font-bold bg-brand text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                   Requirements Upload
                 </span>
                 <h3 className="text-sm font-bold text-white leading-snug">
                   Upload Requirement Document
                 </h3>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-xs text-slate-300">
                   Dossier: <span className="text-white font-semibold">{uploadModalApp.opportunityTitle}</span>
                 </p>
               </div>
@@ -942,14 +942,14 @@ export default function MyApplications() {
                   className="accounting-input w-full"
                   required
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">
+                <span className="text-xs text-slate-400 mt-1 block">
                   Name of the verification requirement or institutional request.
                 </span>
               </div>
 
               <div>
                 <label className="accounting-label">Select File to Upload</label>
-                <div className="border-2 border-dashed border-slate-300 hover:border-[#2998d6] rounded-lg p-5 text-center transition-colors bg-slate-50/50">
+                <div className="border-2 border-dashed border-slate-300 hover:border-brand rounded-lg p-5 text-center transition-colors bg-slate-50/50">
                   <input
                     type="file"
                     id="my-app-doc-input"
@@ -962,7 +962,7 @@ export default function MyApplications() {
                     className="hidden"
                   />
                   <label htmlFor="my-app-doc-input" className="cursor-pointer block space-y-2">
-                    <div className="w-10 h-10 rounded-full bg-sky-50 text-[#2998d6] mx-auto flex items-center justify-center border border-sky-100">
+                    <div className="w-10 h-10 rounded-full bg-sky-50 text-brand mx-auto flex items-center justify-center border border-sky-100">
                       <UploadCloud className="w-5 h-5" />
                     </div>
                     {uploadFile ? (
@@ -970,7 +970,7 @@ export default function MyApplications() {
                         <strong className="text-slate-900 block font-semibold text-xs truncate max-w-xs mx-auto">
                           {uploadFile.name}
                         </strong>
-                        <span className="text-[10px] text-emerald-600 font-mono font-bold block">
+                        <span className="text-xs text-emerald-600 font-mono font-bold block">
                           Ready ({formatFileSize(uploadFile.size)}) · Click to replace
                         </span>
                       </div>
@@ -979,7 +979,7 @@ export default function MyApplications() {
                         <span className="text-xs font-semibold text-slate-700 block">
                           Click to select a file
                         </span>
-                        <span className="text-[10px] text-slate-400 block font-mono">
+                        <span className="text-xs text-slate-400 block font-mono">
                           PDF, PNG, JPG, Word, Excel, CSV up to 10 MB
                         </span>
                       </div>
@@ -1004,7 +1004,7 @@ export default function MyApplications() {
                 <button
                   type="submit"
                   disabled={isUploadingDoc || !uploadFile}
-                  className="accounting-btn-primary !h-9 !px-5 !bg-[#2998d6] hover:!bg-[#1f85be] flex items-center gap-1.5 shadow-xs"
+                  className="accounting-btn-primary !h-9 !px-5 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shadow-sm"
                 >
                   {isUploadingDoc ? (
                     <>
@@ -1032,10 +1032,10 @@ export default function MyApplications() {
             <div className="p-6 border-b border-slate-100 flex justify-between items-start gap-4 bg-slate-50/70">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap gap-1.5 items-center">
-                  <span className="text-[10px] font-bold bg-[#1a2332] text-white px-2.5 py-0.5 rounded uppercase tracking-wider font-mono">
+                  <span className="text-xs font-bold bg-header text-white px-2.5 py-0.5 rounded uppercase tracking-wider font-mono">
                     {selectedOpp.category}
                   </span>
-                  <span className="text-[10px] font-bold bg-sky-50 text-[#0284c7] border border-sky-200 px-2.5 py-0.5 rounded uppercase font-mono">
+                  <span className="text-xs font-bold bg-sky-50 text-info border border-sky-200 px-2.5 py-0.5 rounded uppercase font-mono">
                     Verified Program
                   </span>
                 </div>
@@ -1059,21 +1059,21 @@ export default function MyApplications() {
               {/* Institution Card */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                 <div>
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#2998d6] flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#2998d6]" />
+                  <span className="text-xs font-bold uppercase tracking-widest text-brand flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                     Verified Institution Desk
                   </span>
                   <p className="text-sm font-bold text-slate-900 mt-0.5">{selectedOpp.publisher?.institutionName || selectedOpp.institution}</p>
                 </div>
-                <div className="flex flex-wrap gap-2 text-[10.5px]">
+                <div className="flex flex-wrap gap-2 text-xs">
                   {selectedOpp.publisher?.phone && (
                     <a href={`tel:${selectedOpp.publisher.phone}`} className="px-2.5 py-1 bg-white border border-slate-200 rounded font-semibold text-slate-700 flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-[#2998d6]" /> {selectedOpp.publisher.phone}
+                      <Phone className="w-3 h-3 text-brand" /> {selectedOpp.publisher.phone}
                     </a>
                   )}
                   {selectedOpp.publisher?.email && (
                     <a href={`mailto:${selectedOpp.publisher.email}`} className="px-2.5 py-1 bg-white border border-slate-200 rounded font-semibold text-slate-700 flex items-center gap-1">
-                      <Mail className="w-3 h-3 text-[#2998d6]" /> Email Desk
+                      <Mail className="w-3 h-3 text-brand" /> Email Desk
                     </a>
                   )}
                 </div>
@@ -1081,7 +1081,7 @@ export default function MyApplications() {
 
               {/* Description */}
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Overview &amp; Scope</span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Overview &amp; Scope</span>
                 <div className="p-3.5 bg-slate-50 rounded-lg leading-relaxed text-slate-700">
                   <FormattedText text={selectedOpp.description} />
                 </div>
@@ -1089,7 +1089,7 @@ export default function MyApplications() {
 
               {/* Benefits */}
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Benefits &amp; Terms</span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Benefits &amp; Terms</span>
                 <div className="p-3.5 bg-slate-50 rounded-lg leading-relaxed text-slate-700">
                   <FormattedText text={selectedOpp.benefits} />
                 </div>
@@ -1097,11 +1097,11 @@ export default function MyApplications() {
 
               {/* Requirements */}
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Mandatory Required Documents</span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Mandatory Required Documents</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {(selectedOpp.requiredDocs || []).map((doc, i) => (
-                    <div key={i} className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center gap-2 text-[11px] text-slate-700 font-medium">
-                      <FileCheck className="w-3.5 h-3.5 text-[#2998d6] shrink-0" />
+                    <div key={i} className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center gap-2 text-xs text-slate-700 font-medium">
+                      <FileCheck className="w-3.5 h-3.5 text-brand shrink-0" />
                       <span>{doc}</span>
                     </div>
                   ))}

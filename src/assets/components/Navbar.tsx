@@ -23,7 +23,7 @@ const Navigationbar: React.FC = () => {
         : (user?.business?.ownerName || 'BO').split(' ').map((n) => n[0]).slice(0, 2).join('');
 
     return (
-        <header className="sticky top-0 z-50 border-b border-[#2d3b4e] bg-[#1a2536] text-slate-200 shadow-md">
+        <header className="sticky top-0 z-50 border-b border-header-line bg-header-raised text-slate-200 shadow-md">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-14">
                     {/* Left: Elevata Logo, Brand name & Active Business Name */}
@@ -33,15 +33,15 @@ const Navigationbar: React.FC = () => {
                                 <img src={ElevataLogo} alt="Elevata Logo" className="h-8 w-10 object-contain" />
                             </div>
                             <div className="flex items-baseline gap-1">
-                                <span className="font-heading text-base font-extrabold tracking-wider text-white">
+                                <span className="font-heading text-base font-bold tracking-wider text-white">
                                     ELEVATA
                                 </span>
                             </div>
                         </Link>
 
                         {/* Active Business Name Badge (No Dropdown) */}
-                        <div className="flex items-center gap-1.5 rounded-md border border-[#364962] bg-[#243346] px-2.5 py-1 text-xs font-semibold text-slate-200 ml-2">
-                            <Building className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" />
+                        <div className="flex items-center gap-1.5 rounded-md border border-header-line bg-header-raised px-2.5 py-1 text-xs font-semibold text-slate-200 ml-2">
+                            <Building className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                             <span className="truncate max-w-[160px] sm:max-w-[240px]">{businessName}</span>
                         </div>
                     </div>
@@ -53,7 +53,7 @@ const Navigationbar: React.FC = () => {
                             title="Business Profile"
                             className="flex items-center gap-2 rounded-full p-1 transition hover:bg-white/10 focus:outline-none cursor-pointer"
                         >
-                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0284c7] text-white text-[11px] font-bold ring-2 ring-white/20">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white text-xs font-bold ring-2 ring-white/20">
                                 {userInitials}
                             </div>
                             <span className="hidden md:inline text-xs font-semibold text-slate-300 hover:text-white truncate max-w-[120px]">

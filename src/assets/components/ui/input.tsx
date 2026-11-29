@@ -1,18 +1,34 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../../../lib/utils";
+
+/** Shared look for every text control (input, select, textarea). */
+export const controlClasses =
+  "ui-control w-full rounded-lg border border-line bg-white text-sm text-ink transition placeholder:text-muted " +
+  "hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 " +
+  "disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted " +
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15";
 
 const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
-    <input
-      ref={ref}
-      className={cn(
-        "flex h-11 w-full rounded-xl border border-slate-200 bg-[#fbfcfe] px-3.5 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] transition placeholder:text-slate-400 hover:border-slate-300 hover:bg-white focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400",
-        className
-      )}
-      {...props}
-    />
+    <input ref={ref} className={cn(controlClasses, "h-11 px-3.5", className)} {...props} />
   )
 );
 Input.displayName = "Input";
 
-export { Input };
+const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
+  ({ className, children, ...props }, ref) => (
+    <select ref={ref} className={cn(controlClasses, "h-11 px-3.5 pr-9 cursor-pointer", className)} {...props}>
+      {children}
+    </select>
+  )
+);
+Select.displayName = "Select";
+
+const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  ({ className, rows = 4, ...props }, ref) => (
+    <textarea ref={ref} rows={rows} className={cn(controlClasses, "px-3.5 py-2.5 resize-y", className)} {...props} />
+  )
+);
+Textarea.displayName = "Textarea";
+
+export { Input, Select, Textarea };

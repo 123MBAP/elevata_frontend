@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Plus,
   Trash2,
+  Wrench,
   ShieldCheck,
   TrendingUp,
   Edit3,
@@ -41,6 +42,9 @@ import { formatRWF } from '../lib/mockData';
 import { invalidateCategoryCache, useBusinessTemplate } from '../lib/categoryTemplate';
 import { Card } from '../assets/components/ui/card';
 import { Input } from '../assets/components/ui/input';
+import { buildBalanceSheet, suggestedLife, valueEquipment } from '../lib/balanceSheet';
+import { toLocalInputDate } from '../lib/ledgerClassification';
+import { maintenanceByEquipment, nextServiceDue } from '../lib/maintenance';
 
 export interface EquipmentItem {
   id: string;
@@ -48,8 +52,13 @@ export interface EquipmentItem {
   category: string;
   description?: string;
   utilisation?: string;
+  /** Purchase cost (FRW). */
   value: number;
   condition: string;
+  /** YYYY-MM-DD bought / put into use. */
+  acquiredOn?: string;
+  /** Expected service life in years (drives depreciation on the balance sheet). */
+  usefulLifeYears?: number;
 }
 
 export type ProfileTab = 'general' | 'equipment' | 'balance' | 'workforce' | 'strategy';
@@ -75,7 +84,7 @@ export const EQUIPMENT_CONDITIONS = [
 
 export default function BusinessProfilePage() {
   const { user } = useAuth();
-  const { refreshBusinessData } = useApp();
+  const { refreshBusinessData, activeSme, products, applications } = useApp();
   const isAdmin = user?.role === 'ADMIN';
   const isFI = user?.role === 'FINANCIAL_INSTITUTION';
 
@@ -112,6 +121,7 @@ export default function BusinessProfilePage() {
     fixedAssets: 0,
     shortTermLiabilities: 0,
     longTermLiabilities: 0,
+    openingBalance: 0,
     monthlyTurnover: 0,
     grossMarginPercentage: 0,
     fullTimeEmployees: 0,
@@ -209,6 +219,7 @@ export default function BusinessProfilePage() {
               fixedAssets: op.fixedAssets ?? 0,
               shortTermLiabilities: op.shortTermLiabilities ?? 0,
               longTermLiabilities: op.longTermLiabilities ?? 0,
+              openingBalance: Number(op.openingBalance ?? 0),
               monthlyTurnover: op.monthlyTurnover ?? 0,
               grossMarginPercentage: op.grossMarginPercentage ?? 0,
               fullTimeEmployees: op.fullTimeEmployees ?? 0,
@@ -246,9 +257,27 @@ export default function BusinessProfilePage() {
 
   // Derived financial calculations for SME
   const totalEquipmentsValue = smeForm.equipments.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
-  const totalAssets = Number(smeForm.currentAssets || 0) + Number(smeForm.fixedAssets || 0);
-  const totalLiabilities = Number(smeForm.shortTermLiabilities || 0) + Number(smeForm.longTermLiabilities || 0);
-  const ownerCapital = totalAssets - totalLiabilities;
+
+  // Balance sheet generated from activities, stock, equipment and Elevata loans (no manual entry).
+  const balanceSheet = React.useMemo(
+    () =>
+      buildBalanceSheet({
+        sme: activeSme,
+        products,
+        applications,
+        equipment: smeForm.equipments,
+        openingCash: Number(smeForm.openingBalance || 0)
+      }),
+    [activeSme, products, applications, smeForm.equipments, smeForm.openingBalance]
+  );
+  const totalAssets = balanceSheet.summary.totalAssets;
+  const totalLiabilities = balanceSheet.summary.totalLiabilities;
+  const ownerCapital = balanceSheet.summary.ownerCapital;
+  const equipmentBookValue = balanceSheet.equipment.reduce((sum, v) => sum + v.bookValue, 0);
+
+  // Maintenance payments (Business Activities → Cash Out) linked to each machine.
+  const maintenance = React.useMemo(() => maintenanceByEquipment(activeSme), [activeSme]);
+  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const totalEmployees = Number(smeForm.fullTimeEmployees || 0) + Number(smeForm.partTimeEmployees || 0);
 
   // Equipment handlers
@@ -260,7 +289,9 @@ export default function BusinessProfilePage() {
       description: '',
       utilisation: '80%',
       value: 0,
-      condition: 'Operational (Good)'
+      condition: 'Operational (Good)',
+      acquiredOn: toLocalInputDate(),
+      usefulLifeYears: suggestedLife(equipmentCategories[0])
     };
     setSmeForm((prev) => ({
       ...prev,
@@ -279,7 +310,11 @@ export default function BusinessProfilePage() {
     setSmeForm((prev) => ({
       ...prev,
       equipments: prev.equipments.map((item) =>
-        item.id === id ? { ...item, [field]: value } : item
+        item.id !== id
+          ? item
+          : field === 'category' && (!item.usefulLifeYears || item.usefulLifeYears === suggestedLife(item.category))
+          ? { ...item, category: value, usefulLifeYears: suggestedLife(value) }
+          : { ...item, [field]: value }
       )
     }));
   };
@@ -325,13 +360,16 @@ export default function BusinessProfilePage() {
             operational: {
               equipments: smeForm.equipments,
               totalEquipmentValue: totalEquipmentsValue,
-              currentAssets: smeForm.currentAssets,
-              fixedAssets: smeForm.fixedAssets,
+              // Generated balance sheet figures (read by lenders, scoring and the AI copilot).
+              openingBalance: Number(smeForm.openingBalance || 0),
+              currentAssets: balanceSheet.summary.currentAssets,
+              fixedAssets: balanceSheet.summary.fixedAssets,
               totalAssets,
-              shortTermLiabilities: smeForm.shortTermLiabilities,
-              longTermLiabilities: smeForm.longTermLiabilities,
+              shortTermLiabilities: balanceSheet.summary.shortTermLiabilities,
+              longTermLiabilities: balanceSheet.summary.longTermLiabilities,
               totalLiabilities,
               ownerCapital,
+              balanceSheetGeneratedAt: new Date().toISOString(),
               monthlyTurnover: smeForm.monthlyTurnover,
               annualRevenue: Number(smeForm.monthlyTurnover) * 12,
               grossMarginPercentage: smeForm.grossMarginPercentage,
@@ -380,14 +418,14 @@ export default function BusinessProfilePage() {
       label: 'Machinery & Equipment',
       icon: <Cpu className="w-4 h-4" />,
       count: smeForm.equipments.length,
-      color: 'text-blue-600'
+      color: 'text-brand'
     },
     {
       id: 'balance' as ProfileTab,
       label: 'Balance Sheet & Capital',
       icon: <Coins className="w-4 h-4" />,
-      count: [smeForm.currentAssets, smeForm.fixedAssets, smeForm.shortTermLiabilities, smeForm.longTermLiabilities].filter((v) => Number(v) > 0).length,
-      color: 'text-teal-600'
+      count: balanceSheet.equipment.length + balanceSheet.loans.length,
+      color: 'text-brand'
     },
     {
       id: 'workforce' as ProfileTab,
@@ -401,7 +439,7 @@ export default function BusinessProfilePage() {
       label: 'Strategy & Intelligence',
       icon: <Target className="w-4 h-4" />,
       count: [smeForm.businessStage, smeForm.digitizationLevel, smeForm.targetMarket, smeForm.operationalChallenges, smeForm.strategicGoals].filter((v) => String(v || '').trim()).length,
-      color: 'text-purple-600'
+      color: 'text-brand'
     }
   ];
 
@@ -440,8 +478,8 @@ export default function BusinessProfilePage() {
       type: 'assets',
       item: 'Current Assets (Cash, Stock, Receivables)',
       value: 'Short-term Liquidity',
-      amount: Number(smeForm.currentAssets || 0),
-      status: Number(smeForm.currentAssets || 0) > 0 ? 'Self-declared' : 'Not provided',
+      amount: balanceSheet.summary.currentAssets,
+      status: 'Generated',
       notes: 'Available cash balance, current inventory, and active customer receivables'
     },
     {
@@ -451,8 +489,8 @@ export default function BusinessProfilePage() {
       type: 'assets',
       item: 'Fixed Assets & Premises',
       value: 'Long-term Capital',
-      amount: Number(smeForm.fixedAssets || 0),
-      status: Number(smeForm.fixedAssets || 0) > 0 ? 'Self-declared' : 'Not provided',
+      amount: balanceSheet.summary.fixedAssets,
+      status: 'Generated',
       notes: 'Industrial equipment, machinery, motor vehicles, and physical infrastructure'
     },
     {
@@ -462,8 +500,8 @@ export default function BusinessProfilePage() {
       type: 'liabilities',
       item: 'Short-term Liabilities (Trade Payables)',
       value: 'Short-term Obligations',
-      amount: Number(smeForm.shortTermLiabilities || 0),
-      status: Number(smeForm.shortTermLiabilities || 0) > 0 ? 'Self-declared' : 'Not provided',
+      amount: balanceSheet.summary.shortTermLiabilities,
+      status: 'Generated',
       notes: 'Supplier invoices due within 90 days, vendor credit lines, and unpaid utilities'
     },
     {
@@ -473,8 +511,8 @@ export default function BusinessProfilePage() {
       type: 'liabilities',
       item: 'Long-term Liabilities (Term Loans)',
       value: 'Debt Facilities',
-      amount: Number(smeForm.longTermLiabilities || 0),
-      status: Number(smeForm.longTermLiabilities || 0) > 0 ? 'Self-declared' : 'Not provided',
+      amount: balanceSheet.summary.longTermLiabilities,
+      status: 'Generated',
       notes: 'Commercial bank debt, equipment financing mortgages, and long-term credit lines'
     },
     {
@@ -523,7 +561,7 @@ export default function BusinessProfilePage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="profile-cells space-y-6">
       {/* Toast Notification Feedback */}
       <AnimatePresence>
         {toastMessage && (
@@ -531,7 +569,7 @@ export default function BusinessProfilePage() {
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-20 right-6 z-50 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border ${toastMessage.type === 'error'
+            className={`fixed right-6 top-6 z-[90] flex items-center space-x-2 border px-4 py-3 text-sm text-white shadow-modal ${toastMessage.type === 'error'
                 ? 'bg-rose-700 border-rose-500'
                 : 'bg-emerald-700 border-emerald-500'
               }`}
@@ -550,8 +588,8 @@ export default function BusinessProfilePage() {
       {/* 1. TOP ATTENTION NOTIFICATION BANNER (Matching BusinessActivities) */}
       {/* ========================================================================= */}
       {showAttentionBanner && (
-        <div className="flex items-center justify-between rounded-[4px] bg-[#ffa834] px-3.5 sm:px-4 py-2 text-white shadow-xs transition-all">
-          <div className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-[13px] font-semibold select-none">
+        <div className="flex items-center justify-between border border-warning bg-warning px-3.5 py-2 text-white sm:px-4">
+          <div className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold select-none">
             <Bell className="w-4 h-4 shrink-0 text-white animate-pulse" />
             <span className="font-bold">Business Intelligence & Profile Management:</span>
             <span>
@@ -567,7 +605,7 @@ export default function BusinessProfilePage() {
               type="button"
               onClick={() => setShowLedgerView(!showLedgerView)}
               title="Toggle Profile Audit Ledger"
-              className="hidden sm:flex items-center justify-center h-7 px-2.5 rounded-[4px] bg-[#2998d6] hover:bg-[#1f85be] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer gap-1.5"
+              className="hidden sm:flex items-center justify-center h-7 px-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-colors shadow-sm cursor-pointer gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>{showLedgerView ? 'Hide Audit View' : 'Audit View'}</span>
@@ -594,45 +632,45 @@ export default function BusinessProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link
               to="/admin/users"
-              className="accounting-card p-5 hover:border-[#2998d6] hover:shadow-md transition group block bg-white"
+              className="accounting-card p-5 hover:border-brand hover:shadow-md transition group block bg-white"
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-[4px] bg-sky-50 text-[#2998d6] flex items-center justify-center font-bold group-hover:bg-[#2998d6] group-hover:text-white transition">
+                <div className="w-10 h-10 rounded-lg bg-sky-50 text-brand flex items-center justify-center font-bold group-hover:bg-brand group-hover:text-white transition">
                   <Users className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-sky-600 uppercase tracking-wider bg-sky-50 px-2 py-0.5 rounded border border-sky-100 font-mono">
+                <span className="text-xs font-bold text-sky-600 uppercase tracking-wider bg-sky-50 px-2 py-0.5 rounded border border-sky-100 font-mono">
                   Primary
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#2998d6] transition">User & KYC Management</h3>
+              <h3 className="text-sm font-bold text-slate-900 group-hover:text-brand transition">User & KYC Management</h3>
               <p className="text-xs text-slate-500 mt-1">Review registrations, verify documents, and activate platform accounts.</p>
             </Link>
 
             <Link
               to="/admin/categories"
-              className="accounting-card p-5 hover:border-[#2998d6] hover:shadow-md transition group block bg-white"
+              className="accounting-card p-5 hover:border-brand hover:shadow-md transition group block bg-white"
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-[4px] bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold group-hover:bg-indigo-600 group-hover:text-white transition">
+                <div className="w-10 h-10 rounded-lg bg-brand-soft text-brand flex items-center justify-center font-bold group-hover:bg-brand group-hover:text-white transition">
                   <Layers className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 font-mono">
+                <span className="text-xs font-bold text-brand uppercase tracking-wider bg-brand-soft px-2 py-0.5 rounded border border-brand-line font-mono">
                   Taxonomy
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition">Business Sectors & Master</h3>
+              <h3 className="text-sm font-bold text-slate-900 group-hover:text-brand transition">Business Sectors & Master</h3>
               <p className="text-xs text-slate-500 mt-1">Configure business types, activity categories, and opportunity tags.</p>
             </Link>
 
             <Link
               to="/banker"
-              className="accounting-card p-5 hover:border-[#2998d6] hover:shadow-md transition group block bg-white"
+              className="accounting-card p-5 hover:border-brand hover:shadow-md transition group block bg-white"
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-[4px] bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold group-hover:bg-emerald-600 group-hover:text-white transition">
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold group-hover:bg-emerald-600 group-hover:text-white transition">
                   <PieChart className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 font-mono">
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 font-mono">
                   Pipeline
                 </span>
               </div>
@@ -642,40 +680,40 @@ export default function BusinessProfilePage() {
 
             <Link
               to="/ai-bot"
-              className="accounting-card p-5 hover:border-[#2998d6] hover:shadow-md transition group block bg-white"
+              className="accounting-card p-5 hover:border-brand hover:shadow-md transition group block bg-white"
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-[4px] bg-purple-50 text-purple-600 flex items-center justify-center font-bold group-hover:bg-purple-600 group-hover:text-white transition">
+                <div className="w-10 h-10 rounded-lg bg-brand-soft text-brand flex items-center justify-center font-bold group-hover:bg-brand group-hover:text-white transition">
                   <MessageSquare className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-purple-600 uppercase tracking-wider bg-purple-50 px-2 py-0.5 rounded border border-purple-100 font-mono">
+                <span className="text-xs font-bold text-brand uppercase tracking-wider bg-brand-soft px-2 py-0.5 rounded border border-brand-line font-mono">
                   AI Copilot
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 group-hover:text-purple-600 transition">Admin AI Intelligence</h3>
+              <h3 className="text-sm font-bold text-slate-900 group-hover:text-brand transition">Admin AI Intelligence</h3>
               <p className="text-xs text-slate-500 mt-1">Execute platform compliance checks and review ecosystem insights.</p>
             </Link>
           </div>
 
           {/* Admin Credentials & Capability Controls Card */}
-          <div className="accounting-card p-5 sm:p-7 border-[#cbd5e1]">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
+          <div className="accounting-card p-5 sm:p-7 border-slate-300">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
               <div>
-                <h2 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#2998d6]" />
+                <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-brand" />
                   <span>System Administration Credentials & Governance</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Authorized administrative session parameters and enterprise capability controls.
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-[4px] bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold font-mono self-start sm:self-auto flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-lg bg-brand-soft text-brand-strong border border-brand-line text-xs font-bold font-mono self-start sm:self-auto flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 SUPERUSER ROLE
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+            <div className="ebm-form mt-4" data-title="Administrator">
               <div>
                 <label className="accounting-label">Official Administrator Email</label>
                 <input
@@ -702,7 +740,7 @@ export default function BusinessProfilePage() {
                   type="text"
                   value="ROLE_ADMIN (Full Platform Governance & Underwriting Supervision)"
                   readOnly
-                  className="accounting-input w-full bg-purple-50 text-purple-800 font-mono font-bold border-purple-200"
+                  className="accounting-input w-full bg-brand-soft text-brand-strong font-mono font-bold border-brand-line"
                 />
               </div>
 
@@ -716,7 +754,7 @@ export default function BusinessProfilePage() {
             </div>
 
             {/* Platform Scope Checklist */}
-            <div className="pt-5 mt-5 border-t border-[#e2e8f0]">
+            <div className="pt-5 mt-5 border-t border-line">
               <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
                 Enabled Administrative Governance Scope
               </h4>
@@ -747,11 +785,11 @@ export default function BusinessProfilePage() {
         /* 3. FINANCIAL INSTITUTION PROFILE (Accounting Style) */
         /* ========================================================================= */
         <div className="space-y-6">
-          <div className="accounting-card p-5 sm:p-7 border-[#cbd5e1]">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
+          <div className="accounting-card p-5 sm:p-7 border-slate-300">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
               <div>
-                <h2 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-[#2998d6]" />
+                <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-brand" />
                   <span>Financial Institution Accreditation & Profile</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -772,7 +810,7 @@ export default function BusinessProfilePage() {
             </div>
 
             <form onSubmit={handleSaveProfile} className="pt-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+              <div className="ebm-form" data-title="Institution">
                 <div>
                   <label className="accounting-label">
                     Institution Name <span className="text-rose-600">*</span>
@@ -890,7 +928,7 @@ export default function BusinessProfilePage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#e2e8f0]">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-line">
                 <button
                   type="submit"
                   disabled={saving}
@@ -917,152 +955,108 @@ export default function BusinessProfilePage() {
         /* 4. SME BUSINESS PROFILE (Full Redesign Matching BusinessActivities.tsx) */
         /* ========================================================================= */
         <div className="space-y-6">
-          {/* Quick Metrics Bar (Top Snapshot Cards) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="accounting-card p-4 bg-white border-[#cbd5e1] hover:border-[#2998d6] transition shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[4px] bg-sky-50 text-[#2998d6] flex items-center justify-center font-bold shrink-0 border border-sky-100">
-                  <Coins className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Total Asset Base</p>
-                  <p className="text-sm sm:text-base font-bold text-slate-900 font-mono truncate">
-                    {formatRWF(totalAssets)}
-                  </p>
-                </div>
+          {/* ===== Snapshot ===== */}
+          <section className="cell-panel">
+            <div className="cell-title">
+              <h2>Business snapshot</h2>
+              <small>{smeForm.businessName || 'Your enterprise'}</small>
+            </div>
+            <div className="cell-stats">
+              <div>
+                <div className="stat-head"><Coins className="h-4 w-4" /> Total assets</div>
+                <div className="stat-value !text-lg xl:!text-2xl 2xl:!text-3xl">{formatRWF(totalAssets)}</div>
+                <div className="stat-hint">Generated from your records</div>
+              </div>
+              <div>
+                <div className="stat-head"><TrendingUp className="h-4 w-4" /> Owner net equity</div>
+                <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(ownerCapital)}</div>
+                <div className="stat-hint">Assets minus debts</div>
+              </div>
+              <div>
+                <div className="stat-head"><Cpu className="h-4 w-4" /> Machinery value</div>
+                <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(equipmentBookValue)}</div>
+                <div className="stat-hint">Value after wear · {smeForm.equipments.length} items</div>
+              </div>
+              <div>
+                <div className="stat-head"><Users className="h-4 w-4" /> Workforce</div>
+                <div className="stat-value">{totalEmployees}</div>
+                <div className="stat-hint">People employed</div>
               </div>
             </div>
+          </section>
 
-            <div className="accounting-card p-4 bg-white border-[#cbd5e1] hover:border-[#2998d6] transition shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[4px] bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-100">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Owner Net Equity</p>
-                  <p className="text-sm sm:text-base font-bold text-emerald-700 font-mono truncate">
-                    {formatRWF(ownerCapital)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 bg-white border-[#cbd5e1] hover:border-[#2998d6] transition shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[4px] bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0 border border-blue-100">
-                  <Cpu className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Machinery Valuation</p>
-                  <p className="text-sm sm:text-base font-bold text-slate-900 font-mono truncate">
-                    {formatRWF(totalEquipmentsValue)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="accounting-card p-4 bg-white border-[#cbd5e1] hover:border-[#2998d6] transition shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[4px] bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0 border border-amber-100">
-                  <Users className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Active Workforce</p>
-                  <p className="text-sm sm:text-base font-bold text-slate-900 font-mono truncate">
-                    {totalEmployees} Personnel
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* MAIN ACCOUNTING FOLDER TAB CARD CONTAINER */}
+          {/* ===== Profile editor ===== */}
           <div className="relative">
-            {/* EYE-CATCHING FOLDER TABS BAR (Connected Directly to Card Body) */}
-            <div className="flex items-end overflow-x-auto scrollbar-none z-10 relative space-x-1 sm:space-x-1.5 -mb-[1px]">
-              {tabsConfig.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-[6px] text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${isActive
-                        ? 'bg-white text-slate-900 font-bold border-[#cbd5e1] border-b-white border-b-2 shadow-xs z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
-                        : 'bg-[#f1f5f9] hover:bg-[#e4eaf2] text-[#475569] font-medium border-[#cbd5e1] border-b-[#cbd5e1] hover:text-[#0f172a]'
-                      }`}
-                  >
-                    {/* Active Indicator Accent Top Strip */}
-                    {isActive && (
-                      <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#2998d6] rounded-t-[6px]" />
-                    )}
-
-                    <span className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? tab.color : 'text-slate-400 group-hover:text-slate-600'}`}>
-                      {tab.icon}
+            <div className="cell-panel relative z-0 p-5 sm:p-7">
+              <div className="-mx-5 -mt-5 mb-6 sm:-mx-7 sm:-mt-7">
+                {/* Title bar */}
+                <div className="flex flex-col items-stretch bg-brand-strong text-white lg:flex-row">
+                  <div className="flex flex-1 items-center gap-3 px-5 py-4">
+                    <span className="flex size-10 shrink-0 items-center justify-center bg-white/15 [&_svg]:size-5">
+                      {tabsConfig.find((t) => t.id === activeTab)?.icon}
                     </span>
-
-                    <span className="tracking-tight">{tab.label}</span>
-
-                    {/* Count Badge */}
-                    <span
-                      className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${isActive
-                          ? 'bg-[#2998d6] text-white shadow-xs'
-                          : 'bg-[#cbd5e1] text-[#334155] group-hover:bg-[#94a3b8] group-hover:text-white'
-                        }`}
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-bold !text-white sm:text-xl">
+                        {activeTab === 'general' && 'Identity & location'}
+                        {activeTab === 'equipment' && 'Machinery & equipment'}
+                        {activeTab === 'balance' && 'Balance sheet & capital'}
+                        {activeTab === 'workforce' && 'Workforce & payroll'}
+                        {activeTab === 'strategy' && 'Strategy & readiness'}
+                      </h2>
+                      <p className="truncate text-sm text-white/80">
+                        {activeTab === 'general' && 'Legal registration, contact details and administrative location.'}
+                        {activeTab === 'equipment' && 'Machinery, purchase date, service life and value after wear.'}
+                        {activeTab === 'balance' && 'Built automatically from your activities, stock, equipment and loans.'}
+                        {activeTab === 'workforce' && 'Staff numbers, payroll commitments and key roles.'}
+                        {activeTab === 'strategy' && 'Market position, digital maturity and growth targets.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowLedgerView(!showLedgerView)}
+                      className="cell-btn cell-btn-dark border-l border-white/40"
                     >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* MAIN WHITE CARD CONTAINER */}
-            <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none">
-              {/* Card Header Title & Action Buttons */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-                    {activeTab === 'general' && 'Enterprise Identity, Governance & Administrative Location'}
-                    {activeTab === 'equipment' && 'Machinery, Operational Assets & Equipment Valuation'}
-                    {activeTab === 'balance' && 'Balance Sheet, Asset Structure & Capitalization'}
-                    {activeTab === 'workforce' && 'Human Capital, Organizational Roles & Monthly Payroll'}
-                    {activeTab === 'strategy' && 'Business Strategy, Target Segments & AI Readiness'}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {activeTab === 'general' && 'Manage legal registry parameters, contact intelligence, and geographical coordinates.'}
-                    {activeTab === 'equipment' && 'Log tangible machinery, asset condition, and replacement valuation.'}
-                    {activeTab === 'balance' && 'Enter your asset balances, liabilities and owner capital. These are self-declared until a lender reviews them.'}
-                    {activeTab === 'workforce' && 'Track payroll commitments, permanent workforce, and key organizational roles.'}
-                    {activeTab === 'strategy' && 'Articulate market positioning, digitization maturity, and expansion targets.'}
-                  </p>
+                      <FileText /> {showLedgerView ? 'Hide audit' : 'Audit ledger'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveProfile()}
+                      disabled={saving}
+                      className="cell-btn cell-btn-success border-l border-white/40 disabled:opacity-60"
+                    >
+                      <Check /> {saving ? 'Saving…' : 'Save profile'}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setShowLedgerView(!showLedgerView)}
-                    className="accounting-btn-secondary"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>{showLedgerView ? 'Hide Audit Ledger' : 'View Audit Ledger'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSaveProfile()}
-                    disabled={saving}
-                    className="accounting-btn-primary"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>{saving ? 'Saving...' : 'Save Profile'}</span>
-                  </button>
+                {/* Section tabs as cells */}
+                <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400 bg-white">
+                  {tabsConfig.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                          isActive ? 'bg-brand text-white' : 'text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
+                        }`}
+                      >
+                        <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                        {tab.label}
+                        <span className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-
               {/* Top 3 Solid Cyan Select Dropdowns (Matching BusinessActivities Layout) */}
               <div className="pt-3 pb-2">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4">
+                <div className="ebm-form mb-4" data-title="Profile">
                   <div>
                     <label className="accounting-label">Profile Intelligence Section</label>
                     <select
@@ -1127,7 +1121,7 @@ export default function BusinessProfilePage() {
               {/* ===================================================================== */}
               {activeTab === 'general' && (
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                  <div className="ebm-form" data-title="Identity, contact & location">
                     {/* Column 1: Identity */}
                     <div className="space-y-3">
                       <div>
@@ -1175,7 +1169,7 @@ export default function BusinessProfilePage() {
                             <option value={smeForm.businessType}>{smeForm.businessType} (no longer offered)</option>
                           )}
                         </select>
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500">
                           {template.description}
                           {initialSmeData && smeForm.businessType !== initialSmeData.businessType &&
                             ' Saving changes the wording, journals, expense categories and report highlights across your workspace.'}
@@ -1293,7 +1287,7 @@ export default function BusinessProfilePage() {
                   </div>
 
                   {/* Primary Products and Services Memo */}
-                  <div className="pt-1">
+                  <div className="ebm-form" data-title="Offerings">
                     <label className="accounting-label">Primary Product Offerings & Value Proposition</label>
                     <textarea
                       rows={2}
@@ -1309,8 +1303,8 @@ export default function BusinessProfilePage() {
                       <label className="accounting-label font-bold text-slate-800">
                         {smeForm.businessType || 'Business'} details
                       </label>
-                      <p className="text-[11px] text-slate-500 mb-2">Used for the report highlights for this kind of business.</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                      <p className="text-xs text-slate-500 mb-2">Used for the report highlights for this kind of business.</p>
+                      <div className="ebm-form" data-title="Sector details">
                         {template.profileFields.map((field) => (
                           <div key={field.key}>
                             <label className="accounting-label">
@@ -1333,7 +1327,7 @@ export default function BusinessProfilePage() {
                   )}
 
                   {/* Bottom Actions Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                  <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-slate-500 uppercase font-semibold">Registered Entity:</span>
                       <span className="text-sm font-bold text-slate-800">{smeForm.businessName || 'New Enterprise Profile'}</span>
@@ -1379,7 +1373,7 @@ export default function BusinessProfilePage() {
                     <button
                       type="button"
                       onClick={handleAddEquipment}
-                      className="text-xs font-semibold text-[#0284c7] hover:text-[#0369a1] flex items-center gap-1 cursor-pointer bg-sky-50 px-3 py-1.5 rounded-[4px] border border-sky-200"
+                      className="text-xs font-semibold text-info hover:text-info-hover flex items-center gap-1 cursor-pointer bg-sky-50 px-3 py-1.5 rounded-lg border border-sky-200"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Equipment Line</span>
@@ -1387,32 +1381,44 @@ export default function BusinessProfilePage() {
                   </div>
 
                   {/* Accounting Ledger Grid for Machinery */}
-                  <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-                    <table className="w-full text-left border-collapse text-xs">
+                  <div className="ebm-table overflow-x-auto">
+                    <table className="w-full min-w-[1390px] text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                        <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                           <th className="py-2.5 px-3 w-10 text-center">#</th>
-                          <th className="py-2.5 px-3 min-w-[200px]">Machine / Equipment Name</th>
+                          <th className="py-2.5 px-3 min-w-[190px]">Machine / Equipment Name</th>
                           <th className="py-2.5 px-3 w-40">Asset Category</th>
-                          <th className="py-2.5 px-3 min-w-[200px]">Description &amp; Specs</th>
-                          <th className="py-2.5 px-3 w-32 text-center">Utilisation</th>
-                          <th className="py-2.5 px-3 w-40">Operating Condition</th>
-                          <th className="py-2.5 px-3 w-36 text-right">Estimated Value (FRW)</th>
+                          <th className="py-2.5 px-3 min-w-[170px]">Description &amp; Specs</th>
+                          <th className="py-2.5 px-3 w-28 text-center">Utilisation</th>
+                          <th className="py-2.5 px-3 w-36">Operating Condition</th>
+                          <th className="py-2.5 px-3 w-36">Bought on</th>
+                          <th className="py-2.5 px-3 w-24 text-center">Service life (yrs)</th>
+                          <th className="py-2.5 px-3 w-36 text-right">Purchase cost (FRW)</th>
+                          <th className="py-2.5 px-3 w-36 text-right">Value now (FRW)</th>
+                          <th className="py-2.5 px-3 w-36 text-center">Maintenance</th>
                           <th className="py-2.5 px-3 w-14 text-center">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                      <tbody className="divide-y divide-line bg-white">
                         {smeForm.equipments.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="py-8 text-center text-slate-400">
+                            <td colSpan={12} className="py-8 text-center text-slate-400">
                               <Cpu className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                               <p className="font-semibold text-xs text-slate-600">No machinery or operational assets added yet</p>
-                              <p className="text-[11px] mt-0.5">Click "Add Equipment Line" above to record production tools, transport units, or computers.</p>
+                              <p className="text-xs mt-0.5">Click "Add Equipment Line" above to record production tools, transport units, or computers.</p>
                             </td>
                           </tr>
                         ) : (
-                          smeForm.equipments.map((eq, idx) => (
-                            <tr key={eq.id} className="hover:bg-slate-50/70">
+                          smeForm.equipments.map((eq, idx) => {
+                            const val = valueEquipment(eq);
+                            const history = maintenance.get(eq.id) || [];
+                            const historyTotal = history.reduce((sum, r) => sum + r.amount, 0);
+                            const nextDue = nextServiceDue(history);
+                            const overdue = !!nextDue && new Date(nextDue) < new Date();
+                            const isOpen = openHistoryId === eq.id;
+                            return (
+                            <React.Fragment key={eq.id}>
+                            <tr className={isOpen ? 'bg-info-soft/60' : 'hover:bg-slate-50/70'}>
                               <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
                               <td className="py-2 px-2">
                                 <input
@@ -1473,12 +1479,59 @@ export default function BusinessProfilePage() {
                               </td>
                               <td className="py-2 px-2">
                                 <input
+                                  type="date"
+                                  value={eq.acquiredOn || ''}
+                                  max={toLocalInputDate()}
+                                  onChange={(e) => handleEquipmentChange(eq.id, 'acquiredOn', e.target.value)}
+                                  className={`accounting-input w-full !h-8 !min-h-8 text-xs font-mono ${eq.acquiredOn ? '' : '!border-warning'}`}
+                                  title="Date the item was bought or started being used"
+                                />
+                              </td>
+                              <td className="py-2 px-2">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="50"
+                                  value={eq.usefulLifeYears || ''}
+                                  onChange={(e) => handleEquipmentChange(eq.id, 'usefulLifeYears', Number(e.target.value) || undefined)}
+                                  placeholder={String(suggestedLife(eq.category))}
+                                  className={`accounting-input w-full !h-8 !min-h-8 text-xs font-mono text-center font-bold ${eq.usefulLifeYears ? '' : '!border-warning'}`}
+                                  title="How many years you expect to use it before replacing it"
+                                />
+                              </td>
+                              <td className="py-2 px-2">
+                                <input
                                   type="number"
                                   value={eq.value || ''}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'value', Number(e.target.value) || 0)}
                                   placeholder="0"
                                   className="accounting-input w-full !h-8 !min-h-8 text-xs font-mono text-right font-bold"
                                 />
+                              </td>
+                              <td className="py-2 px-3 text-right">
+                                <div className="font-mono font-bold text-ink">{formatRWF(val.bookValue)}</div>
+                                <div
+                                  className={`text-xs ${
+                                    val.status === 'In service' ? 'text-slate-500' : val.status === 'Needs service life' ? 'text-warning' : 'text-danger'
+                                  }`}
+                                >
+                                  {val.status === 'In service' ? `${val.yearsLeft} yrs left` : val.status}
+                                </div>
+                              </td>
+                              <td className="py-2 px-2 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenHistoryId(isOpen ? null : eq.id)}
+                                  className={`cell-btn cell-btn-sm w-full ${history.length ? 'cell-btn-primary' : 'cell-btn-dark'}`}
+                                  title="Show maintenance history"
+                                >
+                                  <Wrench /> {history.length} {history.length === 1 ? 'record' : 'records'}
+                                </button>
+                                {nextDue && (
+                                  <div className={`mt-0.5 text-xs font-semibold ${overdue ? 'text-danger' : 'text-slate-500'}`}>
+                                    {overdue ? 'Service overdue' : 'Next'}: {new Date(nextDue).toLocaleDateString()}
+                                  </div>
+                                )}
                               </td>
                               <td className="py-2 px-3 text-center">
                                 <button
@@ -1491,7 +1544,55 @@ export default function BusinessProfilePage() {
                                 </button>
                               </td>
                             </tr>
-                          ))
+                            {isOpen && (
+                              <tr>
+                                <td colSpan={12} className="bg-info-soft/40 px-4 py-3">
+                                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-info-ink">
+                                      Maintenance history — {eq.name || 'this item'}
+                                    </span>
+                                    <span className="text-xs text-slate-600">
+                                      {history.length} record{history.length === 1 ? '' : 's'} · total spent{' '}
+                                      <strong className="font-mono text-ink">{formatRWF(historyTotal)}</strong>
+                                    </span>
+                                  </div>
+                                  {history.length === 0 ? (
+                                    <p className="text-xs text-slate-600">
+                                      No maintenance recorded yet. In Business Activities → Cash Out, choose
+                                      <strong> Machine / equipment maintenance</strong> and select this item.
+                                    </p>
+                                  ) : (
+                                    <table className="cell-table bg-white text-xs">
+                                      <thead>
+                                        <tr>
+                                          <th>Date</th>
+                                          <th>Work done</th>
+                                          <th>Done by</th>
+                                          <th>Paid with</th>
+                                          <th>Next service</th>
+                                          <th className="text-right">Amount</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {history.map((r) => (
+                                          <tr key={r.id}>
+                                            <td className="whitespace-nowrap font-mono">{new Date(r.date).toLocaleDateString()}</td>
+                                            <td>{r.maintenanceWork}</td>
+                                            <td>{r.serviceProvider || '—'}</td>
+                                            <td>{r.paymentMethod || '—'}</td>
+                                            <td className="whitespace-nowrap font-mono">{r.nextServiceDate ? new Date(r.nextServiceDate).toLocaleDateString() : '—'}</td>
+                                            <td className="whitespace-nowrap text-right font-mono font-semibold">{formatRWF(r.amount)}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  )}
+                                </td>
+                              </tr>
+                            )}
+                            </React.Fragment>
+                            );
+                          })
                         )}
                       </tbody>
                     </table>
@@ -1504,12 +1605,18 @@ export default function BusinessProfilePage() {
                       <option value="Seasonal / Periodic" />
                     </datalist>
                   </div>
+                  <p className="text-xs text-slate-500">
+                    <strong>Value now</strong> = purchase cost spread evenly over the service life (straight-line depreciation). It feeds the
+                    machinery line of your balance sheet. Items marked <em>Decommissioned</em> are written off.
+                  </p>
 
                   {/* Bottom Total & Actions Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                  <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-500 uppercase font-semibold">Total Asset Valuation:</span>
-                      <span className="text-lg font-bold font-mono text-blue-700">{formatRWF(totalEquipmentsValue)}</span>
+                      <span className="text-xs text-slate-500 uppercase font-semibold">Purchase cost:</span>
+                      <span className="text-lg font-bold font-mono text-brand-strong">{formatRWF(totalEquipmentsValue)}</span>
+                      <span className="text-xs text-slate-500 uppercase font-semibold">· Value now:</span>
+                      <span className="text-lg font-bold font-mono text-success">{formatRWF(equipmentBookValue)}</span>
                     </div>
 
                     <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -1540,100 +1647,159 @@ export default function BusinessProfilePage() {
               {/* ===================================================================== */}
               {activeTab === 'balance' && (
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                    {/* ASSETS COLUMN */}
-                    <div className="p-4 rounded-[4px] bg-slate-50/80 border border-[#cbd5e1] space-y-3">
-                      <div className="flex items-center justify-between border-b border-[#cbd5e1] pb-2">
-                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                          <Coins className="w-4 h-4 text-teal-600" />
-                          <span>Asset Portfolio Structure</span>
-                        </h3>
-                        <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                          Total: {formatRWF(totalAssets)}
-                        </span>
-                      </div>
-
-                      <div>
-                        <label className="accounting-label">
-                          Current Assets (Cash + Inventory + Customer Receivables) <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          value={smeForm.currentAssets || ''}
-                          onChange={(e) => setSmeForm({ ...smeForm, currentAssets: Number(e.target.value) || 0 })}
-                          placeholder="e.g. 15000000"
-                          required
-                          className="accounting-input w-full font-mono font-bold"
-                        />
-                        <p className="text-[11px] text-slate-400 mt-0.5">Short-term liquid reserves, warehouses inventory, and pending invoices.</p>
-                      </div>
-
-                      <div>
-                        <label className="accounting-label">
-                          Fixed Assets (Machinery + Vehicles + Real Estate Leases) <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          value={smeForm.fixedAssets || ''}
-                          onChange={(e) => setSmeForm({ ...smeForm, fixedAssets: Number(e.target.value) || 0 })}
-                          placeholder="e.g. 35000000"
-                          required
-                          className="accounting-input w-full font-mono font-bold"
-                        />
-                        <p className="text-[11px] text-slate-400 mt-0.5">Tangible productive machinery, logistics assets, and facility improvements.</p>
-                      </div>
-                    </div>
-
-                    {/* LIABILITIES COLUMN */}
-                    <div className="p-4 rounded-[4px] bg-slate-50/80 border border-[#cbd5e1] space-y-3">
-                      <div className="flex items-center justify-between border-b border-[#cbd5e1] pb-2">
-                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                          <AlertCircle className="w-4 h-4 text-rose-600" />
-                          <span>Liabilities & Debt Obligations</span>
-                        </h3>
-                        <span className="text-xs font-mono font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                          Total: {formatRWF(totalLiabilities)}
-                        </span>
-                      </div>
-
-                      <div>
-                        <label className="accounting-label">
-                          Short-term Liabilities (Trade Credit / Accounts Payable) <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          value={smeForm.shortTermLiabilities || ''}
-                          onChange={(e) => setSmeForm({ ...smeForm, shortTermLiabilities: Number(e.target.value) || 0 })}
-                          placeholder="e.g. 4000000"
-                          required
-                          className="accounting-input w-full font-mono font-bold"
-                        />
-                        <p className="text-[11px] text-slate-400 mt-0.5">Supplier bills due in &lt;90 days, tax accruals, and immediate obligations.</p>
-                      </div>
-
-                      <div>
-                        <label className="accounting-label">
-                          Long-term Liabilities (Commercial Loans & Mortgages) <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          value={smeForm.longTermLiabilities || ''}
-                          onChange={(e) => setSmeForm({ ...smeForm, longTermLiabilities: Number(e.target.value) || 0 })}
-                          placeholder="e.g. 12000000"
-                          required
-                          className="accounting-input w-full font-mono font-bold"
-                        />
-                        <p className="text-[11px] text-slate-400 mt-0.5">Bank loans, machinery lease facilities, and structured long-term debt.</p>
-                      </div>
-                    </div>
+                  {/* How it is built */}
+                  <div className="flex items-start gap-3 border border-brand-line border-l-4 border-l-brand bg-brand-soft px-4 py-3 text-sm text-brand-strong">
+                    <Coins className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>
+                      Elevata builds this balance sheet for you from your <strong>business activities</strong> (sales, purchases, cash in/out),
+                      your <strong>stock</strong>, your <strong>machinery &amp; equipment</strong> and your <strong>Elevata loans</strong>. You
+                      only enter the cash you had before you started recording. Figures as of{' '}
+                      <strong className="font-mono">{balanceSheet.asOf.toLocaleDateString()}</strong>.
+                    </p>
                   </div>
 
-                  {/* Revenue Velocity & Gross Margins */}
+                  {balanceSheet.warnings.length > 0 && (
+                    <div className="border border-warning-line border-l-4 border-l-warning bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+                      <div className="mb-1 flex items-center gap-1.5 font-semibold">
+                        <AlertCircle className="h-4 w-4" /> To make it more accurate
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-5">
+                        {balanceSheet.warnings.map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {/* ASSETS */}
+                    <section className="cell-panel">
+                      <div className="cell-title">
+                        <h3>What the business owns</h3>
+                        <small className="font-mono">{formatRWF(balanceSheet.assets.total)}</small>
+                      </div>
+                      <table className="cell-table">
+                        <tbody>
+                          <tr className="!bg-surface"><td colSpan={2} className="text-xs font-bold uppercase tracking-wider text-slate-500">Current assets</td></tr>
+                          {balanceSheet.assets.current.map((l) => (
+                            <tr key={l.label}>
+                              <td>
+                                <div className="font-medium">{l.label}</div>
+                                {l.hint && <div className="text-xs text-slate-500">{l.hint}</div>}
+                              </td>
+                              <td className={`w-40 whitespace-nowrap text-right font-mono ${l.amount < 0 ? 'text-danger' : ''}`}>{formatRWF(l.amount)}</td>
+                            </tr>
+                          ))}
+                          <tr className="!bg-brand-soft"><td className="font-semibold">Total current assets</td><td className="text-right font-mono font-semibold">{formatRWF(balanceSheet.assets.totalCurrent)}</td></tr>
+                          <tr className="!bg-surface"><td colSpan={2} className="text-xs font-bold uppercase tracking-wider text-slate-500">Fixed assets</td></tr>
+                          {balanceSheet.assets.nonCurrent.map((l) => (
+                            <tr key={l.label}>
+                              <td>
+                                <div className="font-medium">{l.label}</div>
+                                {l.hint && <div className="text-xs text-slate-500">{l.hint}</div>}
+                              </td>
+                              <td className={`w-40 whitespace-nowrap text-right font-mono ${l.amount < 0 ? 'text-danger' : ''}`}>
+                                {l.amount < 0 ? `(${formatRWF(Math.abs(l.amount))})` : formatRWF(l.amount)}
+                              </td>
+                            </tr>
+                          ))}
+                          <tr className="!bg-brand-soft"><td className="font-semibold">Total fixed assets</td><td className="text-right font-mono font-semibold">{formatRWF(balanceSheet.assets.totalNonCurrent)}</td></tr>
+                          <tr className="!bg-brand !text-white"><td className="font-bold">TOTAL ASSETS</td><td className="text-right font-mono font-bold">{formatRWF(balanceSheet.assets.total)}</td></tr>
+                        </tbody>
+                      </table>
+                    </section>
+
+                    {/* LIABILITIES + EQUITY */}
+                    <section className="cell-panel">
+                      <div className="cell-title">
+                        <h3>What the business owes &amp; owner&apos;s equity</h3>
+                        <small className="font-mono">{formatRWF(balanceSheet.liabilities.total + balanceSheet.equity.total)}</small>
+                      </div>
+                      <table className="cell-table">
+                        <tbody>
+                          <tr className="!bg-surface"><td colSpan={2} className="text-xs font-bold uppercase tracking-wider text-slate-500">Current liabilities</td></tr>
+                          {balanceSheet.liabilities.current.map((l) => (
+                            <tr key={l.label}>
+                              <td>
+                                <div className="font-medium">{l.label}</div>
+                                {l.hint && <div className="text-xs text-slate-500">{l.hint}</div>}
+                              </td>
+                              <td className="w-40 whitespace-nowrap text-right font-mono">{formatRWF(l.amount)}</td>
+                            </tr>
+                          ))}
+                          <tr className="!bg-surface"><td colSpan={2} className="text-xs font-bold uppercase tracking-wider text-slate-500">Long-term liabilities</td></tr>
+                          {balanceSheet.liabilities.nonCurrent.map((l) => (
+                            <tr key={l.label}>
+                              <td>
+                                <div className="font-medium">{l.label}</div>
+                                {l.hint && <div className="text-xs text-slate-500">{l.hint}</div>}
+                              </td>
+                              <td className="w-40 whitespace-nowrap text-right font-mono">{formatRWF(l.amount)}</td>
+                            </tr>
+                          ))}
+                          <tr className="!bg-danger-soft"><td className="font-semibold">Total liabilities</td><td className="text-right font-mono font-semibold text-danger">{formatRWF(balanceSheet.liabilities.total)}</td></tr>
+                          <tr className="!bg-surface"><td colSpan={2} className="text-xs font-bold uppercase tracking-wider text-slate-500">Owner&apos;s equity</td></tr>
+                          {balanceSheet.equity.lines.map((l) => (
+                            <tr key={l.label}>
+                              <td>
+                                <div className="font-medium">{l.label}</div>
+                                {l.hint && <div className="text-xs text-slate-500">{l.hint}</div>}
+                              </td>
+                              <td className={`w-40 whitespace-nowrap text-right font-mono ${l.amount < 0 ? 'text-danger' : ''}`}>
+                                {l.amount < 0 ? `(${formatRWF(Math.abs(l.amount))})` : formatRWF(l.amount)}
+                              </td>
+                            </tr>
+                          ))}
+                          <tr className="!bg-success-soft"><td className="font-semibold">Total owner&apos;s equity</td><td className={`text-right font-mono font-semibold ${balanceSheet.equity.total < 0 ? 'text-danger' : 'text-success'}`}>{formatRWF(balanceSheet.equity.total)}</td></tr>
+                          <tr className="!bg-brand !text-white"><td className="font-bold">TOTAL LIABILITIES + EQUITY</td><td className="text-right font-mono font-bold">{formatRWF(balanceSheet.liabilities.total + balanceSheet.equity.total)}</td></tr>
+                        </tbody>
+                      </table>
+                    </section>
+                  </div>
+
+                  {/* Loans feeding the sheet */}
+                  {balanceSheet.loans.length > 0 && (
+                    <section className="cell-panel">
+                      <div className="cell-title"><h3>Elevata loans included</h3><small>Principal only — interest paid is an expense</small></div>
+                      <div className="overflow-x-auto">
+                        <table className="cell-table min-w-[720px]">
+                          <thead>
+                            <tr>
+                              <th>Loan</th>
+                              <th className="text-right">Borrowed</th>
+                              <th className="text-right">Paid so far</th>
+                              <th className="text-right">Of which interest</th>
+                              <th className="text-right">Principal still owed</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {balanceSheet.loans.map((l) => (
+                              <tr key={l.id}>
+                                <td><div className="font-semibold">{l.title}</div><div className="text-xs text-slate-500">{l.lender}</div></td>
+                                <td className="text-right font-mono">{formatRWF(l.principal)}</td>
+                                <td className="text-right font-mono text-success">{formatRWF(l.paid)}</td>
+                                <td className="text-right font-mono text-warning">{formatRWF(l.interestPaid)}</td>
+                                <td className="text-right font-mono font-semibold">{formatRWF(l.outstanding)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* The few inputs the owner still gives */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 pt-1">
-                    <div className="p-3.5 rounded-[4px] bg-emerald-50/70 border border-emerald-200">
-                      <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">Calculated Owner Net Equity</p>
-                      <p className="text-lg font-extrabold text-emerald-700 font-mono mt-0.5">{formatRWF(ownerCapital)}</p>
-                      <p className="text-[11px] text-emerald-600">Total Asset Base minus Total Debt Obligations</p>
+                    <div>
+                      <label className="accounting-label">Cash before using Elevata (FRW)</label>
+                      <input
+                        type="number"
+                        value={smeForm.openingBalance || ''}
+                        onChange={(e) => setSmeForm({ ...smeForm, openingBalance: Number(e.target.value) || 0 })}
+                        placeholder="e.g. 2500000"
+                        className="accounting-input w-full font-mono font-bold text-slate-900"
+                      />
+                      <p className="text-xs text-slate-400 mt-0.5">Cash, bank and mobile money on the day you started recording activities.</p>
                     </div>
 
                     <div>
@@ -1645,7 +1811,7 @@ export default function BusinessProfilePage() {
                         placeholder="e.g. 8500000"
                         className="accounting-input w-full font-mono font-bold text-slate-900"
                       />
-                      <p className="text-[11px] text-slate-400 mt-0.5">Annualized Revenue: {formatRWF(Number(smeForm.monthlyTurnover || 0) * 12)}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Annualized Revenue: {formatRWF(Number(smeForm.monthlyTurnover || 0) * 12)}</p>
                     </div>
 
                     <div>
@@ -1660,32 +1826,24 @@ export default function BusinessProfilePage() {
                         placeholder="e.g. 28.5"
                         className="accounting-input w-full font-mono font-bold text-slate-900"
                       />
-                      <p className="text-[11px] text-slate-400 mt-0.5">Estimated gross markup percentage after direct COGS</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Estimated gross markup percentage after direct COGS</p>
                     </div>
                   </div>
 
                   {/* Bottom Actions Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                  <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-500 uppercase font-semibold">Net Equity Solvency:</span>
-                      <span className="text-lg font-bold font-mono text-emerald-700">{formatRWF(ownerCapital)}</span>
+                      <span className="text-xs text-slate-500 uppercase font-semibold">Owner&apos;s equity:</span>
+                      <span className={`text-lg font-bold font-mono ${ownerCapital < 0 ? 'text-danger' : 'text-emerald-700'}`}>{formatRWF(ownerCapital)}</span>
                     </div>
 
                     <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="accounting-btn-primary"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{saving ? 'Saving...' : 'Save Balance Sheet'}</span>
+                      <button type="submit" disabled={saving} className="cell-btn cell-btn-success disabled:opacity-60">
+                        <Check />
+                        <span>{saving ? 'Saving...' : 'Save opening cash & snapshot'}</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        className="accounting-btn-secondary"
-                      >
-                        <X className="w-4 h-4" />
+                      <button type="button" onClick={handleCancelEdit} className="cell-btn cell-btn-dark">
+                        <X />
                         <span>Reset</span>
                       </button>
                     </div>
@@ -1698,7 +1856,7 @@ export default function BusinessProfilePage() {
               {/* ===================================================================== */}
               {activeTab === 'workforce' && (
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                  <div className="ebm-form" data-title="Workforce">
                     <div>
                       <label className="accounting-label">
                         Full-Time Permanent Staff <span className="text-rose-600">*</span>
@@ -1712,7 +1870,7 @@ export default function BusinessProfilePage() {
                         required
                         className="accounting-input w-full font-mono font-bold"
                       />
-                      <p className="text-[11px] text-slate-400 mt-0.5">Contracted full-time operational employees</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Contracted full-time operational employees</p>
                     </div>
 
                     <div>
@@ -1728,7 +1886,7 @@ export default function BusinessProfilePage() {
                         required
                         className="accounting-input w-full font-mono font-bold"
                       />
-                      <p className="text-[11px] text-slate-400 mt-0.5">Seasonal, casual, or hourly labor staff</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Seasonal, casual, or hourly labor staff</p>
                     </div>
 
                     <div>
@@ -1744,7 +1902,7 @@ export default function BusinessProfilePage() {
                         required
                         className="accounting-input w-full font-mono font-bold text-amber-700"
                       />
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-400 mt-0.5">
                         Avg. Cost: {totalEmployees > 0 ? formatRWF(Math.round(Number(smeForm.monthlyPayroll || 0) / totalEmployees)) : '—'} / person
                       </p>
                     </div>
@@ -1762,7 +1920,7 @@ export default function BusinessProfilePage() {
                   </div>
 
                   {/* Bottom Actions Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                  <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-slate-500 uppercase font-semibold">Total Monthly Payroll:</span>
                       <span className="text-lg font-bold font-mono text-amber-700">{formatRWF(Number(smeForm.monthlyPayroll || 0))}</span>
@@ -1795,7 +1953,7 @@ export default function BusinessProfilePage() {
               {/* ===================================================================== */}
               {activeTab === 'strategy' && (
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="ebm-form" data-title="Strategy">
                     <div>
                       <label className="accounting-label">
                         Business Lifecycle Stage <span className="text-rose-600">*</span>
@@ -1862,10 +2020,10 @@ export default function BusinessProfilePage() {
                   </div>
 
                   {/* Bottom Actions Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                  <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-slate-500 uppercase font-semibold">Stage & Maturity:</span>
-                      <span className="text-sm font-bold text-purple-700">{smeForm.businessStage}</span>
+                      <span className="text-sm font-bold text-brand-strong">{smeForm.businessStage}</span>
                     </div>
 
                     <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -1896,8 +2054,8 @@ export default function BusinessProfilePage() {
           {/* 5. CONSOLIDATED BUSINESS PROFILE AUDIT LEDGER (Matching BusinessActivities) */}
           {/* ========================================================================= */}
           {showLedgerView && (
-            <Card className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
+            <section className="cell-panel review-cells">
+              <div className="cell-title flex-col !items-stretch md:flex-row md:!items-center">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 font-heading flex items-center gap-2">
                     <FileText className="w-4 h-4 text-slate-600" />
@@ -1936,7 +2094,7 @@ export default function BusinessProfilePage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-500 font-bold border-b border-slate-100 text-[10px] uppercase tracking-wider">
+                    <tr className="bg-slate-50 text-slate-500 font-bold border-b border-slate-100 text-xs uppercase tracking-wider">
                       <th className="py-3 px-4">Section</th>
                       <th className="py-3 px-4">Classification</th>
                       <th className="py-3 px-4 min-w-[200px]">Parameter / Metric</th>
@@ -1951,7 +2109,7 @@ export default function BusinessProfilePage() {
                         <td colSpan={6} className="py-12 text-center text-slate-400">
                           <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                           <p className="font-semibold text-xs text-slate-600">No profile metrics matching criteria</p>
-                          <p className="text-[11px] mt-0.5">Use the forms above to update your business profile parameters.</p>
+                          <p className="text-xs mt-0.5">Use the forms above to update your business profile parameters.</p>
                         </td>
                       </tr>
                     ) : (
@@ -1963,7 +2121,7 @@ export default function BusinessProfilePage() {
                             case 'liabilities':
                               return 'bg-rose-50 text-rose-700 border-rose-200';
                             case 'equipments':
-                              return 'bg-blue-50 text-blue-700 border-blue-200';
+                              return 'bg-brand-soft text-brand-strong border-brand-line';
                             case 'workforce':
                               return 'bg-amber-50 text-amber-700 border-amber-200';
                             default:
@@ -1974,7 +2132,7 @@ export default function BusinessProfilePage() {
                         return (
                           <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                             <td className="py-3 px-4 whitespace-nowrap">
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBadge()}`}>
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${getBadge()}`}>
                                 {item.section}
                               </span>
                             </td>
@@ -1983,9 +2141,9 @@ export default function BusinessProfilePage() {
                             </td>
                             <td className="py-3 px-4">
                               <div className="font-semibold text-slate-900">{item.item}</div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">{item.value}</div>
+                              <div className="text-xs text-slate-500 mt-0.5">{item.value}</div>
                             </td>
-                            <td className="py-3 px-4 text-slate-500 text-[11px]">
+                            <td className="py-3 px-4 text-slate-500 text-xs">
                               {item.notes}
                             </td>
                             <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap">
@@ -2000,7 +2158,7 @@ export default function BusinessProfilePage() {
                             <td className="py-3 px-4 text-center">
                               <span
                                 title="Entered by the business owner. Not yet checked by Elevata or a lender."
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${item.status === 'Missing' || item.status === 'Not provided'
+                                className={`text-xs font-bold px-2 py-0.5 rounded-md ${item.status === 'Missing' || item.status === 'Not provided'
                                     ? 'bg-amber-50 text-amber-700'
                                     : 'bg-slate-100 text-slate-700'
                                   }`}
@@ -2015,7 +2173,7 @@ export default function BusinessProfilePage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </section>
           )}
         </div>
       )}

@@ -22,9 +22,9 @@ export default function PrivacyPolicyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col font-sans selection:bg-[#0284c7] selection:text-white">
+    <div className="min-h-screen bg-ink text-slate-100 flex flex-col font-sans selection:bg-brand selection:text-white">
       {/* Navigation Topbar */}
-      <header className="sticky top-0 z-50 border-b border-slate-800 bg-[#0f172a]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-slate-800 bg-ink/90 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
@@ -36,10 +36,10 @@ export default function PrivacyPolicyPage() {
             </button>
 
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#38bdf8] p-1.5 shadow-md">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-sky-400 p-1.5 shadow-md">
                 <img src={ElevataLogo} alt="Elevata" className="h-full w-full object-contain" />
               </div>
-              <span className="font-extrabold text-lg tracking-wider text-white">ELEVATA</span>
+              <span className="font-bold text-lg tracking-wider text-white">ELEVATA</span>
             </Link>
           </div>
 
@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
             </button>
             <Link
               to="/register"
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0284c7] hover:bg-[#0369a1] text-white transition-all shadow-md shadow-sky-900/30"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-brand hover:bg-brand-strong text-white transition-all shadow-md shadow-sky-900/30"
             >
               Create Account
             </Link>
@@ -69,7 +69,7 @@ export default function PrivacyPolicyPage() {
             <ShieldCheck className="w-3.5 h-3.5" />
             Rwandan Data Protection Law N° 058/2021 Compliant
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
             Elevata Privacy &amp; Data Protection Policy
           </h1>
           <p className="text-sm sm:text-base text-slate-400 max-w-2xl">
@@ -89,7 +89,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 1 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">1</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">1</span>
               Commitment to Data Privacy
             </h2>
             <p>
@@ -100,7 +100,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 2 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">2</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">2</span>
               Categories of Information We Collect
             </h2>
             <p>
@@ -153,7 +153,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 3 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">3</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">3</span>
               Purpose of Data Processing
             </h2>
             <p>Elevata processes your information solely for the following lawful purposes:</p>
@@ -168,7 +168,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 4 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">4</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">4</span>
               Strict Confidentiality &amp; Controlled Sharing
             </h2>
             <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-4 text-xs text-emerald-200/90 leading-relaxed space-y-2">
@@ -184,7 +184,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 5 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">5</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">5</span>
               Data Security &amp; Encryption Standards
             </h2>
             <p>
@@ -200,7 +200,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 6 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">6</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">6</span>
               Your Rights Under Rwandan Law
             </h2>
             <p>
@@ -217,7 +217,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 7 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">7</span>
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">7</span>
               Data Protection Officer (DPO) Contact
             </h2>
             <p>
@@ -243,7 +243,7 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/register"
-              className="px-5 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold transition-all shadow-md"
+              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-strong text-white text-xs font-bold transition-all shadow-md"
             >
               Accept &amp; Continue to Register
             </Link>

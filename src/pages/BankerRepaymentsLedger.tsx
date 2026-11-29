@@ -3,6 +3,8 @@ import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { useNavigate } from 'react-router-dom';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
+import { StatusBadge } from '../assets/components/ui';
+import { Coins, RefreshCw, Download, BarChart3, ClipboardCheck, Banknote, CheckCircle, Wallet, Layers, Search, X, FileText, Printer } from 'lucide-react';
 
 export default function BankerRepaymentsLedger() {
   const {
@@ -218,326 +220,235 @@ export default function BankerRepaymentsLedger() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Toast Notification Banner */}
+    <div className="space-y-5 pb-12">
+      {/* Toast */}
       {toastMessage && (
-        <div className={`fixed top-5 right-5 z-80 px-4 py-3 rounded-[4px] shadow-lg text-xs font-semibold ${
-          toastMessage.type === 'success' ? 'bg-[#2998d6] text-white' :
-          toastMessage.type === 'danger' ? 'bg-rose-600 text-white' :
-          toastMessage.type === 'warning' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white'
+        <div className={`fixed right-5 top-5 z-[90] px-4 py-3 text-sm font-semibold text-white shadow-modal ${
+          toastMessage.type === 'success' ? 'bg-brand' :
+          toastMessage.type === 'danger' ? 'bg-danger' :
+          toastMessage.type === 'warning' ? 'bg-warning' : 'bg-ink'
         }`}>
           <span>{toastMessage.text}</span>
         </div>
       )}
 
-      {/* 1. TOP HEADER & WORKSPACE ACTIONS BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-[#e2e8f0]">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-            SME Loan &amp; Repayment Ledger
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Institutional portfolio tracking for disbursed credit facilities, installment collections, remaining balances, and loan status statements.
-          </p>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Coins className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">SME repayment ledger</h1>
+            <p className="text-sm text-white/80">Track disbursed facilities, collections, balances and statements.</p>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="grid grid-cols-2 bg-brand-strong sm:flex">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="accounting-btn-secondary"
+            className="cell-btn cell-btn-white border-l border-white/40 disabled:opacity-60"
           >
-            {isRefreshing ? (
-              <ThreeDotsLoader size="xs" color="bg-slate-600" text="Syncing..." />
-            ) : (
-              <span>Refresh Ledger</span>
-            )}
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} /> {isRefreshing ? 'Syncing…' : 'Refresh'}
           </button>
-          <button
-            type="button"
-            onClick={exportLedgerCSV}
-            className="accounting-btn-secondary"
-          >
-            <span>Export Ledger (CSV)</span>
+          <button type="button" onClick={exportLedgerCSV} className="cell-btn cell-btn-warning border-l border-white/40">
+            <Download /> Export CSV
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker/applications')}
-            className="accounting-btn-primary"
-          >
-            <span>Applications Desk</span>
+          <button type="button" onClick={() => navigate('/banker')} className="cell-btn cell-btn-dark border-l border-white/40">
+            <BarChart3 /> Portfolio
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/banker')}
-            className="accounting-btn-secondary"
-          >
-            <span>Portfolio Intelligence</span>
+          <button type="button" onClick={() => navigate('/banker/applications')} className="cell-btn cell-btn-primary border-l border-white/40">
+            <ClipboardCheck /> Applications
           </button>
         </div>
       </div>
 
-      {/* 2. MAIN CONTAINER CARD */}
-      <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] space-y-6">
-
-        {/* 3. PORTFOLIO EXECUTIVE METRIC CARDS */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Total Capital Disbursed
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-slate-900">
-              {formatRWF(portfolioStats.totalDisbursed)}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Across {portfolioStats.totalFacilities} credit facilities
-            </div>
+      {/* ===== Portfolio overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Portfolio overview</h2>
+          <small>{portfolioStats.totalFacilities} credit facilities</small>
+        </div>
+        <div className="cell-stats">
+          <div>
+            <div className="stat-head"><Banknote className="h-4 w-4" /> Capital disbursed</div>
+            <div className="stat-value !text-lg xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalDisbursed)}</div>
+            <div className="stat-hint">Across {portfolioStats.totalFacilities} facilities</div>
           </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Total Collections (Recovered)
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-emerald-700">
-              {formatRWF(portfolioStats.totalPaid)}
-            </div>
-            <div className="mt-1 text-[11px] text-emerald-600 font-semibold">
-              {portfolioStats.collectionRate}% portfolio recovery rate
-            </div>
+          <div>
+            <div className="stat-head"><CheckCircle className="h-4 w-4" /> Collected</div>
+            <div className="stat-value !text-lg text-success xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalPaid)}</div>
+            <div className="stat-hint">{portfolioStats.collectionRate}% recovery rate</div>
           </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Remaining Portfolio Principal
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-[#2998d6]">
-              {formatRWF(portfolioStats.totalRemaining)}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              Active loan balance in market
-            </div>
+          <div>
+            <div className="stat-head"><Wallet className="h-4 w-4" /> Outstanding</div>
+            <div className="stat-value !text-lg text-brand xl:!text-2xl 2xl:!text-3xl">{formatRWF(portfolioStats.totalRemaining)}</div>
+            <div className="stat-hint">Principal + interest still owed</div>
           </div>
-
-          <div className="accounting-card p-4 border-[#cbd5e1]">
-            <span className="accounting-label uppercase tracking-wider text-slate-500 font-bold">
-              Settlement Discharge Rate
-            </span>
-            <div className="mt-1 text-xl sm:text-2xl font-bold font-mono text-slate-900">
-              {portfolioStats.completedCount} / {portfolioStats.totalFacilities}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              {portfolioStats.activeDisbursedCount} active facilities in repayment
-            </div>
+          <div>
+            <div className="stat-head"><Layers className="h-4 w-4" /> Settled</div>
+            <div className="stat-value !text-2xl sm:!text-3xl">{portfolioStats.completedCount} / {portfolioStats.totalFacilities}</div>
+            <div className="stat-hint">{portfolioStats.activeDisbursedCount} still repaying</div>
           </div>
         </div>
+      </section>
 
-        {/* 4. FILTER AND SEARCH BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] p-3 rounded-[4px] border border-[#cbd5e1]">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+      {/* ===== Ledger ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Loan facilities ({filteredFacilities.length} of {loanFacilities.length})</h2>
+          <small>Statement · Repay · Disburse per row</small>
+        </div>
+
+        <div className="cell-toolbar">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
-              placeholder="Search by SME business, opportunity title, ref number, or phone..."
+              placeholder="Search SME, opportunity, reference or phone…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="accounting-input !h-9 text-xs flex-1 min-w-[240px]"
+              className="w-full pl-9 pr-3"
             />
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="accounting-select !h-9 text-xs w-48"
-            >
-              <option value="All">All Loan Statuses</option>
-              <option value="Disbursed">Disbursed (Active)</option>
-              <option value="Approved">Approved (Pending Disbursal)</option>
-              <option value="Completed">Fully Repaid (Settled)</option>
-            </select>
-
-            <select
-              value={sectorFilter}
-              onChange={(e) => setSectorFilter(e.target.value)}
-              className="accounting-select !h-9 text-xs w-44"
-            >
-              <option value="All">All Sectors</option>
-              {uniqueSectors.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-
-            {(searchTerm || statusFilter !== 'All' || sectorFilter !== 'All') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm('');
-                  setStatusFilter('All');
-                  setSectorFilter('All');
-                }}
-                className="px-2.5 py-1 text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
-              >
-                Clear Filters
-              </button>
-            )}
           </div>
-
-          <div className="text-[11px] font-mono text-slate-500 font-semibold">
-            Showing {filteredFacilities.length} of {loanFacilities.length} facilities
-          </div>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-56 px-3">
+            <option value="All">All loan statuses</option>
+            <option value="Disbursed">Disbursed (active)</option>
+            <option value="Approved">Approved (not disbursed)</option>
+            <option value="Completed">Fully repaid</option>
+          </select>
+          <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-48 px-3">
+            <option value="All">All sectors</option>
+            {uniqueSectors.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+          {(searchTerm || statusFilter !== 'All' || sectorFilter !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('All');
+                setSectorFilter('All');
+              }}
+              className="cell-btn bg-white text-danger hover:bg-danger-soft"
+            >
+              <X /> Clear
+            </button>
+          )}
         </div>
 
-        {/* 5. MASTER SME REPAYMENT LEDGER TABLE */}
-        <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto">
+          <table className="cell-table">
             <thead>
-              <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
-                <th className="py-2.5 px-3 text-center w-12">#</th>
-                <th className="py-2.5 px-3 min-w-[190px]">Borrower (SME) &amp; Sector</th>
-                <th className="py-2.5 px-3 min-w-[190px]">Credit Facility &amp; Ref</th>
-                <th className="py-2.5 px-3 text-right w-36">Disbursed Principal</th>
-                <th className="py-2.5 px-3 text-right w-32">Monthly Due</th>
-                <th className="py-2.5 px-3 text-right w-36">Amount Paid</th>
-                <th className="py-2.5 px-3 text-right w-36">Remaining Balance</th>
-                <th className="py-2.5 px-3 text-center w-36">Repayment Progress</th>
-                <th className="py-2.5 px-3 text-center w-36">Repayment Status</th>
-                <th className="py-2.5 px-3 text-center w-48">Actions</th>
+              <tr>
+                <th className="w-12 text-center">#</th>
+                <th>Borrower (SME)</th>
+                <th>Facility</th>
+                <th className="text-right">Disbursed</th>
+                <th className="text-right">Monthly due</th>
+                <th className="text-right">Paid</th>
+                <th className="text-right">Balance</th>
+                <th>Progress</th>
+                <th>Status</th>
+                <th className="text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0] bg-white">
+            <tbody>
               {isRefreshing ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center bg-slate-50/50">
-                    <ThreeDotsLoader
-                      size="md"
-                      text="Synchronizing live repayment balances & transaction history..."
-                      textPosition="bottom"
-                      centered
-                    />
+                  <td colSpan={10} className="py-12 text-center">
+                    <ThreeDotsLoader size="md" text="Loading repayment balances…" textPosition="bottom" centered />
                   </td>
                 </tr>
               ) : filteredFacilities.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center text-slate-400">
+                  <td colSpan={10} className="py-10 text-center text-slate-500">
                     {loanFacilities.length === 0
-                      ? 'No approved or disbursed credit facilities currently registered in the ledger.'
-                      : 'No facilities match your search query or filter selection.'}
+                      ? 'No approved or disbursed credit facilities yet.'
+                      : 'No facilities match these filters.'}
                   </td>
                 </tr>
               ) : (
                 filteredFacilities.map((app, index) => {
                   const disbursedAmt = app.disbursedAmount || app.approvedAmount || app.requestedAmount || 5000000;
                   const totalPaid = app.totalPaid || 0;
-                  const totalPayable = app.totalPayable || Math.round(disbursedAmt * 1.12);
+                  const totalPayable = app.totalPayable || Math.round(disbursedAmt * (1 + ((app.interestRate ?? 12) / 100) * ((app.termMonths || 12) / 12)));
                   const remaining = app.remainingBalance !== undefined ? app.remainingBalance : Math.max(0, totalPayable - totalPaid);
                   const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
                   const isSettled = remaining <= 0 || app.status === 'Completed';
 
                   return (
-                    <tr key={app.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold">
-                        {index + 1}
+                    <tr key={app.id}>
+                      <td className="text-center font-mono font-semibold text-slate-500">{index + 1}</td>
+                      <td>
+                        <div className="font-semibold">{app.smeName}</div>
+                        <div className="text-xs text-slate-500">{app.smeSector} · {app.contactPhone || 'Contact verified'}</div>
                       </td>
-
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-900">{app.smeName}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {app.smeSector} · {app.contactPhone || 'Contact verified'}
-                        </div>
+                      <td>
+                        <div className="font-medium">{app.opportunityTitle}</div>
+                        <div className="font-mono text-xs text-slate-500">Ref #{app.id.slice(0, 8)}</div>
                       </td>
-
-                      <td className="py-2.5 px-3">
-                        <div className="font-medium text-slate-800">{app.opportunityTitle}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          Ref: #{app.id.slice(0, 8)}
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">
                         {formatRWF(disbursedAmt)}
-                        <span className="text-[10px] text-slate-500 block font-normal">
-                          {app.interestRate || 12}% p.a. · {app.termMonths || 12}M
-                        </span>
+                        <div className="text-xs font-normal text-slate-500">{app.interestRate ?? 12}% p.a. · {app.termMonths || 12}M</div>
                       </td>
-
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-[#2998d6] whitespace-nowrap">
-                        {formatRWF(app.monthlyInstallment || Math.round(disbursedAmt / 12))}
-                        <span className="text-[10px] text-slate-400 block font-normal">
-                          Due: {app.nextDueDate || 'Monthly'}
-                        </span>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold text-brand">
+                        {formatRWF(app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12)))}
+                        <div className="text-xs font-normal text-slate-500">Due {app.nextDueDate || 'monthly'}</div>
                       </td>
-
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
-                        {formatRWF(totalPaid)}
+                      <td className="whitespace-nowrap text-right font-mono font-semibold text-success">{formatRWF(totalPaid)}</td>
+                      <td className={`whitespace-nowrap text-right font-mono font-semibold ${isSettled ? 'text-success' : ''}`}>
+                        {formatRWF(remaining)}
+                        <div className="text-xs font-normal text-slate-500">of {formatRWF(totalPayable)}</div>
                       </td>
-
-                      <td className="py-2.5 px-3 text-right font-mono font-bold whitespace-nowrap">
-                        <span className={isSettled ? 'text-emerald-700' : 'text-slate-900'}>
-                          {formatRWF(remaining)}
-                        </span>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-center">
-                        <div className="w-24 bg-slate-100 rounded-full h-1.5 mx-auto overflow-hidden border border-slate-200">
-                          <div
-                            className="bg-emerald-600 h-1.5 rounded-full"
-                            style={{ width: `${repaymentPct}%` }}
-                          />
+                      <td className="min-w-[120px]">
+                        <div className="h-2 w-full bg-slate-200">
+                          <div className="h-full bg-success" style={{ width: `${repaymentPct}%` }} />
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">
-                          {repaymentPct}% repaid
-                        </span>
+                        <div className="mt-1 font-mono text-xs text-slate-600">{repaymentPct}% repaid</div>
                       </td>
-
-                      <td className="py-2.5 px-3 text-center">
+                      <td>
                         {isSettled ? (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                            Fully Repaid
-                          </span>
+                          <StatusBadge status="paid" size="sm" />
                         ) : totalPaid > 0 ? (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1f85be] border border-sky-200">
-                            Partially Repaid ({repaymentPct}%)
-                          </span>
+                          <StatusBadge status="partial" label={`Partial (${repaymentPct}%)`} size="sm" />
                         ) : (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            Not Repaid (0%)
-                          </span>
+                          <StatusBadge status="unpaid" size="sm" />
                         )}
                       </td>
-
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap space-x-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedApp(app)}
-                          className="px-2.5 py-1 rounded-[3px] bg-slate-100 hover:bg-[#2998d6] hover:text-white text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          View Statement
-                        </button>
-                        {!isSettled && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPayingApp(app);
-                              setPaymentAmount(app.monthlyInstallment || 466667);
-                              setPaymentRef(`BNK-${Date.now().toString(36).toUpperCase()}`);
-                              setPaymentNotes(`Counter deposit for ${app.smeName}`);
-                            }}
-                            className="px-2 py-1 rounded-[3px] bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-300 transition-colors cursor-pointer"
-                          >
-                            Repay
+                      <td className="text-center">
+                        <div className="inline-flex">
+                          <button type="button" onClick={() => setSelectedApp(app)} className="cell-btn cell-btn-primary cell-btn-sm">
+                            <FileText /> Statement
                           </button>
-                        )}
-                        {!app.disbursed && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDisbursingApp(app);
-                              setDisburseAmount(app.approvedAmount || app.requestedAmount || 5000000);
-                              setDisburseNotes(`Capital disbursement release for facility #${app.id}`);
-                            }}
-                            className="px-2 py-1 rounded-[3px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200 transition-colors cursor-pointer"
-                          >
-                            Disburse
-                          </button>
-                        )}
+                          {!isSettled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayingApp(app);
+                                setPaymentAmount(app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12)));
+                                setPaymentRef(`BNK-${Date.now().toString(36).toUpperCase()}`);
+                                setPaymentNotes(`Counter deposit for ${app.smeName}`);
+                              }}
+                              className="cell-btn cell-btn-primary cell-btn-sm"
+                            >
+                              Repay
+                            </button>
+                          )}
+                          {!app.disbursed && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisbursingApp(app);
+                                setDisburseAmount(app.approvedAmount || app.requestedAmount || 5000000);
+                                setDisburseNotes(`Capital disbursement release for facility #${app.id}`);
+                              }}
+                              className="cell-btn cell-btn-sm bg-success text-white hover:bg-success-hover"
+                            >
+                              Disburse
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -546,7 +457,7 @@ export default function BankerRepaymentsLedger() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* 6. OFFICIAL LOAN REPAYMENT STATEMENT MODAL */}
       {selectedApp && (() => {
@@ -558,49 +469,49 @@ export default function BankerRepaymentsLedger() {
         const isSettled = remaining <= 0 || selectedApp.status === 'Completed';
 
         return (
-          <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-3 sm:p-5 overflow-y-auto">
-            <div className="w-full max-w-4xl max-h-[92vh] rounded-[4px] bg-white border border-[#cbd5e1] shadow-2xl flex flex-col overflow-hidden">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:p-5">
+            <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal">
               
               {/* Statement Header */}
-              <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center shrink-0">
-                <div>
+              <div className="flex shrink-0 items-stretch justify-between bg-brand-strong text-white">
+                <div className="min-w-0 px-5 py-3.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                      SME Loan Repayment Statement
+                    <h3 className="text-lg font-bold !text-white">
+                      Loan repayment statement
                     </h3>
-                    <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase bg-slate-200 text-slate-800">
-                      Official Statement
+                    <span className="border border-white/35 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
+                      Official
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="mt-0.5 truncate text-sm text-white/80">
                     {selectedApp.smeName} · {selectedApp.opportunityTitle} (Ref #{selectedApp.id.slice(0, 8)})
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-stretch">
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="accounting-btn-secondary"
+                    className="cell-btn cell-btn-warning border-l border-white/40"
                   >
-                    Print Statement
+                    <Printer /> Print
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedApp(null)}
-                    className="px-2.5 py-1 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                    className="cell-btn cell-btn-danger border-l border-white/40"
                   >
-                    Close
+                    <X /> Close
                   </button>
                 </div>
               </div>
 
               {/* Statement Body */}
-              <div className="p-5 overflow-y-auto space-y-4 text-xs bg-[#f8fafc] flex-1">
+              <div className="review-cells flex-1 space-y-4 overflow-y-auto bg-surface p-5 text-sm">
                 
                 {/* Dossier Information Box */}
-                <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
+                <div className="accounting-card p-4 border-slate-300 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-2">
                     <div>
                       <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">
                         Lending Institution
@@ -609,7 +520,7 @@ export default function BankerRepaymentsLedger() {
                         {selectedApp.institution || 'Accredited Financial Partner'}
                       </h4>
                     </div>
-                    <div className="text-left sm:text-right font-mono text-[11px] text-slate-500">
+                    <div className="text-left sm:text-right font-mono text-xs text-slate-500">
                       <div>Statement Date: <strong className="text-slate-800">{new Date().toLocaleDateString()}</strong></div>
                       <div>Facility Ref: <strong className="text-slate-800">{selectedApp.id}</strong></div>
                     </div>
@@ -637,7 +548,7 @@ export default function BankerRepaymentsLedger() {
                 </div>
 
                 {/* Status Banner */}
-                <div className={`p-3 rounded-[3px] border flex items-center justify-between gap-3 ${
+                <div className={`p-3 rounded-md border flex items-center justify-between gap-3 ${
                   isSettled
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                     : totalPaid > 0
@@ -652,7 +563,7 @@ export default function BankerRepaymentsLedger() {
                         ? `Settlement Status: Active In Repayment (${repaymentPct}% Paid)`
                         : 'Settlement Status: Active (Pending First Repayment Installment)'}
                     </span>
-                    <span className="text-[11px] opacity-80 block font-normal mt-0.5">
+                    <span className="text-xs opacity-80 block font-normal mt-0.5">
                       {isSettled
                         ? 'All principal and scheduled interest have been fulfilled in full. Facility is officially discharged.'
                         : `${formatRWF(totalPaid)} repaid of ${formatRWF(totalPayable)} total payable. Outstanding balance is ${formatRWF(remaining)}.`}
@@ -672,51 +583,51 @@ export default function BankerRepaymentsLedger() {
 
                 {/* 4 Financial Tiles */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="accounting-card p-3 border-[#cbd5e1]">
+                  <div className="accounting-card p-3 border-slate-300">
                     <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Total Disbursed</span>
                     <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                       {formatRWF(disbursedAmt)}
                     </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">Principal facility</span>
+                    <span className="text-xs text-slate-500 block mt-0.5">Principal facility</span>
                   </div>
 
-                  <div className="accounting-card p-3 border-[#cbd5e1]">
+                  <div className="accounting-card p-3 border-slate-300">
                     <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Monthly Installment</span>
-                    <div className="text-base font-bold text-[#2998d6] font-mono mt-0.5">
+                    <div className="text-base font-bold text-brand font-mono mt-0.5">
                       {formatRWF(selectedApp.monthlyInstallment || Math.round(disbursedAmt / 12))}
                     </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">Due: {selectedApp.nextDueDate || 'Monthly'}</span>
+                    <span className="text-xs text-slate-500 block mt-0.5">Due: {selectedApp.nextDueDate || 'Monthly'}</span>
                   </div>
 
-                  <div className="accounting-card p-3 border-[#cbd5e1]">
+                  <div className="accounting-card p-3 border-slate-300">
                     <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Total Amount Repaid</span>
                     <div className="text-base font-bold text-emerald-700 font-mono mt-0.5">
                       {formatRWF(totalPaid)}
                     </div>
-                    <span className="text-[10px] text-emerald-600 font-semibold block mt-0.5">
+                    <span className="text-xs text-emerald-600 font-semibold block mt-0.5">
                       {repaymentPct}% of {formatRWF(totalPayable)}
                     </span>
                   </div>
 
-                  <div className="accounting-card p-3 border-[#cbd5e1]">
+                  <div className="accounting-card p-3 border-slate-300">
                     <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Remaining Balance</span>
                     <div className={`text-base font-bold font-mono mt-0.5 ${isSettled ? 'text-emerald-700' : 'text-slate-900'}`}>
                       {formatRWF(remaining)}
                     </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
+                    <span className="text-xs text-slate-500 block mt-0.5">
                       {isSettled ? 'Zero balance' : 'Outstanding'}
                     </span>
                   </div>
                 </div>
 
                 {/* Statement Itemized Ledger Table */}
-                <div className="accounting-card p-4 border-[#cbd5e1] space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
+                <div className="accounting-card p-4 border-slate-300 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-2">
                     <div>
                       <h5 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         Itemized Repayments Audit Ledger ({selectedApp.payments?.length || 0} Transactions)
                       </h5>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Complete record of all installment payments logged against this credit facility.
                       </p>
                     </div>
@@ -738,10 +649,10 @@ export default function BankerRepaymentsLedger() {
                   </div>
 
                   {selectedApp.payments && selectedApp.payments.length > 0 ? (
-                    <div className="overflow-x-auto border border-[#cbd5e1] rounded-[3px]">
+                    <div className="overflow-x-auto border border-slate-300 rounded-md">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[10px] uppercase tracking-wider">
+                          <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                             <th className="p-2.5 text-center w-10">#</th>
                             <th className="p-2.5">Payment Date</th>
                             <th className="p-2.5">Transaction Reference</th>
@@ -752,7 +663,7 @@ export default function BankerRepaymentsLedger() {
                             <th className="p-2.5">Notes</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e2e8f0] font-mono text-[11px] bg-white">
+                        <tbody className="divide-y divide-line font-mono text-xs bg-white">
                           {selectedApp.payments.map((p, index) => (
                             <tr key={p.id} className="hover:bg-slate-50">
                               <td className="p-2.5 text-center text-slate-400 font-sans">{index + 1}</td>
@@ -762,18 +673,18 @@ export default function BankerRepaymentsLedger() {
                               <td className="p-2.5 font-sans text-slate-600">{p.paidBy}</td>
                               <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
                               <td className="p-2.5 text-center font-sans">
-                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[9.5px] font-bold">
+                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold">
                                   {p.status}
                                 </span>
                               </td>
-                              <td className="p-2.5 font-sans text-slate-500 text-[10.5px] truncate max-w-xs">{p.notes || '-'}</td>
+                              <td className="p-2.5 font-sans text-slate-500 text-xs truncate max-w-xs">{p.notes || '-'}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                   ) : (
-                    <div className="p-6 bg-white rounded-[3px] border border-[#cbd5e1] text-center text-xs text-slate-400">
+                    <div className="p-6 bg-white rounded-md border border-slate-300 text-center text-xs text-slate-400">
                       No repayment transactions logged yet for this facility.
                     </div>
                   )}
@@ -782,8 +693,8 @@ export default function BankerRepaymentsLedger() {
               </div>
 
               {/* Statement Footer */}
-              <div className="p-4 border-t border-[#cbd5e1] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                <p className="text-[10px] text-slate-500">
+              <div className="p-4 border-t border-slate-300 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <p className="text-xs text-slate-500">
                   Official financial statement generated via Elevata Central Repayment Clearing.
                 </p>
                 <button
@@ -801,24 +712,24 @@ export default function BankerRepaymentsLedger() {
 
       {/* 7. RECORD OFFLINE REPAYMENT MODAL */}
       {payingApp && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-lg rounded-[4px] bg-white border border-[#cbd5e1] shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center">
-              <div>
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Record Borrower Repayment</h3>
-                <p className="text-[11px] text-slate-500">{payingApp.smeName} · Ref #{payingApp.id.slice(0, 8)}</p>
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="text-lg font-bold !text-white">Record repayment</h3>
+                <p className="truncate text-sm text-white/80">{payingApp.smeName} · Ref #{payingApp.id.slice(0, 8)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayingApp(null)}
-                className="px-2 py-0.5 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="cell-btn cell-btn-danger border-l border-white/40"
               >
-                Close
+                <X /> Close
               </button>
             </div>
 
-            <form onSubmit={handleRecordPayment} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-[#cbd5e1] rounded-[3px]">
+            <form onSubmit={handleRecordPayment} className="review-cells review-footer space-y-4 p-5 text-sm">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-300 rounded-md">
                 <div>
                   <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Remaining Balance</span>
                   <span className="text-sm font-bold text-slate-900 font-mono">
@@ -827,7 +738,7 @@ export default function BankerRepaymentsLedger() {
                 </div>
                 <div>
                   <span className="accounting-label uppercase tracking-wider text-slate-400 font-bold block">Monthly Installment</span>
-                  <span className="text-sm font-bold text-[#2998d6] font-mono">
+                  <span className="text-sm font-bold text-brand font-mono">
                     {formatRWF(payingApp.monthlyInstallment || 0)}
                   </span>
                 </div>
@@ -892,7 +803,7 @@ export default function BankerRepaymentsLedger() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e8f0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setPayingApp(null)}
@@ -915,24 +826,24 @@ export default function BankerRepaymentsLedger() {
 
       {/* 8. DISBURSE CAPITAL MODAL */}
       {disbursingApp && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-lg rounded-[4px] bg-white border border-[#cbd5e1] shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-[#cbd5e1] bg-[#f8fafc] flex justify-between items-center">
-              <div>
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Release Capital Disbursement</h3>
-                <p className="text-[11px] text-slate-500">{disbursingApp.smeName} · {disbursingApp.opportunityTitle}</p>
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="text-lg font-bold !text-white">Disburse capital</h3>
+                <p className="truncate text-sm text-white/80">{disbursingApp.smeName} · {disbursingApp.opportunityTitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setDisbursingApp(null)}
-                className="px-2 py-0.5 rounded-[3px] bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="cell-btn cell-btn-danger border-l border-white/40"
               >
-                Close
+                <X /> Close
               </button>
             </div>
 
-            <form onSubmit={handleDisburseCapital} className="p-5 space-y-4 text-xs">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[3px]">
+            <form onSubmit={handleDisburseCapital} className="review-cells review-footer space-y-4 p-5 text-sm">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md">
                 <span className="accounting-label uppercase tracking-wider text-emerald-800 font-bold block">Approved Facility</span>
                 <span className="text-base font-bold text-emerald-950 font-mono">
                   {formatRWF(disbursingApp.approvedAmount || disbursingApp.requestedAmount || 5000000)}
@@ -965,7 +876,7 @@ export default function BankerRepaymentsLedger() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e8f0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setDisbursingApp(null)}

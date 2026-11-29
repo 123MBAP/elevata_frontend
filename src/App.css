@@ -33,8 +33,9 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 /* Compact, consistent form controls across desktop and mobile screens. */
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
-select {
+/* Shared ui/ components (class "ui-control") style themselves and opt out of these globals. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *),
+select:not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *) {
     height: 2.75rem !important;
     min-height: 2.75rem;
     border-radius: 0.85rem !important;
@@ -49,7 +50,7 @@ select {
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
-textarea:not(.ai-chat-textarea) {
+textarea:not(.ai-chat-textarea):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *) {
     min-height: 6rem;
     border-radius: 0.95rem !important;
     border: 1px solid #d7dee8 !important;
@@ -62,16 +63,16 @@ textarea:not(.ai-chat-textarea) {
     resize: vertical;
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover,
-select:hover,
-textarea:not(.ai-chat-textarea):hover {
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):hover,
+select:not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):hover,
+textarea:not(.ai-chat-textarea):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):hover {
     border-color: #b7c4d4 !important;
     background-color: #fff;
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus,
-select:focus,
-textarea:not(.ai-chat-textarea):focus {
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):focus,
+select:not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):focus,
+textarea:not(.ai-chat-textarea):not(.ui-control):not(.ebm-form *):not(.ebm-table *):not(.pub-form *):not(.cell-toolbar *):focus {
     border-color: #2998d6 !important;
     background-color: #fff !important;
     outline: none !important;
@@ -130,6 +131,7 @@ textarea:disabled {
 
 .login-glass {
     border: 1px solid #cbd5e1;
+    border-bottom-width: 0; /* the last row's own bottom line closes the frame */
     border-radius: 10px;
     background: #ffffff;
     box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
@@ -541,3 +543,813 @@ input.auth-input:autofill:active {
     border-color: #94a3b8;
     color: #1e293b;
 }
+
+/* =========================================================================
+   EBM-style form grid — one field per row: label cell | input cell.
+   The cell IS the input (square, flush, no inner box), like a ledger sheet.
+   Usage: <div className="ebm-form" data-title="Customer details"> with fields
+   shaped <div><label className="accounting-label"/>control</div>.
+   Column wrapper divs inside are flattened.
+   ========================================================================= */
+.ebm-form {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+}
+
+/* Section title strip (from data-title) */
+.ebm-form[data-title]::before {
+    content: attr(data-title);
+    display: block;
+    padding: 0.55rem 1rem;
+    background: linear-gradient(90deg, #eaf5fb 0%, #f8fafc 100%);
+    border-bottom: 1px solid #b9dcf0;
+    border-left: 4px solid #2998d6;
+    color: #186f9f;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Column wrappers (divs without their own label) disappear */
+.ebm-form > div:not(:has(> label.accounting-label)) {
+    display: contents;
+}
+
+/* Each field = one row */
+.ebm-form div:has(> label.accounting-label),
+.ebm-form:has(> label.accounting-label) {
+    display: grid;
+    grid-template-columns: minmax(170px, 260px) 1fr;
+    align-items: stretch;
+    min-height: 48px;
+    border-bottom: 1px solid #cbd5e1;
+    margin: 0 !important; /* cancel old column spacing (space-y-*) */
+    transition: background-color 120ms ease;
+}
+
+
+/* Label cell */
+.ebm-form .accounting-label {
+    display: block; /* keeps a trailing "*" right after the text */
+    margin: 0;
+    padding: 0.85rem 1rem;
+    line-height: 1.25rem;
+    background-color: #f1f5f9;
+    border-right: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: normal;
+    box-shadow: inset 3px 0 0 transparent;
+    transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.ebm-form .accounting-label .text-rose-600,
+.ebm-form .accounting-label .text-danger {
+    color: #e11d48;
+}
+
+/* Input cell: the control fills the whole cell */
+.ebm-form :is(div:has(> label.accounting-label), .ebm-form:has(> label.accounting-label)) > :not(label) {
+    margin: 0;
+    width: 100% !important;
+    align-self: stretch;
+}
+
+.ebm-form :is(input:where(:not([type='checkbox']):not([type='radio'])), select, textarea, .accounting-input, .accounting-select, .accounting-textarea) {
+    height: 100% !important;
+    min-height: 48px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    padding: 0 1rem !important;
+    color: #0f172a !important;
+    font-size: 15px !important;
+    outline: none !important;
+}
+
+.ebm-form :is(textarea, .accounting-textarea) {
+    padding: 0.8rem 1rem !important;
+    min-height: 84px !important;
+    line-height: 1.5;
+}
+
+.ebm-form :is(input, textarea)::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Selects: white, grey chevron */
+.ebm-form :is(select, .accounting-select) {
+    cursor: pointer;
+    appearance: none !important;
+    padding-right: 2.5rem !important;
+    font-weight: 500 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 1rem center !important;
+    background-size: 14px !important;
+}
+
+/* Read-only status cell (e.g. "Paid now") keeps its tint */
+.ebm-form div.accounting-input {
+    display: flex !important;
+    align-items: center;
+    font-weight: 600 !important;
+}
+.ebm-form div.accounting-input.bg-emerald-50 { background-color: #ecfdf5 !important; color: #065f46 !important; }
+.ebm-form div.accounting-input.bg-amber-50 { background-color: #fffbeb !important; color: #92400e !important; }
+
+/* Hover + focus: whole row lights up, brand bar on the label */
+.ebm-form div:has(> label.accounting-label):hover > .accounting-label {
+    background-color: #e9eef5;
+}
+.ebm-form div:has(> label.accounting-label):focus-within > .accounting-label,
+.ebm-form:has(> label.accounting-label):focus-within > .accounting-label {
+    background-color: #eaf5fb;
+    color: #186f9f;
+    box-shadow: inset 3px 0 0 #2998d6;
+}
+.ebm-form div:has(> label.accounting-label):focus-within > :not(label),
+.ebm-form:has(> label.accounting-label):focus-within > :not(label) {
+    background-color: #fbfdff !important;
+}
+
+/* Phones: label above input */
+@media (max-width: 640px) {
+    .ebm-form div:has(> label.accounting-label),
+    .ebm-form:has(> label.accounting-label) {
+        grid-template-columns: 1fr;
+    }
+    .ebm-form .accounting-label {
+        border-right: 0;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.5rem 1rem;
+    }
+}
+
+/* Horizontal scrollers without a visible scrollbar (tab rows) */
+.no-scrollbar {
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Notes-style blocks (the block itself is the row): title strip spans the full width */
+.ebm-form[data-title]::before {
+    grid-column: 1 / -1;
+}
+
+/* =========================================================================
+   EBM line-item sections: title strip + flush spreadsheet table
+   <div class="ebm-items"> <div>title + add button</div> <div class="ebm-table">table</div> </div>
+   ========================================================================= */
+.ebm-items > div:first-child {
+    margin: 0 !important;
+    padding: 0.55rem 1rem;
+    background: linear-gradient(90deg, #eaf5fb 0%, #f8fafc 100%);
+    border: 1px solid #cbd5e1;
+    border-bottom-color: #b9dcf0;
+    border-left: 4px solid #2998d6;
+    border-radius: 10px 10px 0 0;
+}
+.ebm-items > div:first-child .accounting-label {
+    margin: 0;
+    color: #186f9f;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: normal;
+}
+/* "Add Line Item": solid brand button so it stands out */
+.ebm-items > div:first-child button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding: 0 1rem;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff !important;
+    background: #2998d6;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.12), 0 2px 6px rgb(41 152 214 / 0.25);
+    transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+.ebm-items > div:first-child button svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 2.5;
+}
+.ebm-items > div:first-child button:hover {
+    background: #1f85be;
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.12), 0 4px 10px rgb(41 152 214 / 0.3);
+    transform: translateY(-1px);
+}
+.ebm-items > div:first-child button:active {
+    transform: translateY(0);
+}
+.ebm-items > div:first-child button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(41 152 214 / 0.35);
+}
+.ebm-items .ebm-table {
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+}
+
+.ebm-table {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+}
+.ebm-table table {
+    font-size: 14px;
+}
+.ebm-table thead tr {
+    background: #f1f5f9 !important;
+}
+.ebm-table th {
+    padding: 0.7rem 1rem !important;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+}
+.ebm-table td {
+    padding: 0 !important;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+.ebm-table th:last-child,
+.ebm-table td:last-child {
+    border-right: 0;
+}
+.ebm-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+/* Text-only cells (row #, line total) keep breathing room */
+.ebm-table td:not(:has(input, select, textarea)) {
+    padding: 0.7rem 1rem !important;
+}
+.ebm-table tbody tr:hover td {
+    background-color: #fbfdff;
+}
+
+/* Controls fill their cell — no inner boxes */
+.ebm-table :is(input, select, .accounting-input, .accounting-select) {
+    width: 100% !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+    padding: 0 1rem !important;
+    color: #0f172a !important;
+    font-size: 15px !important;
+    outline: none !important;
+}
+.ebm-table :is(input)::placeholder {
+    color: #94a3b8 !important;
+}
+.ebm-table :is(select, .accounting-select) {
+    cursor: pointer;
+    appearance: none !important;
+    padding-right: 2.25rem !important;
+    font-weight: 500 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.85rem center !important;
+    background-size: 14px !important;
+}
+/* Stacked controls in one cell (product select + custom name) get a divider */
+.ebm-table td > div > * + * {
+    margin-top: 0 !important;
+    border-top: 1px solid #e2e8f0 !important;
+}
+.ebm-table :is(input, select):focus {
+    background-color: #f5faff !important;
+    box-shadow: inset 0 0 0 2px #2998d6 !important;
+}
+
+/* =========================================================================
+   Total & actions bar under each journal form
+   ========================================================================= */
+.ebm-totalbar {
+    margin-top: 0.5rem;
+    padding: 0.9rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+.ebm-totalbar .font-mono {
+    font-size: 1.5rem;
+    line-height: 2rem;
+}
+
+/* =========================================================================
+   Publish-opportunity wizard (.pub-form): one control style, design tokens
+   ========================================================================= */
+.pub-form :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select, textarea) {
+    border-radius: 0.5rem;
+    font-size: 14px;
+    color: #0f172a;
+    background-color: #ffffff;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.pub-form :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select) {
+    min-height: 2.75rem;
+}
+.pub-form :is(input, select, textarea):not([class*='border-danger']) {
+    border-color: #cbd5e1;
+}
+.pub-form :is(input, select, textarea):hover:not(:focus):not([class*='border-danger']) {
+    border-color: #94a3b8;
+}
+.pub-form :is(input, select, textarea):focus {
+    outline: none;
+    border-color: #2998d6;
+    box-shadow: 0 0 0 4px rgb(41 152 214 / 0.15);
+}
+.pub-form :is(input, textarea)::placeholder {
+    color: #94a3b8;
+}
+.pub-form select {
+    appearance: none;
+    padding-right: 2.25rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 14px;
+}
+/* Field labels: readable, consistent */
+.pub-form main label.block {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* ---- Publish wizard: full-colour sections & stronger contrast ---- */
+/* Section cards get a solid frame */
+.pub-form main .rounded-xl.shadow-card:has(> .border-b.pb-4:first-child) {
+    overflow: hidden;
+    border-color: #cbd5e1;
+}
+/* Section heading becomes a full-width blue band */
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child {
+    margin: -1.5rem -1.5rem 0;
+    padding: 1.15rem 1.5rem;
+    background: linear-gradient(90deg, #eaf5fb 0%, #f5fafd 60%, #ffffff 100%);
+    border-bottom: 1px solid #b9dcf0;
+    border-left: 5px solid #2998d6;
+}
+@media (min-width: 640px) {
+    .pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child {
+        margin: -2rem -2rem 0;
+        padding: 1.25rem 2rem;
+    }
+}
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child h2 {
+    color: #186f9f;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child p {
+    color: #334155;
+    font-size: 13.5px;
+}
+
+/* Darker helper text & borders so nothing fades */
+.pub-form main .text-slate-300 { color: #94a3b8; }
+.pub-form main .text-slate-400 { color: #64748b; }
+.pub-form main .text-slate-500 { color: #475569; }
+.pub-form main .text-body { color: #334155; }
+.pub-form main .text-xs { font-size: 13px; line-height: 1.15rem; }
+.pub-form main .border-slate-200,
+.pub-form main .border-line { border-color: #cbd5e1; }
+.pub-form main .bg-slate-50,
+.pub-form main .bg-slate-50\/40,
+.pub-form main .bg-slate-50\/50,
+.pub-form main .bg-slate-50\/60 { background-color: #f1f5f9; }
+
+/* Controls: clearer outline */
+.pub-form :is(input, select, textarea):not([class*='border-danger']) {
+    border-color: #94a3b8;
+}
+
+/* ---- Opportunity Publisher page: full-colour cards & stronger contrast ---- */
+.opp-page .card-band {
+    background: linear-gradient(90deg, #eaf5fb 0%, #f5fafd 55%, #ffffff 100%);
+    border-bottom-color: #b9dcf0;
+    border-left: 4px solid #2998d6;
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+}
+.opp-page .card-band h3 {
+    color: #186f9f;
+    font-weight: 700;
+}
+.opp-page .card-band p {
+    color: #334155;
+}
+.opp-page .rounded-xl.border-line:not([class*="border-t-"]) {
+    border-color: #cbd5e1;
+}
+.opp-page .text-slate-500 { color: #475569; }
+.opp-page .text-body { color: #334155; }
+.opp-page .text-muted { color: #64748b; }
+
+/* =========================================================================
+   CELL-BASED DESIGN (EBM style) — reusable on any page
+   .cell-panel   square bordered block
+   .cell-title   solid title bar (like "Waiting for Approval")
+   .cell-table   grid table: every value sits in its own bordered cell
+   .cell-kv      label cell | value cell rows
+   .cell-stats   KPI grid: header cell over a big-number cell
+   ========================================================================= */
+.cell-panel {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+}
+.cell-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    background: #186f9f;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+}
+.cell-title h2, .cell-title h3 { color: #ffffff; font-size: 15px; font-weight: 600; }
+.cell-title small { color: rgb(255 255 255 / 0.75); font-size: 12.5px; font-weight: 500; }
+.cell-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    border-bottom: 1px solid #94a3b8;
+    background: #eaf5fb;
+}
+.cell-toolbar > * { border-right: 1px solid #cbd5e1; }
+.cell-toolbar > *:last-child { border-right: 0; }
+.cell-toolbar :is(input, select) {
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    font-size: 14px !important;
+}
+.cell-toolbar :is(input, select):focus { box-shadow: inset 0 0 0 2px #2998d6 !important; }
+
+.cell-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cell-table th {
+    background: #2998d6;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid #1f85be;
+    white-space: nowrap;
+}
+.cell-table td {
+    padding: 0.65rem 0.9rem;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+}
+.cell-table tbody tr:nth-child(even) td { background: #f8fafc; }
+.cell-table tbody tr:hover td { background: #eaf5fb; }
+.cell-table tbody tr.is-selected td { background: #d9ecf8; }
+.cell-table tbody tr.is-selected td:first-child { box-shadow: inset 4px 0 0 #2998d6; }
+
+.cell-kv > div {
+    display: grid;
+    grid-template-columns: minmax(130px, 45%) 1fr;
+    border-bottom: 1px solid #e2e8f0;
+}
+.cell-kv > div:last-child { border-bottom: 0; }
+.cell-kv dt, .cell-kv .k {
+    background: #f1f5f9;
+    border-right: 1px solid #e2e8f0;
+    padding: 0.6rem 0.9rem;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.cell-kv dd, .cell-kv .v {
+    padding: 0.6rem 0.9rem;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.cell-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .cell-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cell-stats > div { border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; color: #0f172a; }
+.cell-stats .stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    background: #2998d6;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 1px solid #1f85be;
+}
+.cell-stats .stat-value {
+    padding: 1rem 0.75rem 0.4rem;
+    text-align: center;
+    font-size: 2.5rem;
+    line-height: 1;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    overflow-wrap: break-word;
+}
+.cell-stats .stat-hint {
+    padding: 0 0.75rem 0.85rem;
+    text-align: center;
+    color: #475569;
+    font-size: 12.5px;
+}
+.cell-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+.cell-btn svg { width: 1rem; height: 1rem; }
+.cell-btn-primary { background: #2998d6; color: #fff; }
+.cell-btn-primary:hover { background: #1f85be; }
+.cell-btn-light { background: rgb(255 255 255 / 0.15); color: #fff; }
+.cell-btn-light:hover { background: rgb(255 255 255 / 0.28); }
+.cell-btn-white { background: #fff; color: #186f9f; }
+.cell-btn-white:hover { background: #eaf5fb; }
+.cell-btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 13px; }
+.cell-btn-outline { background: #fff; color: #186f9f; box-shadow: inset 0 0 0 1px #94a3b8; }
+.cell-btn-outline:hover { background: #eaf5fb; }
+/* Solid, high-contrast action colours */
+.cell-btn-success { background: #059669; color: #fff; }
+.cell-btn-success:hover { background: #047857; }
+.cell-btn-warning { background: #d97706; color: #fff; }
+.cell-btn-warning:hover { background: #b45309; }
+.cell-btn-danger { background: #e11d48; color: #fff; }
+.cell-btn-danger:hover { background: #be123c; }
+.cell-btn-dark { background: #1a2332; color: #fff; }
+.cell-btn-dark:hover { background: #243346; }
+
+/* =========================================================================
+   Review window tabs (.review-cells): turn cards, value boxes and tables
+   into the cell-based (EBM) look without rewriting each tab
+   ========================================================================= */
+.review-cells .rounded-md,
+.review-cells .rounded-lg,
+.review-cells .rounded-xl,
+.review-cells .accounting-card { border-radius: 0 !important; }
+
+/* Panels */
+.review-cells .accounting-card {
+    border: 1px solid #94a3b8 !important;
+    box-shadow: none;
+    background: #ffffff;
+}
+/* Panel title row -> solid title bar */
+.review-cells .accounting-card > .border-b.pb-2:first-child {
+    margin: -1rem -1rem 0.85rem;
+    padding: 0.65rem 1rem;
+    background: #186f9f;
+    border-bottom: 0;
+    color: #ffffff;
+}
+.review-cells .accounting-card.p-3 > .border-b.pb-2:first-child { margin: -0.75rem -0.75rem 0.75rem; }
+.review-cells .accounting-card > .border-b.pb-2:first-child :is(.accounting-label, span, h4, h5, strong) {
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+.review-cells .accounting-card > .border-b.pb-2:first-child .rounded-full {
+    background: rgb(255 255 255 / 0.18) !important;
+    border-color: rgb(255 255 255 / 0.35) !important;
+    color: #ffffff !important;
+    font-size: 12px;
+}
+
+/* Stat panels (no title row): blue top bar, readable label */
+.review-cells .accounting-card.p-3:not(:has(> .border-b.pb-2:first-child)) {
+    border-top: 3px solid #2998d6 !important;
+}
+
+/* Small value boxes -> square cells */
+.review-cells .p-3.bg-white.border {
+    border-color: #cbd5e1 !important;
+    background: #f8fafc;
+}
+
+/* Labels: darker and normal case */
+.review-cells .text-slate-400 { color: #475569 !important; }
+.review-cells .text-slate-500 { color: #475569; }
+.review-cells .accounting-label.uppercase,
+.review-cells span.uppercase.text-xs {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Tables -> grid tables with blue header cells */
+.review-cells table { border-collapse: collapse; font-size: 13.5px; }
+.review-cells .overflow-x-auto.border { border-color: #94a3b8 !important; }
+.review-cells thead tr { background: #2998d6 !important; color: #ffffff !important; text-transform: none !important; letter-spacing: 0 !important; }
+.review-cells th {
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 13px;
+    border: 1px solid #1f85be;
+}
+.review-cells td { border: 1px solid #e2e8f0; color: #0f172a; }
+.review-cells tbody tr:nth-child(even) td { background: #f8fafc; }
+.review-cells tbody tr:hover td { background: #eaf5fb; }
+
+/* Section headings outside panels */
+.review-cells .text-xs.font-bold.text-slate-900.uppercase.tracking-wider {
+    color: #186f9f;
+    font-size: 14px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* Small grey buttons -> square outline cells */
+.review-cells button.bg-slate-100 {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #186f9f !important;
+}
+.review-cells button.bg-slate-100:hover { background: #eaf5fb !important; }
+/* Chips & sub-text inside review title bars stay readable */
+.review-cells .accounting-card > .border-b.pb-2:first-child [class*='bg-'] {
+    background: rgb(255 255 255 / 0.18) !important;
+    border-color: rgb(255 255 255 / 0.35) !important;
+    color: #ffffff !important;
+}
+.review-cells .accounting-card > .border-b.pb-2:first-child p {
+    color: rgb(255 255 255 / 0.8) !important;
+}
+/* Other panel heading shapes in the review tabs */
+.review-cells .accounting-card > .border-b.pb-3:first-child {
+    margin: -1rem -1rem 0.85rem;
+    padding: 0.65rem 1rem;
+    background: #186f9f;
+    border-bottom: 0;
+}
+.review-cells .accounting-card > .border-b.pb-3:first-child :is(h4, h5, span, strong) {
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.review-cells .accounting-card > .border-b.pb-3:first-child p { color: rgb(255 255 255 / 0.8) !important; }
+.review-cells .accounting-card > .border-b.pb-3:first-child [class*='bg-'] {
+    background: rgb(255 255 255 / 0.18) !important;
+    border-color: rgb(255 255 255 / 0.35) !important;
+    color: #ffffff !important;
+}
+.review-cells .accounting-card > .accounting-label.block:first-child {
+    display: block;
+    margin: -1rem -1rem 0.85rem;
+    padding: 0.65rem 1rem;
+    background: #186f9f;
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+/* Review decision footer: square cell controls */
+.review-footer :is(input, select, textarea, button, .accounting-input, .accounting-select, .accounting-textarea) {
+    border-radius: 0 !important;
+}
+.review-footer .accounting-select {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important;
+}
+.review-footer .accounting-label { color: #186f9f; font-weight: 700; }
+
+/* =========================================================================
+   .square-cells — make free-form dialogs cell-like (square boxes, blue
+   section bands, readable labels) without rewriting their markup
+   ========================================================================= */
+.square-cells :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) { border-radius: 0 !important; }
+.square-cells :is(.bg-slate-50, .bg-slate-50\/70) { background-color: #f8fafc !important; }
+.square-cells .border-slate-100 { border-color: #cbd5e1 !important; }
+.square-cells h3.uppercase,
+.square-cells h4.uppercase {
+    background: #eaf5fb;
+    border-left: 4px solid #2998d6;
+    color: #186f9f !important;
+    padding: 0.5rem 0.75rem;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.square-cells .text-slate-400 { color: #475569 !important; }
+.square-cells span.uppercase { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+
+/* Multi-line list boxes in row forms: show ~5 lines without inner scrolling */
+.ebm-form textarea[rows='4'] {
+    min-height: 7.5rem !important;
+}
+
+/* Inside cell panels, the row forms / item tables / total bars are square too */
+.cell-panel :is(.ebm-form, .ebm-table, .ebm-totalbar, .ebm-items > div:first-child) {
+    border-radius: 0 !important;
+}
+.cell-panel .ebm-items .ebm-table { border-radius: 0 !important; }
+
+/* Heading row inside a row form (e.g. balance-sheet columns) -> title band */
+.ebm-form > div.ebm-head {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    background: linear-gradient(90deg, #eaf5fb 0%, #f8fafc 100%);
+    border-bottom: 1px solid #b9dcf0;
+    border-left: 4px solid #2998d6;
+}
+.ebm-form > div.ebm-head h3 {
+    color: #186f9f;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+/* Text inside a cell title bar */
+.cell-title p { color: rgb(255 255 255 / 0.8) !important; font-size: 13px; font-weight: 400; }
+.cell-title h3 { color: #ffffff !important; font-size: 15px; }
+.cell-title h3 svg { color: #ffffff !important; }
+
+/* =========================================================================
+   .profile-cells — Business Profile (SME, institution & admin views)
+   ========================================================================= */
+.profile-cells .accounting-card { border-radius: 0 !important; border-color: #94a3b8 !important; box-shadow: none; }
+.profile-cells :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):not(.rounded-full) { border-radius: 0 !important; }
+/* Header row of institution / admin cards -> solid title bar */
+.profile-cells .accounting-card.p-5 > .border-b.pb-3:first-child {
+    margin: -1.25rem -1.25rem 1rem;
+    padding: 0.85rem 1.25rem;
+    background: #186f9f;
+    border-bottom: 0;
+}
+@media (min-width: 640px) {
+    .profile-cells .accounting-card.sm\:p-7 > .border-b.pb-3:first-child { margin: -1.75rem -1.75rem 1.25rem; padding: 0.9rem 1.75rem; }
+}
+.profile-cells .accounting-card.p-5 > .border-b.pb-3:first-child :is(h2, h2 span, h2 svg) { color: #ffffff !important; font-size: 1.1rem; font-weight: 700; }
+.profile-cells .accounting-card.p-5 > .border-b.pb-3:first-child p { color: rgb(255 255 255 / 0.8) !important; }
+.profile-cells .accounting-card.p-5 > .border-b.pb-3:first-child [class*='bg-brand-soft'] {
+    background: rgb(255 255 255 / 0.18) !important;
+    border-color: rgb(255 255 255 / 0.35) !important;
+    color: #ffffff !important;
+}
+.profile-cells .accounting-card.p-5 > .border-b.pb-3:first-child .accounting-btn-primary {
+    background: #ffffff;
+    color: #186f9f;
+    border-radius: 0;
+}
+.profile-cells .text-slate-400 { color: #475569; }
+
+.profile-cells :is(.ebm-form, .ebm-table, .ebm-totalbar) { border-radius: 0 !important; }
+
+.cell-panel :is(.accounting-btn-primary, .accounting-btn-secondary), .profile-cells :is(.accounting-btn-primary, .accounting-btn-secondary) { border-radius: 0 !important; height: 2.5rem; font-size: 14px; }

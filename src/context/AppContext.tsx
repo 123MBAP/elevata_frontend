@@ -111,6 +111,7 @@ export interface Application {
   // Financial, loan & repayment tracking
   approvedAmount?: number;
   interestRate?: number;
+  interestTotal?: number;
   monthlyInstallment?: number;
   totalPayable?: number;
   totalPaid?: number;

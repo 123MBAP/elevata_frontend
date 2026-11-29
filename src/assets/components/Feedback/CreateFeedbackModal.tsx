@@ -122,14 +122,14 @@ export default function CreateFeedbackModal({
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#2998d6]/20 border border-[#38bdf8]/30 flex items-center justify-center text-[#38bdf8]">
+            <div className="w-9 h-9 rounded-xl bg-brand/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-bold text-white font-heading">
                 Submit Feedback / Inquiry to Admin
               </h3>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-xs text-slate-300">
                 Direct 2-way verified support chat with Elevata Platform Management
               </p>
             </div>
@@ -155,17 +155,17 @@ export default function CreateFeedbackModal({
           {/* Sender Entity Badge & Role Toggle */}
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">
                 Submitting Entity
               </span>
               <div className="flex items-center gap-2 mt-0.5">
                 {isBusiness ? (
                   <Building2 className="w-4 h-4 text-teal-600" />
                 ) : (
-                  <Landmark className="w-4 h-4 text-[#2998d6]" />
+                  <Landmark className="w-4 h-4 text-brand" />
                 )}
                 <strong className="text-slate-800 text-xs">{senderOrgName}</strong>
-                <span className="text-[10px] text-slate-500 font-mono">({senderName})</span>
+                <span className="text-xs text-slate-500 font-mono">({senderName})</span>
               </div>
             </div>
 
@@ -174,9 +174,9 @@ export default function CreateFeedbackModal({
               <button
                 type="button"
                 onClick={() => setRole('BUSINESS')}
-                className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
                   role === 'BUSINESS'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -185,9 +185,9 @@ export default function CreateFeedbackModal({
               <button
                 type="button"
                 onClick={() => setRole('FINANCIAL_INSTITUTION')}
-                className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
                   role === 'FINANCIAL_INSTITUTION'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -207,7 +207,7 @@ export default function CreateFeedbackModal({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Request for enhanced credit ceiling, API integration question, etc."
-              className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-[#2998d6]/30 focus:border-[#2998d6] focus:outline-none placeholder:text-slate-400"
+              className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-brand/30 focus:border-brand focus:outline-none placeholder:text-slate-400"
             />
           </div>
 
@@ -258,14 +258,14 @@ export default function CreateFeedbackModal({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Provide complete context, affected loan application ID, specific transaction, or suggested feature enhancement..."
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-[#2998d6]/30 focus:border-[#2998d6] focus:outline-none placeholder:text-slate-400 leading-relaxed"
+              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-brand/30 focus:border-brand focus:outline-none placeholder:text-slate-400 leading-relaxed"
             />
           </div>
 
           {/* Admin Response Guarantee Info Box */}
           <div className="p-3 bg-sky-50/70 border border-sky-200/80 rounded-xl flex items-start gap-2.5 text-slate-600">
-            <ShieldCheck className="w-4 h-4 text-[#2998d6] shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed">
+            <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+            <p className="text-xs leading-relaxed">
               Elevata Platform Administrators review and respond to institutional and SME tickets within{' '}
               <strong className="text-slate-800">2 hours</strong>. All chat messages are logged securely to your
               business compliance record.
@@ -284,7 +284,7 @@ export default function CreateFeedbackModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-[#2998d6] hover:bg-[#1f85be] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Submitting...' : 'Send to Admin'}</span>

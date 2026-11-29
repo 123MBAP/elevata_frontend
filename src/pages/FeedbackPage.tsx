@@ -224,7 +224,7 @@ export default function FeedbackPage() {
         {/* Simple Header */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#38bdf8] flex items-center justify-center text-white shadow-md">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-brand to-sky-400 flex items-center justify-center text-white shadow-md">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
@@ -248,7 +248,7 @@ export default function FeedbackPage() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/50">
             {(!currentTicket || currentTicket.messages.length === 0) ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <div className="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0284c7] mb-3">
+                <div className="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-info mb-3">
                   <MessageSquare className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-bold text-slate-800">
@@ -274,7 +274,7 @@ export default function FeedbackPage() {
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm ${
                         isFromAdmin
                           ? 'bg-slate-900 text-sky-400 border border-slate-700'
-                          : 'bg-[#0284c7] text-white'
+                          : 'bg-brand text-white'
                       }`}
                     >
                       {isFromAdmin ? (
@@ -289,7 +289,7 @@ export default function FeedbackPage() {
                     {/* Bubble Content */}
                     <div className="space-y-1">
                       <div
-                        className={`flex items-center gap-2 text-[11px] ${
+                        className={`flex items-center gap-2 text-xs ${
                           !isFromAdmin ? 'justify-end' : 'justify-start'
                         }`}
                       >
@@ -304,7 +304,7 @@ export default function FeedbackPage() {
                       <div
                         className={`rounded-2xl p-4 text-xs sm:text-sm leading-relaxed shadow-sm ${
                           !isFromAdmin
-                            ? 'bg-[#0284c7] text-white rounded-tr-none'
+                            ? 'bg-brand text-white rounded-tr-none'
                             : 'bg-white text-slate-800 rounded-tl-none border border-slate-200'
                         }`}
                       >
@@ -334,13 +334,13 @@ export default function FeedbackPage() {
                 }
               }}
               placeholder="Type your message or feedback to the Administrator... (Press Enter to send)"
-              className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7] focus:bg-white resize-none transition-all"
+              className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white resize-none transition-all"
             />
 
             <button
               type="submit"
               disabled={!textInput.trim() || isSending}
-              className="px-5 py-3 bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-sky-900/20 transition-all h-[52px] cursor-pointer"
+              className="px-5 py-3 bg-brand hover:bg-brand-strong disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-sky-900/20 transition-all h-[52px] cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Send</span>
@@ -394,7 +394,7 @@ export default function FeedbackPage() {
               placeholder="Search user or business..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7] transition-all shadow-sm"
+              className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand transition-all shadow-sm"
             />
           </div>
 
@@ -423,7 +423,7 @@ export default function FeedbackPage() {
                     }}
                     className={`cursor-pointer rounded-2xl p-4 transition-all duration-150 border relative ${
                       isSelected
-                        ? 'bg-sky-50/70 border-[#0284c7] ring-2 ring-[#0284c7]/20 shadow-sm'
+                        ? 'bg-sky-50/70 border-brand ring-2 ring-brand/20 shadow-sm'
                         : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
                     }`}
                   >
@@ -431,19 +431,19 @@ export default function FeedbackPage() {
                     {ticket.unreadByAdmin && (
                       <span
                         title="New message from user"
-                        className="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-[#0284c7] ring-4 ring-sky-100 animate-pulse"
+                        className="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-brand ring-4 ring-sky-100 animate-pulse"
                       />
                     )}
 
                     {/* Sender Identity */}
                     <div className="flex items-center gap-2 mb-1">
                       {isSme ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
                           <Building2 className="w-3 h-3" />
                           SME
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-strong bg-brand-soft px-2 py-0.5 rounded border border-brand-line">
                           <Landmark className="w-3 h-3" />
                           Financial Inst.
                         </span>
@@ -453,7 +453,7 @@ export default function FeedbackPage() {
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-slate-500 font-medium">
+                    <div className="text-xs text-slate-500 font-medium">
                       {ticket.senderName}
                     </div>
 
@@ -468,7 +468,7 @@ export default function FeedbackPage() {
                     )}
 
                     {/* Timestamp */}
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 text-[10px] text-slate-400">
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 text-xs text-slate-400">
                       <span>{formatDate(ticket.updatedAt)}</span>
                       <span>{formatTime(ticket.updatedAt)}</span>
                     </div>
@@ -502,7 +502,7 @@ export default function FeedbackPage() {
                     {currentTicket.senderRole === 'BUSINESS' ? (
                       <Building2 className="w-5 h-5 text-sky-600" />
                     ) : (
-                      <Landmark className="w-5 h-5 text-indigo-600" />
+                      <Landmark className="w-5 h-5 text-brand" />
                     )}
                   </div>
 
@@ -511,7 +511,7 @@ export default function FeedbackPage() {
                       <h2 className="text-sm sm:text-base font-bold text-slate-900">
                         {currentTicket.organizationName}
                       </h2>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
                         {currentTicket.senderRole === 'BUSINESS' ? 'SME' : 'Financial Institution'}
                       </span>
                     </div>
@@ -551,7 +551,7 @@ export default function FeedbackPage() {
                         className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm ${
                           isAdminMsg
                             ? 'bg-slate-900 text-sky-400 border border-slate-700'
-                            : 'bg-[#0284c7] text-white'
+                            : 'bg-brand text-white'
                         }`}
                       >
                         {isAdminMsg ? (
@@ -566,7 +566,7 @@ export default function FeedbackPage() {
                       {/* Bubble Content */}
                       <div className="space-y-1">
                         <div
-                          className={`flex items-center gap-2 text-[11px] ${
+                          className={`flex items-center gap-2 text-xs ${
                             isAdminMsg ? 'justify-end' : 'justify-start'
                           }`}
                         >
@@ -581,7 +581,7 @@ export default function FeedbackPage() {
                         <div
                           className={`rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed shadow-sm ${
                             isAdminMsg
-                              ? 'bg-gradient-to-br from-slate-900 to-[#1e293b] text-white rounded-tr-none'
+                              ? 'bg-gradient-to-br from-slate-900 to-header text-white rounded-tr-none'
                               : 'bg-white text-slate-800 rounded-tl-none border border-slate-200'
                           }`}
                         >
@@ -610,13 +610,13 @@ export default function FeedbackPage() {
                     }
                   }}
                   placeholder={`Type your reply to ${currentTicket.organizationName}... (Press Enter to send)`}
-                  className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7] focus:bg-white resize-none transition-all"
+                  className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white resize-none transition-all"
                 />
 
                 <button
                   type="submit"
                   disabled={!textInput.trim() || isSending}
-                  className="px-5 py-3 bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-sky-900/20 transition-all h-[52px] cursor-pointer"
+                  className="px-5 py-3 bg-brand hover:bg-brand-strong disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-md shadow-sky-900/20 transition-all h-[52px] cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   <span>Reply</span>

@@ -44,7 +44,7 @@ export const parseInlineStyles = (content: string): React.ReactNode => {
     } else if (match[5] !== undefined) {
       // Code
       parts.push(
-        <code key={parts.length} className="px-1 py-0.5 bg-slate-100 text-slate-800 rounded text-[11px] font-mono border border-slate-200">
+        <code key={parts.length} className="px-1 py-0.5 bg-slate-100 text-slate-800 rounded text-xs font-mono border border-slate-200">
           {match[5]}
         </code>
       );
@@ -234,7 +234,7 @@ export default function FormattedText({
   fallbackText = 'No details provided.'
 }: FormattedTextProps) {
   if (!text || !text.trim()) {
-    return <p className="text-slate-400 italic text-[11px]">{fallbackText}</p>;
+    return <p className="text-slate-400 italic text-xs">{fallbackText}</p>;
   }
 
   // Pre-decode entities to detect actual tags
@@ -256,16 +256,16 @@ export default function FormattedText({
         className={`space-y-2.5 text-xs leading-relaxed font-sans text-slate-700 
           [&_h1]:text-base [&_h1]:font-bold [&_h1]:text-slate-900 [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:border-b [&_h1]:border-slate-200 [&_h1]:pb-1
           [&_h2]:text-sm [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2]:border-b [&_h2]:border-slate-150 [&_h2]:pb-0.5
-          [&_h3]:text-xs [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-[#2998d6]
+          [&_h3]:text-xs [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-brand
           [&_h4]:text-xs [&_h4]:font-bold [&_h4]:text-slate-800 [&_h4]:mt-2.5 [&_h4]:mb-1
           [&_p]:my-1.5 [&_p]:leading-relaxed [&_p]:text-slate-700
           [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_ul]:space-y-1
           [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2 [&_ol]:space-y-1
           [&_li]:leading-relaxed [&_li]:text-slate-700
-          [&_blockquote]:border-l-3 [&_blockquote]:border-[#2998d6] [&_blockquote]:bg-sky-50/80 [&_blockquote]:p-3 [&_blockquote]:my-2.5 [&_blockquote]:rounded-r-lg [&_blockquote]:text-[#0369a1] [&_blockquote]:italic [&_blockquote]:shadow-2xs
+          [&_blockquote]:border-l-3 [&_blockquote]:border-brand [&_blockquote]:bg-sky-50/80 [&_blockquote]:p-3 [&_blockquote]:my-2.5 [&_blockquote]:rounded-r-lg [&_blockquote]:text-info-hover [&_blockquote]:italic [&_blockquote]:shadow-sm
           [&_strong]:font-bold [&_strong]:text-slate-900
           [&_em]:italic [&_em]:text-slate-800
-          [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:bg-slate-100 [&_code]:text-slate-800 [&_code]:rounded [&_code]:font-mono [&_code]:text-[11px]
+          [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:bg-slate-100 [&_code]:text-slate-800 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs
           ${className}`}
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
@@ -289,9 +289,9 @@ export default function FormattedText({
                 return (
                   <h3
                     key={lIdx}
-                    className="font-extrabold text-slate-900 text-xs pt-2 pb-0.5 uppercase tracking-wide border-b border-slate-150 flex items-center gap-1.5 text-[#2998d6]"
+                    className="font-bold text-slate-900 text-xs pt-2 pb-0.5 uppercase tracking-wide border-b border-slate-150 flex items-center gap-1.5 text-brand"
                   >
-                    <span className="w-1.5 h-3.5 bg-[#2998d6] rounded-xs inline-block"></span>
+                    <span className="w-1.5 h-3.5 bg-brand rounded-xs inline-block"></span>
                     <span>{trimmed.replace(/^##\s+/, '')}</span>
                   </h3>
                 );
@@ -302,7 +302,7 @@ export default function FormattedText({
                 return (
                   <h4
                     key={lIdx}
-                    className="font-bold text-slate-900 text-[11.5px] pt-1.5 pb-0.5 border-b border-slate-100 uppercase tracking-wider"
+                    className="font-bold text-slate-900 text-xs pt-1.5 pb-0.5 border-b border-slate-100 uppercase tracking-wider"
                   >
                     {trimmed.replace(/^###\s+/, '')}
                   </h4>
@@ -314,7 +314,7 @@ export default function FormattedText({
                 const bulletContent = trimmed.replace(/^[•\-*]\s+/, '');
                 return (
                   <div key={lIdx} className="flex items-start gap-2 pl-1.5 text-slate-700">
-                    <span className="text-[#2998d6] font-black text-sm leading-none mt-0.5 shrink-0">•</span>
+                    <span className="text-brand font-bold text-sm leading-none mt-0.5 shrink-0">•</span>
                     <span className="leading-snug">{parseInlineStyles(bulletContent)}</span>
                   </div>
                 );
@@ -325,7 +325,7 @@ export default function FormattedText({
                 const match = trimmed.match(/^(\d+)\.\s+(.*)/);
                 return (
                   <div key={lIdx} className="flex items-start gap-2 pl-1.5 text-slate-700">
-                    <span className="text-[#2998d6] font-bold font-mono text-[10.5px] shrink-0 mt-0.5">
+                    <span className="text-brand font-bold font-mono text-xs shrink-0 mt-0.5">
                       {match ? match[1] : '1'}.
                     </span>
                     <span className="leading-snug">{parseInlineStyles(match ? match[2] : trimmed)}</span>
@@ -339,7 +339,7 @@ export default function FormattedText({
                 return (
                   <blockquote
                     key={lIdx}
-                    className="border-l-3 border-[#2998d6] pl-3 py-2 my-1 text-[#0369a1] italic bg-sky-50/70 rounded-r-md leading-relaxed shadow-2xs"
+                    className="border-l-3 border-brand pl-3 py-2 my-1 text-info-hover italic bg-sky-50/70 rounded-r-md leading-relaxed shadow-sm"
                   >
                     {parseInlineStyles(quoteContent)}
                   </blockquote>

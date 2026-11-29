@@ -24,7 +24,7 @@ export const CASH_IN_REASONS: { value: string; label: string; classification: Cl
   { value: 'Owner capital injection', label: 'Owner capital injection', classification: { pnl: 'none', cashFlow: 'financing', note: 'Owner equity — not income' } },
   { value: 'Grant received', label: 'Donor / government grant', classification: { pnl: 'other_income', cashFlow: 'operating' } },
   { value: 'Customer advance', label: 'Customer advance / deposit', classification: { pnl: 'none', cashFlow: 'operating', note: 'Owed to the customer until delivered' } },
-  { value: 'Receivable collected', label: 'Payment collected for an earlier credit sale', classification: { pnl: 'none', cashFlow: 'operating', note: 'Revenue was already counted at the sale' } },
+  { value: 'Receivable collected', label: 'Customer paid for an earlier credit sale', classification: { pnl: 'none', cashFlow: 'operating', note: 'Revenue was already counted at the sale' } },
   { value: 'Asset disposal', label: 'Sale of equipment / fixed asset', classification: { pnl: 'none', cashFlow: 'investing' } },
   { value: 'Other inflow', label: 'Other income', classification: { pnl: 'other_income', cashFlow: 'operating' } }
 ];
@@ -34,7 +34,8 @@ export const CASH_OUT_CATEGORIES: { value: string; label: string; group: 'expens
   { value: 'Utilities', label: 'Utilities (water, power, internet)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Rent', label: 'Rent & facility leases', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Salaries', label: 'Staff salaries & wages', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
-  { value: 'Repairs', label: 'Repairs & maintenance', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
+  { value: 'Repairs', label: 'Other repairs (building, general)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
+  { value: 'Equipment Maintenance', label: 'Machine / equipment maintenance', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating', note: 'Linked to one of your registered machines' } },
   { value: 'Transport', label: 'Transport, fuel & delivery', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Marketing', label: 'Marketing & promotion', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Taxes', label: 'Taxes, levies & RRA', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },

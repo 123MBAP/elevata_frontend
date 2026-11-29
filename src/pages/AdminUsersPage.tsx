@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { StatusBadge } from '../assets/components/ui';
 
 interface UserEntity {
   id: string;
@@ -242,250 +243,164 @@ export default function AdminUsersPage() {
   }, [users, statusFilter, roleFilter, searchQuery]);
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Toast Alert */}
+    <div className="space-y-5 pb-12">
+      {/* Toast */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-5 right-5 z-50 flex items-center gap-3 rounded-2xl px-5 py-4 shadow-xl border backdrop-blur-md ${
-              toastMessage.type === 'success'
-                ? 'bg-emerald-900/90 text-emerald-100 border-emerald-500/40 shadow-emerald-950/20'
-                : 'bg-rose-900/90 text-rose-100 border-rose-500/40 shadow-rose-950/20'
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            className={`fixed right-5 top-5 z-[90] flex items-center gap-3 px-4 py-3 text-sm font-semibold text-white shadow-modal ${
+              toastMessage.type === 'success' ? 'bg-success' : 'bg-danger'
             }`}
           >
-            {toastMessage.type === 'success' ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-            ) : (
-              <AlertCircle className="h-5 w-5 text-rose-400" />
-            )}
-            <span className="text-sm font-semibold">{toastMessage.text}</span>
-            <button
-              onClick={() => setToastMessage(null)}
-              className="ml-2 text-white/60 hover:text-white"
-            >
+            {toastMessage.type === 'success' ? <CheckCircle2 className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+            <span>{toastMessage.text}</span>
+            <button onClick={() => setToastMessage(null)} className="ml-2 text-white/70 hover:text-white" aria-label="Dismiss">
               <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600/10 border border-blue-200 text-[#0f74e7]">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 font-heading">
-                Admin User Approvals
-              </h1>
-              <p className="text-xs font-semibold text-slate-500">
-                Review and approve SME business registrations &amp; financial institution onboarding
-              </p>
-            </div>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <ShieldCheck className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">User approvals</h1>
+            <p className="text-sm text-white/80">Review and approve SME registrations and financial institution onboarding.</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-3">
+        <div className="flex items-stretch bg-brand-strong">
           <button
             onClick={fetchUsers}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors disabled:opacity-60"
+            className="cell-btn cell-btn-white flex-1 border-l border-white/40 disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Data
+            <RefreshCw className={loading ? 'animate-spin' : ''} /> {loading ? 'Loading…' : 'Refresh'}
           </button>
         </div>
       </div>
 
-      {/* Stats Cards Banner */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {/* Total Users */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Users</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-              <Users className="h-4 w-4" />
-            </div>
+      {/* ===== Overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Accounts overview</h2>
+          <small>{stats.total} registered</small>
+        </div>
+        <div className="cell-stats lg:!grid-cols-5">
+          <div>
+            <div className="stat-head"><Users className="h-4 w-4" /> Total users</div>
+            <div className="stat-value">{stats.total}</div>
+            <div className="stat-hint">All accounts</div>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">{stats.total}</span>
-            <span className="text-[10px] font-semibold text-slate-400">accounts</span>
+          <div>
+            <div className="stat-head"><Clock className="h-4 w-4" /> Pending review</div>
+            <div className={`stat-value ${stats.pending > 0 ? 'text-warning' : ''}`}>{stats.pending}</div>
+            <div className="stat-hint">Need your action</div>
+          </div>
+          <div>
+            <div className="stat-head"><CheckCircle2 className="h-4 w-4" /> Approved</div>
+            <div className="stat-value text-success">{stats.approved}</div>
+            <div className="stat-hint">Full access</div>
+          </div>
+          <div>
+            <div className="stat-head"><Building2 className="h-4 w-4" /> SME businesses</div>
+            <div className="stat-value text-brand">{stats.smes}</div>
+            <div className="stat-hint">Enterprises</div>
+          </div>
+          <div>
+            <div className="stat-head"><Landmark className="h-4 w-4" /> Credit lenders</div>
+            <div className="stat-value text-brand">{stats.financialInstitutions}</div>
+            <div className="stat-hint">Institutions</div>
           </div>
         </div>
+      </section>
 
-        {/* Pending Approvals */}
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Pending Review</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-              <Clock className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-amber-900">{stats.pending}</span>
-            <span className="text-[10px] font-bold text-amber-600">needs action</span>
-          </div>
+      {/* ===== Users ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Registered users ({filteredUsers.length})</h2>
+          <small>Details · approve · revoke · delete per row</small>
         </div>
 
-        {/* Approved Users */}
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Approved</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-900">{stats.approved}</span>
-            <span className="text-[10px] font-bold text-emerald-600">unrestricted</span>
-          </div>
-        </div>
-
-        {/* SME Businesses */}
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">SME Businesses</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-blue-900">{stats.smes}</span>
-            <span className="text-[10px] font-bold text-blue-600">enterprises</span>
-          </div>
-        </div>
-
-        {/* Financial Institutions */}
-        <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-4 shadow-sm col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700">Credit Lenders</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
-              <Landmark className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-purple-900">{stats.financialInstitutions}</span>
-            <span className="text-[10px] font-bold text-purple-600">institutions</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filtering Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        {/* Search Bar */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, phone, business, license, district..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none transition-all focus:border-[#0f74e7] focus:bg-white focus:ring-2 focus:ring-blue-100"
-          />
-          {searchQuery && (
+        {/* Status tabs as cells */}
+        <div className="grid grid-cols-3 border-b border-slate-400">
+          {[
+            { id: 'ALL' as const, label: `All (${users.length})`, active: 'bg-brand text-white' },
+            { id: 'PENDING' as const, label: `Pending (${stats.pending})`, active: 'bg-warning text-white' },
+            { id: 'APPROVED' as const, label: `Approved (${stats.approved})`, active: 'bg-success text-white' },
+          ].map((tab) => (
             <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status Filter */}
-          <div className="flex rounded-xl bg-slate-100 p-1">
-            <button
-              onClick={() => setStatusFilter('ALL')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                statusFilter === 'ALL'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`min-h-11 border-r border-slate-300 text-sm font-semibold transition last:border-r-0 ${
+                statusFilter === tab.id ? tab.active : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
               }`}
             >
-              All ({users.length})
+              {tab.label}
             </button>
-            <button
-              onClick={() => setStatusFilter('PENDING')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                statusFilter === 'PENDING'
-                  ? 'bg-amber-500 text-white shadow-sm'
-                  : 'text-amber-700 hover:bg-amber-100/60'
-              }`}
-            >
-              <span>Pending</span>
-              {stats.pending > 0 && (
-                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-black">
-                  {stats.pending}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setStatusFilter('APPROVED')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                statusFilter === 'APPROVED'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-emerald-700 hover:bg-emerald-100/60'
-              }`}
-            >
-              Approved
-            </button>
-          </div>
+          ))}
+        </div>
 
-          {/* Role Filter */}
-          <select
-            value={roleFilter}
-            onChange={(e: any) => setRoleFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-[#0f74e7] focus:bg-white"
-          >
-            <option value="ALL">All Roles</option>
-            <option value="BUSINESS">SME Businesses</option>
-            <option value="FINANCIAL_INSTITUTION">Financial Institutions</option>
+        <div className="cell-toolbar">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, email, phone, business, license or district…"
+              className="w-full pl-9 pr-9"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <select value={roleFilter} onChange={(e: any) => setRoleFilter(e.target.value)} className="w-56 px-3">
+            <option value="ALL">All roles</option>
+            <option value="BUSINESS">SME businesses</option>
+            <option value="FINANCIAL_INSTITUTION">Financial institutions</option>
             <option value="ADMIN">Admins</option>
           </select>
         </div>
-      </div>
 
-      {/* Users Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <table className="cell-table min-w-[980px]">
+            <thead>
               <tr>
-                <th className="px-5 py-3.5">User / Contact</th>
-                <th className="px-5 py-3.5">Role &amp; Entity</th>
-                <th className="px-5 py-3.5">Category &amp; Location</th>
-                <th className="px-5 py-3.5">Approval Status</th>
-                <th className="px-5 py-3.5">Registered</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th>User / contact</th>
+                <th>Entity & role</th>
+                <th>Category & location</th>
+                <th>Status</th>
+                <th>Registered</th>
+                <th className="text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center">
+                  <td colSpan={6} className="py-14 text-center">
                     <div className="inline-flex flex-col items-center gap-3">
-                      <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#0f74e7] border-t-transparent"></div>
-                      <span className="text-xs font-bold text-slate-500">Loading registered users...</span>
+                      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand border-t-transparent" />
+                      <span className="text-sm font-semibold text-slate-500">Loading registered users…</span>
                     </div>
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center">
-                    <div className="inline-flex flex-col items-center gap-3 text-slate-400">
-                      <UserX className="h-10 w-10 text-slate-300" />
-                      <p className="text-sm font-bold text-slate-600">No users match your filters</p>
-                      <p className="text-xs text-slate-400">
-                        Try clearing search terms or switching approval status tabs.
-                      </p>
-                    </div>
+                  <td colSpan={6} className="py-14 text-center">
+                    <UserX className="mx-auto h-9 w-9 text-slate-300" />
+                    <p className="mt-2 font-semibold text-slate-600">No users match your filters</p>
+                    <p className="text-sm text-slate-500">Clear the search or switch the status tab.</p>
                   </td>
                 </tr>
               ) : (
@@ -494,182 +409,109 @@ export default function AdminUsersPage() {
                   const isSme = u.role === 'BUSINESS';
                   const isFi = u.role === 'FINANCIAL_INSTITUTION';
                   const isAdmin = u.role === 'ADMIN';
-
                   const entityName = isSme
-                    ? u.business?.businessName || 'Business Profile'
+                    ? u.business?.businessName || 'Business profile'
                     : isFi
-                    ? u.financialInstitution?.institutionName || 'Financial Entity'
-                    : 'System Administrator';
-
-                  const principalName = isSme
-                    ? u.business?.ownerName
-                    : isFi
-                    ? u.financialInstitution?.representativeName
-                    : 'Elevata Admin';
-
+                    ? u.financialInstitution?.institutionName || 'Financial entity'
+                    : 'System administrator';
+                  const principalName = isSme ? u.business?.ownerName : isFi ? u.financialInstitution?.representativeName : 'Elevata Admin';
                   const locationSummary = isSme
-                    ? `${u.business?.district || ''}, ${u.business?.province || ''}`
+                    ? [u.business?.district, u.business?.province].filter(Boolean).join(', ') || '—'
                     : isFi
-                    ? `${u.financialInstitution?.operatingScope || 'National Scope'}`
+                    ? u.financialInstitution?.operatingScope || 'National scope'
                     : 'HQ';
 
                   return (
-                    <tr
-                      key={u.id}
-                      className="transition-colors hover:bg-slate-50/60"
-                    >
-                      {/* User / Contact */}
-                      <td className="px-5 py-4">
+                    <tr key={u.id}>
+                      <td>
                         <div className="flex items-center gap-3">
-                          <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-xs ${
-                              isAdmin
-                                ? 'bg-purple-100 text-purple-700'
-                                : isFi
-                                ? 'bg-indigo-100 text-indigo-700'
-                                : 'bg-blue-100 text-blue-700'
+                          <span
+                            className={`flex size-9 shrink-0 items-center justify-center text-xs font-bold ${
+                              isAdmin ? 'bg-purple-100 text-purple-700' : 'bg-brand-soft text-brand-strong'
                             }`}
                           >
                             {(principalName || u.email).substring(0, 2).toUpperCase()}
-                          </div>
+                          </span>
                           <div className="min-w-0">
-                            <div className="font-extrabold text-slate-900 truncate">
-                              {principalName || 'Registered User'}
+                            <div className="truncate font-semibold">{principalName || 'Registered user'}</div>
+                            <div className="flex items-center gap-1 truncate text-xs text-slate-500">
+                              <Mail className="h-3 w-3 shrink-0" /> {u.email}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
-                              <Mail className="h-3 w-3 text-slate-400 shrink-0" />
-                              <span className="truncate">{u.email}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                              <Phone className="h-3 w-3 text-slate-400 shrink-0" />
-                              <span>{u.phone}</span>
+                            <div className="flex items-center gap-1 text-xs text-slate-500">
+                              <Phone className="h-3 w-3 shrink-0" /> {u.phone}
                             </div>
                           </div>
                         </div>
                       </td>
-
-                      {/* Role & Entity */}
-                      <td className="px-5 py-4">
-                        <div className="space-y-1">
-                          <div className="font-bold text-slate-900">{entityName}</div>
-                          <div>
-                            {isAdmin && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-extrabold text-purple-700 border border-purple-200">
-                                ADMIN
-                              </span>
-                            )}
-                            {isSme && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold text-blue-700 border border-blue-200">
-                                <Building2 className="h-3 w-3" />
-                                SME BUSINESS
-                              </span>
-                            )}
-                            {isFi && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-indigo-700 border border-indigo-200">
-                                <Landmark className="h-3 w-3" />
-                                FINANCIAL INSTITUTION
-                              </span>
-                            )}
-                          </div>
+                      <td>
+                        <div className="font-semibold">{entityName}</div>
+                        <div className="mt-1">
+                          {isAdmin && <StatusBadge label="Admin" tone="neutral" size="sm" icon={ShieldCheck} className="!border-purple-200 !bg-purple-50 !text-purple-700" />}
+                          {isSme && <StatusBadge label="SME business" tone="brand" size="sm" icon={Building2} />}
+                          {isFi && <StatusBadge label="Financial institution" tone="brand" size="sm" icon={Landmark} />}
                         </div>
                       </td>
-
-                      {/* Category & Location */}
-                      <td className="px-5 py-4">
-                        <div className="space-y-1">
-                          <div className="font-semibold text-slate-700">
-                            {isSme
-                              ? u.business?.businessType || 'General Business'
-                              : isFi
-                              ? u.financialInstitution?.category || 'Credit Provider'
-                              : 'System Access'}
-                          </div>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
-                            <span>{locationSummary}</span>
-                          </div>
+                      <td>
+                        <div className="font-medium">
+                          {isSme
+                            ? u.business?.businessType || 'General business'
+                            : isFi
+                            ? u.financialInstitution?.category || 'Credit provider'
+                            : 'System access'}
+                        </div>
+                        <div className="flex items-center gap-1 text-xs text-slate-500">
+                          <MapPin className="h-3 w-3 shrink-0" /> {locationSummary}
                         </div>
                       </td>
-
-                      {/* Approval Status */}
-                      <td className="px-5 py-4">
+                      <td>
                         {isApproved ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 border border-emerald-200">
-                            <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            Approved
-                          </span>
+                          <StatusBadge status="approved" label="Approved" size="sm" />
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-700 border border-amber-200 animate-pulse">
-                            <Clock className="h-3.5 w-3.5 text-amber-600" />
-                            Pending Approval
-                          </span>
+                          <StatusBadge status="pending" label="Pending approval" size="sm" />
                         )}
                       </td>
-
-                      {/* Registered Date */}
-                      <td className="px-5 py-4 text-slate-500 text-[11px] font-medium whitespace-nowrap">
-                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        }) : 'N/A'}
+                      <td className="whitespace-nowrap font-mono text-sm">
+                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                       </td>
-
-                      {/* Actions */}
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {/* Details Button */}
+                      <td className="text-center">
+                        <div className="inline-flex">
                           <button
                             onClick={() => setSelectedUser(u)}
-                            className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                            title="View Full Registration Details"
+                            className="cell-btn cell-btn-primary cell-btn-sm"
+                            title="View registration details"
                           >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>Details</span>
+                            <Eye /> Details
                           </button>
-
-                          {/* Approval Toggle */}
                           {isAdmin ? (
-                            <span className="text-[11px] font-semibold text-slate-400 px-2">Super Admin</span>
+                            <span className="cell-btn cell-btn-sm bg-slate-100 text-slate-500">Super admin</span>
                           ) : isApproved ? (
                             <button
                               onClick={() => handleToggleApproval(u.id, false)}
                               disabled={actionLoadingId === u.id}
-                              className="flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-50"
-                              title="Revoke User Access"
+                              className="cell-btn cell-btn-sm bg-danger-soft text-danger hover:bg-danger hover:text-white disabled:opacity-50"
+                              title="Revoke access"
                             >
-                              {actionLoadingId === u.id ? (
-                                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rose-600 border-t-transparent" />
-                              ) : (
-                                <X className="h-3.5 w-3.5" />
-                              )}
-                              <span>Revoke</span>
+                              {actionLoadingId === u.id ? <RefreshCw className="animate-spin" /> : <X />} Revoke
                             </button>
                           ) : (
                             <button
                               onClick={() => handleToggleApproval(u.id, true)}
                               disabled={actionLoadingId === u.id}
-                              className="flex h-8 items-center gap-1.5 rounded-lg bg-[#0f74e7] px-3 text-xs font-extrabold text-white shadow-sm hover:bg-[#0d67cf] transition-all hover:shadow-[0_4px_12px_rgba(15,116,231,0.25)] disabled:opacity-50"
-                              title="Approve User for Full Access"
+                              className="cell-btn cell-btn-sm bg-success text-white hover:bg-success-hover disabled:opacity-50"
+                              title="Approve for full access"
                             >
-                              {actionLoadingId === u.id ? (
-                                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5 stroke-[3]" />
-                              )}
-                              <span>Approve</span>
+                              {actionLoadingId === u.id ? <RefreshCw className="animate-spin" /> : <Check />} Approve
                             </button>
                           )}
-
-                          {/* Delete User Button */}
                           {currentUser?.id !== u.id && (
                             <button
                               onClick={() => setUserToDelete(u)}
                               disabled={actionLoadingId === u.id || isDeleting}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 transition-colors disabled:opacity-40"
-                              title="Delete User Account"
+                              className="cell-btn cell-btn-danger cell-btn-sm disabled:opacity-40"
+                              title="Delete user account"
+                              aria-label="Delete user account"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 />
                             </button>
                           )}
                         </div>
@@ -681,17 +523,17 @@ export default function AdminUsersPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Slide-over User Detail Modal */}
       <AnimatePresence>
         {selectedUser && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
+              className="square-cells relative w-full max-w-2xl overflow-hidden border border-brand-strong border-t-4 bg-white p-6 shadow-modal sm:p-8"
             >
               {/* Close Button */}
               <button
@@ -704,12 +546,12 @@ export default function AdminUsersPage() {
               {/* Modal Header */}
               <div className="flex items-start gap-4 pr-8">
                 <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-black ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold ${
                     selectedUser.role === 'ADMIN'
                       ? 'bg-purple-100 text-purple-700'
                       : selectedUser.role === 'FINANCIAL_INSTITUTION'
-                      ? 'bg-indigo-100 text-indigo-700'
-                      : 'bg-blue-100 text-blue-700'
+                      ? 'bg-brand-soft text-brand-strong'
+                      : 'bg-brand-soft text-brand-strong'
                   }`}
                 >
                   {(
@@ -721,7 +563,7 @@ export default function AdminUsersPage() {
                     .toUpperCase()}
                 </div>
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 font-heading">
+                  <h2 className="text-xl font-bold text-slate-900 font-heading">
                     {selectedUser.business?.businessName ||
                       selectedUser.financialInstitution?.institutionName ||
                       'User Account Details'}
@@ -750,7 +592,7 @@ export default function AdminUsersPage() {
                     <div className="text-xs font-bold text-slate-900">
                       {selectedUser.is_approved ? 'Full Platform Access Enabled' : 'Pending Administrative Approval'}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-500">
                       {selectedUser.is_approved
                         ? 'This user can log in and access all workspace tools without restrictions.'
                         : 'Currently restricted to pilot holding screen upon login.'}
@@ -762,10 +604,10 @@ export default function AdminUsersPage() {
                   <button
                     onClick={() => handleToggleApproval(selectedUser.id, !selectedUser.is_approved)}
                     disabled={actionLoadingId === selectedUser.id}
-                    className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition shadow-sm ${
+                    className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition shadow-sm ${
                       selectedUser.is_approved
                         ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                        : 'bg-[#0f74e7] text-white hover:bg-[#0d67cf]'
+                        : 'bg-brand text-white hover:bg-brand-hover'
                     }`}
                   >
                     {actionLoadingId === selectedUser.id ? (
@@ -790,53 +632,53 @@ export default function AdminUsersPage() {
                 {/* SME Specific Details */}
                 {selectedUser.business && (
                   <div className="space-y-4">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       SME Enterprise Details
                     </h3>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Owner / Representative</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Owner / Representative</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.ownerName}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Business Category</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Business Category</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.businessType}</div>
                       </div>
                     </div>
 
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 pt-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 pt-2">
                       Geographic Location Breakdown
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Province</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Province</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.province}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">District</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">District</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.district}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Sector</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Sector</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.sector}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Cell</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Cell</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.cell}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Village</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Village</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.village}</div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Landmark</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Landmark</span>
                         <div className="mt-1 font-bold text-slate-900">{selectedUser.business.knownPlace || 'None specified'}</div>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3 text-xs flex items-center justify-between">
+                    <div className="rounded-xl border border-brand-line bg-brand-soft/40 p-3 text-xs flex items-center justify-between">
                       <div className="flex items-center gap-2 text-slate-700">
-                        <MapPin className="h-4 w-4 text-[#0f74e7]" />
+                        <MapPin className="h-4 w-4 text-brand" />
                         <span>
                           <strong>GPS Coordinates:</strong> {selectedUser.business.latitude}, {selectedUser.business.longitude}
                         </span>
@@ -845,7 +687,7 @@ export default function AdminUsersPage() {
                         href={`https://www.google.com/maps?q=${selectedUser.business.latitude},${selectedUser.business.longitude}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 text-[11px] font-bold text-[#0f74e7] hover:underline"
+                        className="flex items-center gap-1 text-xs font-bold text-brand hover:underline"
                       >
                         <span>Open Map</span>
                         <ExternalLink className="h-3 w-3" />
@@ -857,30 +699,30 @@ export default function AdminUsersPage() {
                 {/* Financial Institution Specific Details */}
                 {selectedUser.financialInstitution && (
                   <div className="space-y-4">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Financial Institution Profile
                     </h3>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Official Representative</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Official Representative</span>
                         <div className="mt-1 font-bold text-slate-900">
                           {selectedUser.financialInstitution.representativeName}
                         </div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Category</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Category</span>
                         <div className="mt-1 font-bold text-slate-900">
                           {selectedUser.financialInstitution.category}
                         </div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">License Number</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">License Number</span>
                         <div className="mt-1 font-bold text-slate-900">
                           {selectedUser.financialInstitution.licenseNumber}
                         </div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Operating Scope</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase">Operating Scope</span>
                         <div className="mt-1 font-bold text-slate-900">
                           {selectedUser.financialInstitution.operatingScope}
                         </div>
@@ -894,7 +736,7 @@ export default function AdminUsersPage() {
                           href={selectedUser.financialInstitution.website}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 font-bold text-[#0f74e7] hover:underline"
+                          className="flex items-center gap-1 font-bold text-brand hover:underline"
                         >
                           <span>{selectedUser.financialInstitution.website}</span>
                           <ExternalLink className="h-3 w-3" />
@@ -938,19 +780,19 @@ export default function AdminUsersPage() {
       {/* Delete User Confirmation Modal */}
       <AnimatePresence>
         {userToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-md overflow-hidden rounded-3xl border border-rose-100 bg-white p-6 shadow-2xl"
+              className="square-cells relative w-full max-w-md overflow-hidden border border-danger border-t-4 bg-white p-6 shadow-modal"
             >
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
                   <AlertCircle className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-slate-900 font-heading">
+                  <h3 className="text-lg font-bold text-slate-900 font-heading">
                     Delete User Account?
                   </h3>
                   <p className="mt-1 text-xs text-slate-500 leading-relaxed">
@@ -961,7 +803,7 @@ export default function AdminUsersPage() {
 
               {/* User details summary card */}
               <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 text-xs">
-                <div className="font-extrabold text-slate-900">
+                <div className="font-bold text-slate-900">
                   {userToDelete.business?.businessName ||
                     userToDelete.financialInstitution?.institutionName ||
                     userToDelete.business?.ownerName ||
@@ -989,7 +831,7 @@ export default function AdminUsersPage() {
                   type="button"
                   onClick={handleDeleteUser}
                   disabled={isDeleting}
-                  className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 transition disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition disabled:opacity-50"
                 >
                   {isDeleting ? (
                     <>

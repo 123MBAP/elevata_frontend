@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
-import logo from '../images/elevata_logo.png';
+import { X, GraduationCap, Check } from 'lucide-react';
+import { Button } from './ui/button';
 import { Training, useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -99,135 +99,131 @@ export default function ScheduleTrainingModal({
   const isEditing = Boolean(initialData && initialData.id);
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 overflow-y-auto font-sans">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-[10px] bg-white border border-[#e0e0e0] shadow-[0_4px_24px_rgba(0,0,0,0.12)] overflow-hidden animate-in zoom-in-95 duration-150 my-8"
+        className="my-8 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-modal"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#e0e0e0] bg-white flex justify-between items-center">
-          <div className="flex items-center gap-2.5">
-            <img src={logo} alt="Elevata" className="h-7 w-7 object-contain" />
-            <div>
-              <h3 className="text-sm font-bold text-[#181818]">
-                {isEditing ? 'Edit session' : 'Schedule session'}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-lg font-semibold text-ink">
+                {isEditing ? 'Edit training session' : 'Schedule a training session'}
               </h3>
-              <p className="text-[11px] text-[#5e5e5e] mt-0.5">
-                Addressing SME eligibility matching gaps
+              <p className="truncate text-sm text-slate-500">
+                {initialData?.opportunityTitle
+                  ? `Linked to ${initialData.opportunityTitle}`
+                  : 'Help SMEs close the gaps that stop them qualifying'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#5e5e5e] hover:text-[#181818] hover:bg-[#f3f2f0] rounded-full transition-colors"
-            aria-label="Close modal"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-surface hover:text-ink"
+            aria-label="Close"
           >
-            <X className="w-4 h-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Body Form Fields */}
-        <div className="p-6 space-y-4 text-xs bg-white">
-          <div>
-            <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-              Training Title
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Masterclass: Preparing Tax Clearance & Financials"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-              Speaker / Host
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Dr. Agnes Kalibata"
-              value={speaker}
-              onChange={e => setSpeaker(e.target.value)}
-              className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5">
+        {/* Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto bg-surface px-6 py-6">
+          <div className="ebm-form" data-title="Session">
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-                Date
+              <label className="accounting-label">
+                Title <span className="text-danger">*</span>
               </label>
               <input
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                type="text"
+                placeholder="e.g. Preparing tax clearance & financials"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 required
               />
             </div>
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-                Time
+              <label className="accounting-label">
+                Speaker / host <span className="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Dr. Agnes Kalibata"
+                value={speaker}
+                onChange={(e) => setSpeaker(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="accounting-label">Organisation</label>
+              <input
+                type="text"
+                placeholder="e.g. BPR Bank Rwanda"
+                value={speakerOrg}
+                onChange={(e) => setSpeakerOrg(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="ebm-form" data-title="When & where">
+            <div>
+              <label className="accounting-label">
+                Date <span className="text-danger">*</span>
+              </label>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            </div>
+            <div>
+              <label className="accounting-label">
+                Time <span className="text-danger">*</span>
               </label>
               <input
                 type="text"
                 placeholder="10:00 AM - 12:30 PM"
                 value={time}
-                onChange={e => setTime(e.target.value)}
-                className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
+                onChange={(e) => setTime(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="accounting-label">
+                Meeting link <span className="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                value={meetingLink}
+                onChange={(e) => setMeetingLink(e.target.value)}
+                className="font-mono"
                 required
               />
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-              Meeting Link
-            </label>
-            <input
-              type="text"
-              value={meetingLink}
-              onChange={e => setMeetingLink(e.target.value)}
-              className="h-10 w-full rounded-[4px] border border-[#666666] bg-white px-3 text-[14px] font-mono text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6]"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[13px] font-medium text-[#181818]">
-              Description Abstract
+          <div className="ebm-form" data-title="About">
+            <label className="accounting-label">
+              Description <span className="text-danger">*</span>
             </label>
             <textarea
-              placeholder="Describe workshop goals..."
+              placeholder="What will SMEs learn, and who should attend?"
               rows={3}
               value={description}
-              onChange={e => setDescription(e.target.value)}
-              className="w-full rounded-[4px] border border-[#666666] bg-white p-3 text-[13px] text-[#181818] outline-none transition-colors focus:border-[#2998d6] focus:ring-1 focus:ring-[#2998d6] leading-relaxed"
+              onChange={(e) => setDescription(e.target.value)}
               required
             />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-[#f3f2f0] border-t border-[#e0e0e0] flex justify-end gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-10 items-center justify-center rounded-full border border-[#666666] bg-white px-5 text-[14px] font-semibold text-[#181818] transition-colors hover:bg-[#f3f2f0]"
-          >
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-white px-6 py-4">
+          <Button variant="secondary" type="button" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            className="flex h-10 items-center justify-center rounded-full bg-[#2998d6] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#1f85be] shadow-xs border-none"
-          >
-            {isEditing ? 'Save Changes' : 'Schedule Session'}
-          </button>
+          </Button>
+          <Button type="submit" leftIcon={<Check />}>
+            {isEditing ? 'Save changes' : 'Schedule session'}
+          </Button>
         </div>
       </form>
     </div>

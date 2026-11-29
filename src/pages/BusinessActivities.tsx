@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { formatRWF, ProductItem, Sale, PurchaseTransaction, CashInTransaction, CashOutTransaction, OtherActivity } from '../lib/mockData';
 import { CASH_IN_REASONS, CASH_OUT_CATEGORIES, isCreditPayment, toLocalInputDate } from '../lib/ledgerClassification';
 import { useBusinessTemplate, unitLabel } from '../lib/categoryTemplate';
+import { DEFAULT_USEFUL_LIFE, suggestedLife } from '../lib/balanceSheet';
+import { apiRequest } from '../lib/api';
+import { MAINTENANCE_CATEGORY, registeredEquipment } from '../lib/maintenance';
 import { Button } from '../assets/components/ui/button';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { Input } from '../assets/components/ui/input';
@@ -16,7 +19,6 @@ import {
   ArrowUpRight,
   Plus,
   Trash2,
-  Edit3,
   Search,
   FileText,
   Activity,
@@ -71,7 +73,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     addOtherActivity,
     deleteOtherActivity,
     refreshSales,
-    refreshProducts
+    refreshProducts,
+    refreshBusinessData,
+    applications
   } = useApp();
 
   // Category template: wording, journals, units, segments and extra categories for this kind of business.
@@ -518,6 +522,66 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
 
   const [isSubmittingCashOut, setIsSubmittingCashOut] = useState(false);
 
+  // Asset purchase → also register the item in Machinery & Equipment (feeds the balance sheet).
+  const equipmentCategoryOptions = template.equipmentCategories.length ? template.equipmentCategories : Object.keys(DEFAULT_USEFUL_LIFE);
+  const [assetAddToRegister, setAssetAddToRegister] = useState(true);
+  const [assetName, setAssetName] = useState('');
+  const [assetCategory, setAssetCategory] = useState(() => equipmentCategoryOptions[0] || 'Other Assets');
+  const [assetLifeYears, setAssetLifeYears] = useState(() => String(suggestedLife(equipmentCategoryOptions[0])));
+
+  /** Adds the bought item to the equipment list saved on the business profile. */
+  const registerPurchasedAsset = async (item: {
+    name: string;
+    category: string;
+    value: number;
+    acquiredOn: string;
+    usefulLifeYears: number;
+    description?: string;
+  }) => {
+    const res = await apiRequest('/business/me');
+    const current = res?.data?.business?.operational?.equipments;
+    const equipments = Array.isArray(current) ? current : [];
+    await apiRequest('/business/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        operational: {
+          equipments: [
+            ...equipments,
+            {
+              id: `eq_${Date.now()}`,
+              name: item.name,
+              category: item.category,
+              description: item.description || '',
+              utilisation: '',
+              value: item.value,
+              condition: 'Operational (Good)',
+              acquiredOn: item.acquiredOn,
+              usefulLifeYears: item.usefulLifeYears,
+              source: 'Asset purchase cash-out'
+            }
+          ]
+        }
+      })
+    });
+    await refreshBusinessData();
+  };
+
+  // Machine / equipment maintenance → linked to one registered machine.
+  const equipmentForMaintenance = registeredEquipment(activeSme);
+  const [maintEquipmentId, setMaintEquipmentId] = useState('');
+  const [maintWork, setMaintWork] = useState('');
+  const [maintProvider, setMaintProvider] = useState('');
+  const [maintNextDate, setMaintNextDate] = useState('');
+  const isMaintenanceCashOut = cashOutCategory === MAINTENANCE_CATEGORY;
+
+  const pickMaintenanceEquipment = (id: string) => {
+    setMaintEquipmentId(id);
+    const eq = equipmentForMaintenance.find((item) => item.id === id);
+    if (eq && (!cashOutDescription.trim() || cashOutDescription.startsWith('Maintenance — '))) {
+      setCashOutDescription(`Maintenance — ${eq.name}`);
+    }
+  };
+
   const handleRecordSingleCashOut = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = Number(cashOutAmount);
@@ -528,6 +592,17 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     if (!cashOutDescription.trim()) {
       showError('Please describe what the money was paid for.');
       return;
+    }
+    const maintEquipment = equipmentForMaintenance.find((item) => item.id === maintEquipmentId);
+    if (isMaintenanceCashOut) {
+      if (!maintEquipment) {
+        showError('Choose the machine or equipment that was serviced.');
+        return;
+      }
+      if (!maintWork.trim()) {
+        showError('Describe the maintenance work that was done.');
+        return;
+      }
     }
 
     try {
@@ -541,7 +616,16 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         notes: cashOutNotes.trim() || undefined,
         metadata: {
           voucherRef: cashOutVoucherRef.trim() || undefined,
-          approvedBy: cashOutApproval.trim() || undefined
+          approvedBy: cashOutApproval.trim() || undefined,
+          ...(isMaintenanceCashOut && maintEquipment
+            ? {
+                equipmentId: maintEquipment.id,
+                equipmentName: maintEquipment.name,
+                maintenanceWork: maintWork.trim(),
+                serviceProvider: maintProvider.trim() || undefined,
+                nextServiceDate: maintNextDate || undefined
+              }
+            : {})
         }
       });
     } catch (err) {
@@ -551,7 +635,31 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       setIsSubmittingCashOut(false);
     }
 
-    showToast(`Cash Outflow / Expense of ${formatRWF(amt)} for "${cashOutDescription}" recorded!`);
+    if (cashOutCategory === 'Asset Purchase' && assetAddToRegister) {
+      const name = assetName.trim() || cashOutDescription.trim();
+      try {
+        await registerPurchasedAsset({
+          name,
+          category: assetCategory,
+          value: amt,
+          acquiredOn: cashOutDate,
+          usefulLifeYears: Number(assetLifeYears) || suggestedLife(assetCategory),
+          description: cashOutNotes.trim() || undefined
+        });
+        showToast(`Payment recorded and "${name}" added to Machinery & Equipment.`);
+      } catch (err) {
+        showError(errorText(err, `Payment recorded, but "${name}" could not be added to Machinery & Equipment. Add it in Business Profile.`));
+      }
+      setAssetName('');
+    } else if (isMaintenanceCashOut && maintEquipment) {
+      showToast(`Maintenance of ${formatRWF(amt)} recorded for "${maintEquipment.name}". See it in Business Profile → Machinery & Equipment.`);
+      setMaintEquipmentId('');
+      setMaintWork('');
+      setMaintProvider('');
+      setMaintNextDate('');
+    } else {
+      showToast(`Cash Outflow / Expense of ${formatRWF(amt)} for "${cashOutDescription}" recorded!`);
+    }
     sendDesktopNotification('Expense Voucher Recorded', `Expense of ${formatRWF(amt)} for "${cashOutDescription}" logged.`);
 
     // Reset all single cash out form fields
@@ -806,7 +914,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
 
   const tabsConfig = [
     { id: 'sales' as ActivityTab, label: template.journals.sales.label, icon: <ShoppingBag className="w-4 h-4" />, count: salesList.length, color: 'text-emerald-600' },
-    { id: 'purchases' as ActivityTab, label: template.journals.purchases.label, icon: <Truck className="w-4 h-4" />, count: purchasesList.length, color: 'text-blue-600' },
+    { id: 'purchases' as ActivityTab, label: template.journals.purchases.label, icon: <Truck className="w-4 h-4" />, count: purchasesList.length, color: 'text-brand' },
     { id: 'cash_in' as ActivityTab, label: template.journals.cash_in.label, icon: <ArrowDownLeft className="w-4 h-4" />, count: cashInsList.length, color: 'text-teal-600' },
     { id: 'cash_out' as ActivityTab, label: template.journals.cash_out.label, icon: <ArrowUpRight className="w-4 h-4" />, count: cashOutsCombined.length, color: 'text-amber-600' },
     { id: 'other' as ActivityTab, label: template.journals.other.label, icon: <Star className="w-4 h-4" />, count: otherList.length, color: 'text-purple-600' }
@@ -839,7 +947,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           role={toastMessage.type === 'error' ? 'alert' : 'status'}
-          className={`fixed top-20 right-6 z-50 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border ${
+          className={`fixed right-6 top-6 z-[90] flex items-center space-x-2 border px-4 py-3 text-sm text-white shadow-modal ${
             toastMessage.type === 'error' ? 'bg-rose-700 border-rose-500' : 'bg-emerald-700 border-emerald-500'
           }`}
         >
@@ -852,10 +960,10 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       {/* 1. TOP ATTENTION NOTIFICATION BANNER (Functional Desktop Notifications) */}
       {/* ========================================================================= */}
       {showAttentionBanner && notificationPermission !== 'granted' && (
-        <div className="flex items-center justify-between rounded-[4px] bg-[#ffa834] px-3.5 sm:px-4 py-2 text-white shadow-xs transition-all">
+        <div className="flex items-center justify-between border border-warning bg-warning px-3.5 py-2 text-white sm:px-4">
           <div
             onClick={handleEnableNotifications}
-            className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-[13px] font-semibold cursor-pointer hover:opacity-95 select-none transition-opacity"
+            className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-95 select-none transition-opacity"
             title="Click to allow desktop notifications"
           >
             <Bell className="w-4 h-4 shrink-0 text-white animate-pulse" />
@@ -867,7 +975,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 e.stopPropagation();
                 handleEnableNotifications();
               }}
-              className="ml-1 sm:ml-2 px-2.5 py-0.5 rounded-[4px] bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold border border-white/40 shadow-xs transition-colors cursor-pointer"
+              className="ml-1 border border-white/40 bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white transition-colors hover:bg-white/30 sm:ml-2"
             >
               Allow Notifications
             </button>
@@ -886,7 +994,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               type="button"
               onClick={() => setShowLedgerView(!showLedgerView)}
               title="Toggle Ledger Journal"
-              className="hidden sm:flex items-center justify-center h-7 w-7 rounded-[4px] bg-[#2998d6] hover:bg-[#1f85be] text-white transition-colors shadow-xs cursor-pointer"
+              className="hidden h-7 w-7 items-center justify-center bg-brand text-white transition-colors hover:bg-brand-hover sm:flex"
             >
               <Users className="w-3.5 h-3.5" />
             </button>
@@ -898,84 +1006,93 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       {/* 2. MAIN ACCOUNTING BOOKS & JOURNAL ENTRY CARD (Folder Tab Design) */}
       {/* ========================================================================= */}
       <div className="relative">
-        {/* EYE-CATCHING FOLDER TABS BAR (Connected to Card Body) */}
-        <div className="flex items-end overflow-x-auto scrollbar-none z-10 relative space-x-1 sm:space-x-1.5 -mb-[1px]">
-          {tabsConfig.map((tab) => {
-            const isActive = activeTab === tab.id;
+        {/* MAIN CARD — cell panel */}
+        <div className="cell-panel relative z-0 p-5 sm:p-7">
+          {/* Title bar + journal tab cells */}
+          {(() => {
+            const isSaving =
+              (activeTab === 'sales' && isSubmittingSale) ||
+              (activeTab === 'purchases' && isSubmittingPurchase) ||
+              (activeTab === 'cash_in' && isSubmittingCashIn) ||
+              (activeTab === 'cash_out' && isSubmittingCashOut) ||
+              (activeTab === 'other' && isSubmittingOther);
+            const activeTabConfig = tabsConfig.find((t) => t.id === activeTab);
             return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleSelectTab(tab.id)}
-                className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-[6px] text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${
-                  isActive
-                    ? 'bg-white text-slate-900 font-bold border-[#cbd5e1] border-b-white border-b-2 shadow-xs z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
-                    : 'bg-[#f1f5f9] hover:bg-[#e4eaf2] text-[#475569] font-medium border-[#cbd5e1] border-b-[#cbd5e1] hover:text-[#0f172a]'
-                }`}
-              >
-                {/* Active Indicator Accent Top Strip */}
-                {isActive && (
-                  <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#2998d6] rounded-t-[6px]" />
-                )}
+              <div className="-mx-5 -mt-5 mb-6 sm:-mx-7 sm:-mt-7">
+                {/* Title bar */}
+                <div className="flex flex-col items-stretch bg-brand-strong text-white lg:flex-row">
+                  <div className="flex flex-1 items-center gap-3 px-5 py-4">
+                    <span className="flex size-10 shrink-0 items-center justify-center bg-white/15 [&_svg]:size-5">{activeTabConfig?.icon}</span>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-bold !text-white sm:text-xl">New {activeTabConfig?.label} entry</h2>
+                      <p className="truncate text-sm text-white/80">
+                        {activeTab === 'sales' && 'Record a sale or customer invoice'}
+                        {activeTab === 'purchases' && 'Record a purchase or stock intake'}
+                        {activeTab === 'cash_in' && 'Record money received or a capital receipt'}
+                        {activeTab === 'cash_out' && 'Record money paid out or an expense voucher'}
+                        {activeTab === 'other' && 'Record a milestone or general activity'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowLedgerView(!showLedgerView)}
+                      className="cell-btn cell-btn-dark border-l border-white/40"
+                    >
+                      <FileText /> {showLedgerView ? 'Hide ledger' : 'Ledger'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="cell-btn cell-btn-primary border-l border-white/40"
+                    >
+                      <Plus /> Product
+                    </button>
+                    <button
+                      type="submit"
+                      form={`activity-form-${activeTab}`}
+                      disabled={isSaving}
+                      className="cell-btn cell-btn-success border-l border-white/40 disabled:opacity-60"
+                    >
+                      <Check /> {isSaving ? 'Saving…' : 'Save entry'}
+                    </button>
+                  </div>
+                </div>
 
-                <span className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? tab.color : 'text-slate-400 group-hover:text-slate-600'}`}>
-                  {tab.icon}
-                </span>
-
-                <span className="tracking-tight">{tab.label}</span>
-
-                {/* Count Badge */}
-                <span
-                  className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${
-                    isActive
-                      ? 'bg-[#2998d6] text-white shadow-xs'
-                      : 'bg-[#cbd5e1] text-[#334155] group-hover:bg-[#94a3b8] group-hover:text-white'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
+                {/* Journal tabs as cells */}
+                <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400 bg-white">
+                  {tabsConfig.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => handleSelectTab(tab.id)}
+                        className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                          isActive ? 'bg-brand text-white' : 'text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
+                        }`}
+                      >
+                        <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                        {tab.label}
+                        <span
+                          className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
-          })}
-        </div>
-
-        {/* MAIN WHITE CARD CONTAINER */}
-        <div className="accounting-card p-5 sm:p-7 relative z-0 border-[#cbd5e1] rounded-t-none">
-          {/* Card Header Title & Action Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-normal text-[#1e293b] font-heading">
-                {activeTab === 'sales' && 'Add a new sale / customer invoice'}
-                {activeTab === 'purchases' && 'Add a new purchase / stock intake'}
-                {activeTab === 'cash_in' && 'Add a new cash inflow / capital receipt'}
-                {activeTab === 'cash_out' && 'Add a new cash outflow / expense voucher'}
-                {activeTab === 'other' && 'Add a new milestone / general activity'}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setShowLedgerView(!showLedgerView)}
-                className="accounting-btn-primary"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>{showLedgerView ? 'Hide Audit Ledger' : 'Edit Fields / View Ledger'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsCreateModalOpen(true)}
-                className="accounting-btn-secondary"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Master Product</span>
-              </button>
-            </div>
-          </div>
+          })()}
 
         {/* Top 3 Solid Cyan Select Dropdowns (matching the 3 selects in screenshot) */}
         <div className="pt-3 pb-2">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4">
+          <div className="ebm-form" data-title="Transaction">
             <div>
               <label className="accounting-label">Activity Journal</label>
               <select
@@ -1039,8 +1156,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         {/* TAB 1: SALES FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {activeTab === 'sales' && (
-          <form onSubmit={handleRecordSale} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <form id="activity-form-sales" onSubmit={handleRecordSale} className="space-y-4">
+            <div className="ebm-form" data-title="Customer details">
               {/* Column 1 */}
               <div className="space-y-3">
                 <div>
@@ -1135,7 +1252,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Line Items Table: Accounting Ledger Grid */}
-            <div className="pt-2">
+            <div className="ebm-items">
               <div className="flex items-center justify-between mb-2">
                 <label className="accounting-label font-bold text-slate-800">
                   {T.products} {template.tracksStock ? '(stock is reduced automatically)' : ''} <span className="text-rose-600">*</span>
@@ -1143,17 +1260,17 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 <button
                   type="button"
                   onClick={handleAddSaleItem}
-                  className="text-xs font-semibold text-[#0284c7] hover:text-[#0369a1] flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-info hover:text-info-hover flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Line Item</span>
                 </button>
               </div>
 
-              <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
+              <div className="ebm-table overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                    <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                       <th className="py-2 px-3 w-10 text-center">#</th>
                       <th className="py-2 px-3 min-w-[220px]">Product / Item from Master Catalog</th>
                       <th className="py-2 px-3 w-28">Unit</th>
@@ -1163,7 +1280,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                       <th className="py-2 px-3 w-14 text-center">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                  <tbody className="divide-y divide-line bg-white">
                     {saleItems.map((row, idx) => (
                       <tr key={row.id} className="hover:bg-slate-50/70">
                         <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
@@ -1250,7 +1367,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Description / Ledger Memo Field */}
-            <div>
+            <div className="ebm-form" data-title="Notes">
               <label className="accounting-label">Description / Transaction Memo</label>
               <textarea
                 rows={2}
@@ -1262,7 +1379,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Bottom Total & Actions Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+            <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 uppercase font-semibold">Total Sale Amount:</span>
                 <span className="text-lg font-bold font-mono text-emerald-700">{formatRWF(saleTotal)}</span>
@@ -1304,8 +1421,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         {/* TAB 2: PURCHASES FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {activeTab === 'purchases' && (
-          <form onSubmit={handleRecordPurchase} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <form id="activity-form-purchases" onSubmit={handleRecordPurchase} className="space-y-4">
+            <div className="ebm-form" data-title="Supplier details">
               {/* Column 1 */}
               <div className="space-y-3">
                 <div>
@@ -1406,7 +1523,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Line Items Table: Accounting Ledger Grid */}
-            <div className="pt-2">
+            <div className="ebm-items">
               <div className="flex items-center justify-between mb-2">
                 <label className="accounting-label font-bold text-slate-800">
                   Purchased Goods & Stock Intake Lines <span className="text-rose-600">*</span>
@@ -1414,17 +1531,17 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 <button
                   type="button"
                   onClick={handleAddPurchaseRow}
-                  className="text-xs font-semibold text-[#0284c7] hover:text-[#0369a1] flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-info hover:text-info-hover flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Purchase Line</span>
                 </button>
               </div>
 
-              <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
+              <div className="ebm-table overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                    <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                       <th className="py-2 px-3 w-10 text-center">#</th>
                       <th className="py-2 px-3 min-w-[220px]">Item Description / Catalog Product</th>
                       <th className="py-2 px-3 w-28">Unit</th>
@@ -1434,7 +1551,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                       <th className="py-2 px-3 w-14 text-center">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                  <tbody className="divide-y divide-line bg-white">
                     {purchaseItems.map((row, idx) => (
                       <tr key={row.id} className="hover:bg-slate-50/70">
                         <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
@@ -1521,7 +1638,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Description / Purchase Memo */}
-            <div>
+            <div className="ebm-form" data-title="Notes">
               <label className="accounting-label">Description / Intake Goods Memo</label>
               <textarea
                 rows={2}
@@ -1533,10 +1650,10 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Bottom Total & Actions Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+            <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 uppercase font-semibold">Total Supplier Payable:</span>
-                <span className="text-lg font-bold font-mono text-blue-700">{formatRWF(purchaseTotal)}</span>
+                <span className="text-lg font-bold font-mono text-brand-strong">{formatRWF(purchaseTotal)}</span>
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -1575,8 +1692,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         {/* TAB 3: CASH IN FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {activeTab === 'cash_in' && (
-          <form onSubmit={handleRecordCashIn} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <form id="activity-form-cash_in" onSubmit={handleRecordCashIn} className="space-y-4">
+            <div className="ebm-form" data-title="Receipt details">
               {/* Column 1 */}
               <div className="space-y-3">
                 <div>
@@ -1622,7 +1739,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                     ))}
                   </select>
                   {CASH_IN_REASONS.find((r) => r.value === cashInReason)?.classification.note && (
-                    <p className="mt-1 text-[11px] text-slate-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       {CASH_IN_REASONS.find((r) => r.value === cashInReason)?.classification.note}
                     </p>
                   )}
@@ -1667,7 +1784,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Description / Ledger Memo */}
-            <div>
+            <div className="ebm-form" data-title="Notes">
               <label className="accounting-label">Description / Fund Allocation Notes</label>
               <textarea
                 rows={2}
@@ -1679,7 +1796,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Bottom Actions Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+            <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 uppercase font-semibold">Total Inflow Credit:</span>
                 <span className="text-lg font-bold font-mono text-emerald-700">
@@ -1722,9 +1839,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               <button
                 type="button"
                 onClick={() => setCashOutMode('single')}
-                className={`text-xs font-semibold px-3 py-1 rounded-[4px] transition-colors cursor-pointer ${
+                className={`text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                   cashOutMode === 'single'
-                    ? 'bg-[#2998d6] text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -1733,9 +1850,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               <button
                 type="button"
                 onClick={() => setCashOutMode('batch')}
-                className={`text-xs font-semibold px-3 py-1 rounded-[4px] transition-colors cursor-pointer ${
+                className={`text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                   cashOutMode === 'batch'
-                    ? 'bg-[#2998d6] text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -1744,8 +1861,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {cashOutMode === 'single' ? (
-              <form onSubmit={handleRecordSingleCashOut} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+              <form id="activity-form-cash_out" onSubmit={handleRecordSingleCashOut} className="space-y-4">
+                <div className="ebm-form" data-title="Expense details">
                   {/* Column 1 */}
                   <div className="space-y-3">
                     <div>
@@ -1807,8 +1924,133 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         </optgroup>
                       </select>
                       {CASH_OUT_CATEGORIES.find((c) => c.value === cashOutCategory)?.classification.note && (
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500">
                           {CASH_OUT_CATEGORIES.find((c) => c.value === cashOutCategory)?.classification.note}
+                        </p>
+                      )}
+                      {isMaintenanceCashOut && (
+                        <div className="mt-2 border border-info-line border-l-4 border-l-info bg-info-soft p-3 text-xs text-info-ink">
+                          {equipmentForMaintenance.length === 0 ? (
+                            <p>
+                              You have no registered machines yet. Add them in{' '}
+                              <Link to="/profile" className="font-semibold underline">Business Profile → Machinery &amp; Equipment</Link>{' '}
+                              first, then record their maintenance here.
+                            </p>
+                          ) : (
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <div className="sm:col-span-2">
+                                <label className="accounting-label">
+                                  Machine / equipment serviced <span className="text-rose-600">*</span>
+                                </label>
+                                <select
+                                  value={maintEquipmentId}
+                                  onChange={(e) => pickMaintenanceEquipment(e.target.value)}
+                                  className="accounting-select w-full"
+                                >
+                                  <option value="">— Choose a registered machine —</option>
+                                  {equipmentForMaintenance.map((eq) => (
+                                    <option key={eq.id} value={eq.id}>
+                                      {eq.name}{eq.category ? ` (${eq.category})` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="accounting-label">
+                                  Maintenance work done <span className="text-rose-600">*</span>
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  value={maintWork}
+                                  onChange={(e) => setMaintWork(e.target.value)}
+                                  placeholder="e.g. Oil change, replaced drive belt, cleaned filters"
+                                  className="accounting-input w-full"
+                                />
+                              </div>
+                              <div>
+                                <label className="accounting-label">Done by (technician / company)</label>
+                                <input
+                                  type="text"
+                                  value={maintProvider}
+                                  onChange={(e) => setMaintProvider(e.target.value)}
+                                  placeholder="e.g. Kigali Machinery Services"
+                                  className="accounting-input w-full"
+                                />
+                              </div>
+                              <div>
+                                <label className="accounting-label">Next service due</label>
+                                <input
+                                  type="date"
+                                  value={maintNextDate}
+                                  min={cashOutDate}
+                                  onChange={(e) => setMaintNextDate(e.target.value)}
+                                  className="accounting-input w-full"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {cashOutCategory === 'Asset Purchase' && (
+                        <div className="mt-2 border border-warning-line border-l-4 border-l-warning bg-warning-soft p-3 text-xs text-warning-ink">
+                          <label className="flex items-center gap-2 font-semibold">
+                            <input
+                              type="checkbox"
+                              checked={assetAddToRegister}
+                              onChange={(e) => setAssetAddToRegister(e.target.checked)}
+                              className="h-4 w-4 accent-warning"
+                            />
+                            Also add it to Machinery &amp; Equipment (shows on the balance sheet)
+                          </label>
+                          {assetAddToRegister && (
+                            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                              <div>
+                                <label className="accounting-label">Item name</label>
+                                <input
+                                  type="text"
+                                  value={assetName}
+                                  onChange={(e) => setAssetName(e.target.value)}
+                                  placeholder={cashOutDescription || 'e.g. Delivery motorbike'}
+                                  className="accounting-input w-full"
+                                />
+                              </div>
+                              <div>
+                                <label className="accounting-label">Equipment category</label>
+                                <select
+                                  value={assetCategory}
+                                  onChange={(e) => {
+                                    setAssetCategory(e.target.value);
+                                    setAssetLifeYears(String(suggestedLife(e.target.value)));
+                                  }}
+                                  className="accounting-select w-full"
+                                >
+                                  {equipmentCategoryOptions.map((c) => (
+                                    <option key={c} value={c}>{c}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="accounting-label">Service life (years)</label>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="50"
+                                  value={assetLifeYears}
+                                  onChange={(e) => setAssetLifeYears(e.target.value)}
+                                  className="accounting-input w-full font-mono"
+                                />
+                              </div>
+                            </div>
+                          )}
+                          <p className="mt-2">
+                            The amount becomes its purchase cost and the payment date its purchase date. You can edit it later in{' '}
+                            <Link to="/profile" className="font-semibold underline">Business Profile</Link>.
+                          </p>
+                        </div>
+                      )}
+                      {cashOutCategory === 'Loan Repayment' && applications.some((a) => a.disbursed || a.status === 'Disbursed') && (
+                        <p className="mt-1 border-l-4 border-l-info bg-info-soft px-2 py-1.5 text-xs text-info-ink">
+                          Payments on Elevata loans made from the Repayments page are already counted. Record here only repayments to other lenders.
                         </p>
                       )}
                     </div>
@@ -1852,7 +2094,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 </div>
 
                 {/* Description / Ledger Memo */}
-                <div>
+                <div className="ebm-form" data-title="Notes">
                   <label className="accounting-label">Description / Accounting Justification</label>
                   <textarea
                     rows={2}
@@ -1864,7 +2106,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 </div>
 
                 {/* Bottom Actions Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+                <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-slate-500 uppercase font-semibold">Total Debit Outflow:</span>
                     <span className="text-lg font-bold font-mono text-rose-700">
@@ -1897,8 +2139,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             ) : (
 
               /* Batch Invoices Mode */
-              <form onSubmit={handleRecordBatchCashOut} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <form id="activity-form-cash_out" onSubmit={handleRecordBatchCashOut} className="space-y-4">
+                <div className="ebm-form" data-title="Batch details">
                   <div>
                     <label className="accounting-label">
                       Batch Effective Date <span className="text-rose-600">*</span>
@@ -1913,10 +2155,10 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   </div>
                 </div>
 
-                <div className="overflow-x-auto border border-[#cbd5e1] rounded-[4px] bg-white">
+                <div className="ebm-table overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#f1f5f9] text-[#475569] font-bold border-b border-[#cbd5e1] text-[11px] uppercase tracking-wider">
+                      <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
                         <th className="py-2 px-3 w-10 text-center">#</th>
                         <th className="py-2 px-3 min-w-[200px]">Expense Description</th>
                         <th className="py-2 px-3 w-56">Category</th>
@@ -1925,7 +2167,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         <th className="py-2 px-3 w-14 text-center">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e2e8f0] bg-white">
+                    <tbody className="divide-y divide-line bg-white">
                       {cashOutBatchLines.map((row, idx) => (
                         <tr key={row.id} className="hover:bg-slate-50/70">
                           <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
@@ -1947,7 +2189,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                               {sectorExpenseCategories.map((c) => (
                                 <option key={c} value={c}>{c}</option>
                               ))}
-                              {CASH_OUT_CATEGORIES.filter((c) => c.group === 'expense').map((c) => (
+                              {CASH_OUT_CATEGORIES.filter((c) => c.group === 'expense' && c.value !== MAINTENANCE_CATEGORY).map((c) => (
                                 <option key={c.value} value={c.value}>{c.value}</option>
                               ))}
                             </select>
@@ -1992,7 +2234,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   <button
                     type="button"
                     onClick={handleAddBatchLine}
-                    className="text-xs font-semibold text-[#0284c7] hover:text-[#0369a1] flex items-center gap-1 cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Expense Line</span>
@@ -2003,7 +2245,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#e2e8f0]">
+                <div className="flex items-center justify-end gap-2 pt-4 border-t border-line">
                   <button type="submit" disabled={isSubmittingCashOut} className="accounting-btn-primary">
                     <Check className="w-4 h-4" />
                     <span>{isSubmittingCashOut ? 'Saving...' : 'Save Batch'}</span>
@@ -2026,8 +2268,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         {/* TAB 5: OTHER ACTIVITIES FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {activeTab === 'other' && (
-          <form onSubmit={handleRecordOtherActivity} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <form id="activity-form-other" onSubmit={handleRecordOtherActivity} className="space-y-4">
+            <div className="ebm-form" data-title="Activity details">
               {/* Column 1 */}
               <div className="space-y-3">
                 <div>
@@ -2119,7 +2361,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Description / Ledger Memo */}
-            <div>
+            <div className="ebm-form" data-title="Notes">
               <label className="accounting-label">Description / Activity Deliverables</label>
               <textarea
                 rows={2}
@@ -2131,7 +2373,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
 
             {/* Bottom Actions Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-[#e2e8f0] gap-3">
+            <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 uppercase font-semibold">Contract Valuation:</span>
                 <span className="text-lg font-bold font-mono text-purple-700">
@@ -2167,151 +2409,119 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       {/* UNIFIED ACTIVITIES HISTORY LEDGER */}
       {/* ========================================================================= */}
       {showLedgerView && (
-        <Card className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 font-heading flex items-center gap-2">
-              <FileText className="w-4 h-4 text-slate-600" />
-              <span>Consolidated Business Activities Log &amp; Ledger</span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live audit trail of all transactions and operations recorded for {activeSme.name}.
-            </p>
+        <section className="cell-panel">
+          <div className="cell-title">
+            <h2 className="flex items-center gap-2"><FileText className="h-4 w-4" /> Activities ledger</h2>
+            <small>All records for {activeSme.name}</small>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input
+          <div className="cell-toolbar">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Search activities or parties..."
-                className="pl-8 h-8 text-xs w-48 sm:w-60 bg-slate-50 border-slate-200 rounded-lg"
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search activities or parties…"
+                className="w-full pl-9 pr-3"
               />
             </div>
-
-            <select
-              value={ledgerFilter}
-              onChange={e => setLedgerFilter(e.target.value as any)}
-              className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 h-8 outline-none"
-            >
-              <option value="all">All Activities ({allActivities.length})</option>
-              <option value="sales">Sales Only ({salesList.length})</option>
-              <option value="purchases">Purchases Only ({purchasesList.length})</option>
-              <option value="cash_in">Cash In Only ({cashInsList.length})</option>
-              <option value="cash_out">Cash Out &amp; Expenses ({cashOutsCombined.length})</option>
-              <option value="other">Other Milestones ({otherList.length})</option>
+            <select value={ledgerFilter} onChange={(e) => setLedgerFilter(e.target.value as any)} className="w-64 px-3">
+              <option value="all">All activities ({allActivities.length})</option>
+              <option value="sales">Sales ({salesList.length})</option>
+              <option value="purchases">Purchases ({purchasesList.length})</option>
+              <option value="cash_in">Cash in ({cashInsList.length})</option>
+              <option value="cash_out">Cash out &amp; expenses ({cashOutsCombined.length})</option>
+              <option value="other">Milestones ({otherList.length})</option>
             </select>
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-50 text-slate-500 font-bold border-b border-slate-100 text-[10px] uppercase tracking-wider">
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Activity Type</th>
-                <th className="py-3 px-4">Title / Description</th>
-                <th className="py-3 px-4">Entity / Counterparty</th>
-                <th className="py-3 px-4">Category / Payment Method</th>
-                <th className="py-3 px-4 text-right">Amount (FRW)</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center w-14">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {filteredActivities.length === 0 ? (
+          <div className="overflow-x-auto">
+            <table className="cell-table min-w-[960px]">
+              <thead>
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-xs text-slate-600">No activities recorded matching criteria</p>
-                    <p className="text-[11px] mt-0.5">Use the forms above to log sales, purchases, cashflow, or milestones.</p>
-                  </td>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Title / description</th>
+                  <th>Party</th>
+                  <th>Category / payment</th>
+                  <th className="text-right">Amount (FRW)</th>
+                  <th>Status</th>
+                  <th className="w-14 text-center">Del</th>
                 </tr>
-              ) : (
-                filteredActivities.map((act) => {
-                  const getBadge = () => {
-                    switch (act.type) {
-                      case 'sales':
-                        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                      case 'purchases':
-                        return 'bg-blue-50 text-blue-700 border-blue-200';
-                      case 'cash_in':
-                        return 'bg-teal-50 text-teal-700 border-teal-200';
-                      case 'cash_out':
-                        return 'bg-amber-50 text-amber-700 border-amber-200';
-                      case 'other':
-                        return 'bg-purple-50 text-purple-700 border-purple-200';
-                    }
-                  };
-
-                  return (
-                    <tr key={act.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">
-                        {act.date}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBadge()}`}>
-                          {act.typeLabel}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">{act.title}</div>
-                        {act.memo && (
-                          <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5 font-normal">
-                            {act.memo}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="text-slate-700 font-medium">{act.party || '—'}</div>
-                        {act.contact && (
-                          <div className="text-[10px] text-slate-400 font-mono">{act.contact}</div>
-                        )}
-                        {act.reference && (
-                          <div className="text-[10px] text-slate-400 font-mono">Ref: {act.reference}</div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 text-[11px]">
-                        <div>{act.category}</div>
-                        {act.paymentMethod && act.paymentMethod !== act.category && (
-                          <div className="text-[10px] text-slate-400 font-medium">{act.paymentMethod}</div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap">
-                        {act.amount > 0 ? (
-                          act.isPositive ? (
-                            <span className="text-emerald-600">+{formatRWF(act.amount)}</span>
+              </thead>
+              <tbody>
+                {filteredActivities.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center">
+                      <Activity className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+                      <p className="font-semibold text-slate-600">No activities match</p>
+                      <p className="text-sm text-slate-500">Use the form above to record sales, purchases, cash flow or milestones.</p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredActivities.map((act) => {
+                    const badge: Record<string, string> = {
+                      sales: 'bg-success-soft text-success-ink border-success-line',
+                      purchases: 'bg-brand-soft text-brand-strong border-brand-line',
+                      cash_in: 'bg-teal-50 text-teal-700 border-teal-200',
+                      cash_out: 'bg-warning-soft text-warning-ink border-warning-line',
+                      other: 'bg-purple-50 text-purple-700 border-purple-200',
+                    };
+                    return (
+                      <tr key={act.id}>
+                        <td className="whitespace-nowrap font-mono text-sm">{act.date}</td>
+                        <td className="whitespace-nowrap">
+                          <span className={`border px-2 py-0.5 text-xs font-semibold ${badge[act.type] || ''}`}>{act.typeLabel}</span>
+                        </td>
+                        <td>
+                          <div className="font-semibold">{act.title}</div>
+                          {act.memo && <div className="line-clamp-1 text-xs text-slate-500">{act.memo}</div>}
+                        </td>
+                        <td>
+                          <div className="font-medium">{act.party || '—'}</div>
+                          {act.contact && <div className="font-mono text-xs text-slate-500">{act.contact}</div>}
+                          {act.reference && <div className="font-mono text-xs text-slate-500">Ref {act.reference}</div>}
+                        </td>
+                        <td className="text-sm">
+                          <div>{act.category}</div>
+                          {act.paymentMethod && act.paymentMethod !== act.category && (
+                            <div className="text-xs text-slate-500">{act.paymentMethod}</div>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap text-right font-mono font-semibold">
+                          {act.amount > 0 ? (
+                            act.isPositive ? (
+                              <span className="text-success">+{formatRWF(act.amount)}</span>
+                            ) : (
+                              <span className="text-danger">-{formatRWF(act.amount)}</span>
+                            )
                           ) : (
-                            <span className="text-rose-600">-{formatRWF(act.amount)}</span>
-                          )
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                          {act.status || 'Logged'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteActivity(act)}
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded transition cursor-pointer"
-                          title="Delete record"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <span className="bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{act.status || 'Logged'}</span>
+                        </td>
+                        <td className="text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteActivity(act)}
+                            className="cell-btn cell-btn-danger cell-btn-sm"
+                            title="Delete record"
+                            aria-label="Delete record"
+                          >
+                            <Trash2 />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* Modal for Creating Master Products */}
