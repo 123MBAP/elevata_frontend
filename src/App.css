@@ -228,8 +228,8 @@ textarea:disabled {
     position: relative;
 }
 
-.login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
-.login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']) {
+#root .login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
+#root .login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']) {
     height: 2.45rem !important;
     min-height: 2.45rem !important;
     width: 100% !important;
@@ -242,14 +242,14 @@ textarea:disabled {
     color: #0f172a !important;
     -webkit-text-fill-color: #0f172a !important;
     caret-color: #0284c7 !important;
-    padding-left: 1.55rem !important;
-    padding-right: 2rem !important;
+    padding-left: 2.5rem !important;
+    padding-right: 2.75rem !important;
     font-size: 0.875rem !important;
     outline: none !important;
 }
 
-.login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus,
-.login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus {
+#root .login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus,
+#root .login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):focus {
     border: 0 !important;
     border-bottom: 2px solid #0284c7 !important;
     background-color: transparent !important;
@@ -261,8 +261,8 @@ textarea:disabled {
     outline: none !important;
 }
 
-.login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover,
-.login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover {
+#root .login-glass input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover,
+#root .login-field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):hover {
     border: 0 !important;
     border-bottom: 1px solid #94a3b8 !important;
     background-color: transparent !important;
@@ -367,13 +367,17 @@ input.auth-input:autofill:active {
 
 .login-field-icon {
     position: absolute;
-    left: 0;
+    left: 0.75rem;
     top: 50%;
     width: 16px;
     height: 16px;
     color: #64748b;
     transform: translateY(-50%);
     pointer-events: none;
+}
+
+.login-field > button {
+    right: 0.5rem;
 }
 
 .login-field.no-icon input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']) {
@@ -1353,3 +1357,41 @@ input.auth-input:autofill:active {
 .profile-cells :is(.ebm-form, .ebm-table, .ebm-totalbar) { border-radius: 0 !important; }
 
 .cell-panel :is(.accounting-btn-primary, .accounting-btn-secondary), .profile-cells :is(.accounting-btn-primary, .accounting-btn-secondary) { border-radius: 0 !important; height: 2.5rem; font-size: 14px; }
+
+/* Extra content under a form row (notes, linked-record boxes): use the full row width
+   instead of falling into the narrow label column. */
+.ebm-form div:has(> label.accounting-label) > :not(label) ~ :not(label) {
+    grid-column: 1 / -1;
+    height: auto !important;
+}
+.ebm-form div:has(> label.accounting-label) > p {
+    margin: 0 !important;
+    padding: 0.4rem 1rem;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+/* Helper boxes are plain blocks: their own labels sit above their inputs. */
+.ebm-form .ebm-note {
+    display: block !important;
+    margin: 0 !important;
+    border-radius: 0;
+    font-size: 13px;
+}
+.ebm-form .ebm-note div:has(> label.accounting-label) {
+    display: block;
+    border-bottom: 0;
+    min-height: 0;
+    margin-top: 0.5rem !important;
+}
+.ebm-form .ebm-note .accounting-label {
+    background: transparent;
+    border-right: 0;
+    padding: 0 0 0.25rem;
+    box-shadow: none !important;
+}
+.ebm-form .ebm-note :is(input:where(:not([type='checkbox']):not([type='radio'])), select, textarea, .accounting-input, .accounting-select) {
+    height: auto !important;
+    min-height: 2.5rem;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+}

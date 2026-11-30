@@ -15,6 +15,7 @@ import {
   type CashFlowClass,
   type PnlClass
 } from './ledgerClassification';
+import { creditPurchaseBalances, creditSaleBalances, type CreditState } from './receivables';
 
 export type RowType = 'Sale' | 'Purchase' | 'Cash In' | 'Cash Out' | 'Expense' | 'Activity';
 
@@ -39,6 +40,8 @@ export type LedgerRow = {
   cogs: number;
   /** Sale lines whose cost price is unknown. */
   cogsMissingLines: number;
+  /** Credit sales only: how far later payments have settled it. */
+  creditState?: CreditState;
   note?: string;
 };
 
@@ -70,6 +73,8 @@ export const buildCostLookup = (products: ProductItem[] | undefined, sme: SmePro
 /** Every money movement, classified, newest first. */
 export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRow[] => {
   const costLookup = buildCostLookup(products, sme);
+  const credit = creditSaleBalances(sme);
+  const bills = creditPurchaseBalances(sme);
   const rows: LedgerRow[] = [];
 
   (sme.sales || []).forEach((sale) => {
@@ -101,7 +106,16 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
       cashMoved: !cancelled && isSettled(sale.status, sale.paymentMethod),
       cogs: cancelled ? 0 : cogs,
       cogsMissingLines: cancelled ? 0 : missing,
-      note: cancelled ? 'Cancelled' : !isSettled(sale.status, sale.paymentMethod) ? 'Not paid yet — owed by customer' : undefined
+      creditState: credit.get(String(sale.id))?.state,
+      note: cancelled
+        ? 'Cancelled'
+        : credit.get(String(sale.id))?.state === 'paid'
+        ? 'Credit sale — paid later in full'
+        : credit.get(String(sale.id))?.state === 'partial'
+        ? `Credit sale — ${credit.get(String(sale.id))!.outstanding.toLocaleString()} FRW still owed`
+        : !isSettled(sale.status, sale.paymentMethod)
+        ? 'Not paid yet — owed by customer'
+        : undefined
     });
   });
 
@@ -126,7 +140,15 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
       cashMoved: !cancelled && isSettled(purchase.status, purchase.paymentMethod),
       cogs: 0,
       cogsMissingLines: 0,
-      note: !isSettled(purchase.status, purchase.paymentMethod) ? 'Not paid yet — owed to supplier' : 'Added to stock; cost counted when sold'
+      creditState: bills.get(String(purchase.id))?.state,
+      note:
+        bills.get(String(purchase.id))?.state === 'paid'
+          ? 'Credit purchase — paid later in full'
+          : bills.get(String(purchase.id))?.state === 'partial'
+          ? `Credit purchase — ${bills.get(String(purchase.id))!.outstanding.toLocaleString()} FRW still owed`
+          : !isSettled(purchase.status, purchase.paymentMethod)
+          ? 'Not paid yet — owed to supplier'
+          : 'Added to stock; cost counted when sold'
     });
   });
 
@@ -149,31 +171,38 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
       cashMoved: isSettled(cash.status),
       cogs: 0,
       cogsMissingLines: 0,
-      note: cls.note
+      note: cash.metadata?.invoiceNumber ? `For sale ${cash.metadata.invoiceNumber}` : cls.note
     });
   });
 
   (sme.cashOuts || []).forEach((cash) => {
     const cls = classifyCashOut(cash.category);
-    rows.push({
-      key: `cashout-${cash.id}`,
+    const base = {
       date: safeDate(cash.date),
-      type: 'Cash Out',
+      type: 'Cash Out' as const,
       description: cash.description,
       counterparty: (cash.metadata?.payee as string) || undefined,
       category: cash.category || 'Expense',
       invoiceRef: (cash.metadata?.voucherRef as string) || undefined,
       paymentMethod: cash.paymentMethod || 'Cash',
       status: cash.status || 'Completed',
-      amount: Number(cash.amount) || 0,
-      direction: 'out',
-      pnl: cls.pnl,
+      direction: 'out' as const,
       cashFlow: cls.cashFlow,
       cashMoved: isSettled(cash.status),
       cogs: 0,
-      cogsMissingLines: 0,
-      note: cls.note
-    });
+      cogsMissingLines: 0
+    };
+    const amount = Number(cash.amount) || 0;
+    // Landed cost: the part added to stock cost is not an expense now (it becomes cost of goods when sold).
+    const capitalized = cash.metadata?.capitalize ? Math.min(amount, Number(cash.metadata.capitalizedAmount) || 0) : 0;
+    if (capitalized > 0) {
+      rows.push({ ...base, key: `cashout-${cash.id}`, amount: capitalized, pnl: 'none', note: 'Added to stock cost (landed cost)' });
+      if (amount - capitalized > 0) {
+        rows.push({ ...base, key: `cashout-${cash.id}-exp`, amount: amount - capitalized, pnl: 'opex', note: 'Part for goods already sold — expense' });
+      }
+      return;
+    }
+    rows.push({ ...base, key: `cashout-${cash.id}`, amount, pnl: cls.pnl, note: cls.note });
   });
 
   (sme.expenses || []).forEach((expense) => {

@@ -35,13 +35,14 @@ export const CASH_OUT_CATEGORIES: { value: string; label: string; group: 'expens
   { value: 'Rent', label: 'Rent & facility leases', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Salaries', label: 'Staff salaries & wages', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Repairs', label: 'Other repairs (building, general)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
+  { value: 'Purchase Extra Cost', label: 'Extra cost on a purchase (transport, security…)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating', note: 'Linked to a purchase — not paid to the supplier' } },
   { value: 'Equipment Maintenance', label: 'Machine / equipment maintenance', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating', note: 'Linked to one of your registered machines' } },
   { value: 'Transport', label: 'Transport, fuel & delivery', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Marketing', label: 'Marketing & promotion', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Taxes', label: 'Taxes, levies & RRA', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'General Expenses', label: 'General office expenses', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Loan Repayment', label: 'Loan repayment', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'financing', note: 'Reduces the loan — not an expense' } },
-  { value: 'Supplier Settlement', label: 'Payment to supplier for an earlier credit purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'operating', note: 'The purchase was already recorded' } },
+  { value: 'Supplier Settlement', label: 'Paid a supplier for an earlier credit purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'operating', note: 'The purchase was already recorded' } },
   { value: 'Owner Drawing', label: 'Owner drawing / dividend', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'financing', note: 'Paid to the owner — not an expense' } },
   { value: 'Asset Purchase', label: 'Equipment / fixed asset purchase', group: 'non_expense', classification: { pnl: 'none', cashFlow: 'investing', note: 'Becomes an asset — not an expense' } }
 ];

@@ -6,7 +6,7 @@
  * The balance still owed is the sale total minus those linked payments, so
  * cash is counted once: when the money actually arrives.
  */
-import type { CashInTransaction, Sale, SmeProfile } from './mockData';
+import type { CashInTransaction, CashOutTransaction, PurchaseTransaction, Sale, SmeProfile } from './mockData';
 import { isCancelled, isSettled } from './ledgerClassification';
 
 export const RECEIVABLE_COLLECTED = 'Receivable collected';
@@ -67,4 +67,60 @@ export const CREDIT_STATE_LABEL: Record<CreditState, string> = {
   unpaid: 'Not paid yet',
   partial: 'Partly paid',
   paid: 'Paid in full'
+};
+
+// ---------------------------------------------------------------------------
+// Credit purchases and the supplier payments that settle them (mirror image).
+// ---------------------------------------------------------------------------
+
+export const SUPPLIER_SETTLEMENT = 'Supplier Settlement';
+
+export interface CreditPurchaseBalance {
+  purchaseId: string;
+  purchase: PurchaseTransaction;
+  total: number;
+  paid: number;
+  outstanding: number;
+  state: CreditState;
+  payments: CashOutTransaction[];
+}
+
+const isSupplierPayment = (c: CashOutTransaction) =>
+  (c.category || '').trim().toLowerCase() === SUPPLIER_SETTLEMENT.toLowerCase() &&
+  (c.status || 'Completed').toLowerCase() !== 'cancelled';
+
+/** Supplier payments linked to a purchase, grouped by purchase id. */
+export const paymentsByPurchase = (cashOuts: CashOutTransaction[] = []) => {
+  const map = new Map<string, CashOutTransaction[]>();
+  cashOuts.filter(isSupplierPayment).forEach((c) => {
+    const purchaseId = c.metadata?.purchaseId;
+    if (purchaseId === undefined || purchaseId === null || purchaseId === '') return;
+    const key = String(purchaseId);
+    map.set(key, [...(map.get(key) || []), c]);
+  });
+  return map;
+};
+
+/** Every credit (not-yet-paid) purchase with what has been paid on it. */
+export const creditPurchaseBalances = (sme: SmeProfile): Map<string, CreditPurchaseBalance> => {
+  const payments = paymentsByPurchase(sme.cashOuts);
+  const result = new Map<string, CreditPurchaseBalance>();
+  (sme.purchases || []).forEach((purchase) => {
+    if (isCancelled(purchase.status) || isSettled(purchase.status, purchase.paymentMethod)) return;
+    const purchaseId = String(purchase.id);
+    const linked = payments.get(purchaseId) || [];
+    const total = Number(purchase.totalAmount) || 0;
+    const paid = linked.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+    const outstanding = Math.max(0, total - paid);
+    result.set(purchaseId, {
+      purchaseId,
+      purchase,
+      total,
+      paid,
+      outstanding,
+      state: outstanding <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+      payments: linked
+    });
+  });
+  return result;
 };
