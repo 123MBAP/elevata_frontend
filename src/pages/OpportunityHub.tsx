@@ -13,7 +13,6 @@ import {
   Clock,
   FileText,
   Bookmark,
-  Bell,
   UploadCloud,
   Sprout,
   Coins,
@@ -31,28 +30,19 @@ import {
   Mail,
   Phone,
   Globe,
-  AlertTriangle,
   Lock,
-  ShieldAlert,
-  Info,
   FileUp,
   FileSpreadsheet,
   FileCheck,
   FileBadge,
   CheckCircle2,
-  Paperclip,
-  HelpCircle,
-  Briefcase,
-  Layers,
   ArrowRight,
   List,
   LayoutGrid,
   CreditCard,
-  Receipt,
-  Wallet,
-  History
+  History,
+  Target
 } from 'lucide-react';
-import { Card, CardContent } from '../assets/components/ui/card';
 import FormattedText from '../assets/components/ui/FormattedText';
 import VirtualTrainingAttendeeModal from '../assets/components/VirtualTrainingAttendeeModal';
 import { colors } from '../lib/tokens';
@@ -502,339 +492,200 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
     });
   }, [scoredOpportunities, searchTerm, categoryFilter, sectorFilter]);
 
+  const hubTabs = [
+    { id: 'marketplace' as const, label: 'Opportunities', count: opportunities.length, icon: <Coins className="h-4 w-4" /> },
+    { id: 'readiness' as const, label: 'My loan readiness', count: `${calculatedReadiness}%`, icon: <TrendingUp className="h-4 w-4" /> },
+    { id: 'trainings' as const, label: 'Training', count: trainings.length, icon: <Award className="h-4 w-4" /> },
+    { id: 'applications' as const, label: 'My applications', count: applications.length, icon: <FileCheck className="h-4 w-4" /> }
+  ];
+  const approvedCount = applications.filter((a) => ['Approved', 'Disbursed', 'Completed'].includes(a.status)).length;
+  const matchedCount = scoredOpportunities.filter((o) => o.matchPercent >= 60).length;
+  const goToCatalog = () => {
+    setActiveTab('marketplace');
+    document.getElementById('marketplace-list')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div className="space-y-6 font-sans pb-12">
-      {/* Toast popup */}
+    <div className="space-y-5 pb-12">
+      {/* Toast */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-header text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-200 border border-header-line">
-          <Sparkles className="w-4.5 h-4.5 text-sky-400 shrink-0" />
+        <div className="fixed right-5 top-5 z-[90] flex items-center gap-2 border border-success bg-success px-4 py-3 text-sm font-semibold text-white shadow-modal">
+          <CheckCircle className="h-4 w-4 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. TOP ATTENTION / 90-DAY POLICY ADVISORY BANNER (Matching BusinessActivities style) */}
-      {/* ========================================================================= */}
-      {isUnder90Days ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-warning px-4 py-2.5 text-white shadow-sm transition-all">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold min-w-0">
-            <AlertTriangle className="w-4.5 h-4.5 shrink-0 text-white animate-pulse" />
-            <span className="font-bold">Evaluation Window Active:</span>
-            <span className="truncate">
-              {remainingEvaluationDays} Days remaining until automated AI matching unlocks (Day {smeSystemDays} of 90 completed).
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-white/20 border border-white/30 text-white">
-              {evaluationProgressPercent}% Progress
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('marketplace');
-                const listElement = document.getElementById('marketplace-list');
-                if (listElement) listElement.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="px-2.5 py-1 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition shadow-sm cursor-pointer"
-            >
-              Browse Open Catalog
-            </button>
+      {/* ===== Title bar ===== */}
+      <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
+        <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <Target className="h-6 w-6 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold !text-white">Opportunity hub</h1>
+            <p className="text-sm text-white/80">Loans, grants and programmes from partner banks — matched to your business records.</p>
           </div>
         </div>
+        <div className="grid grid-cols-2 bg-brand-strong">
+          <button type="button" onClick={() => setActiveTab('readiness')} className="cell-btn cell-btn-dark border-l border-white/40">
+            <TrendingUp /> Check readiness
+          </button>
+          <button type="button" onClick={goToCatalog} className="cell-btn cell-btn-success border-l border-white/40">
+            <Search /> Browse opportunities
+          </button>
+        </div>
+      </div>
+
+      {/* ===== Evaluation / matching strip ===== */}
+      {isUnder90Days ? (
+        <div className="cell-panel flex flex-col items-stretch !border-warning sm:flex-row">
+          <div className="flex flex-1 items-center gap-3 bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+            <span className="flex size-8 shrink-0 items-center justify-center bg-warning text-white">
+              <Clock className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <strong>Evaluation period:</strong> day {smeSystemDays} of {EVALUATION_PERIOD_DAYS}. AI matching unlocks in {remainingEvaluationDays} days —
+              you can already apply manually.
+              <div className="mt-1.5 h-2 w-full max-w-md bg-white">
+                <div className="h-full bg-warning" style={{ width: `${evaluationProgressPercent}%` }} />
+              </div>
+            </div>
+          </div>
+          <span className="flex items-center justify-center bg-warning px-4 font-mono text-lg font-bold text-white">{evaluationProgressPercent}%</span>
+        </div>
       ) : (
-        <div className="flex items-center justify-between rounded-lg bg-header border border-header-line px-4 py-2.5 text-white shadow-sm transition-all">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-200 min-w-0">
-            <Sparkles className="w-4.5 h-4.5 shrink-0 text-sky-400 animate-pulse" />
-            <span className="font-bold text-white">AI Credit Marketplace Active:</span>
-            <span className="truncate">
-              {scoredOpportunities.filter(o => o.matchPercent >= 60).length} financial facility programs match your trade ledger profile.
+        <div className="cell-panel flex items-stretch !border-success">
+          <div className="flex flex-1 items-center gap-3 bg-success-soft px-4 py-3 text-sm text-success-ink">
+            <span className="flex size-8 shrink-0 items-center justify-center bg-success text-white">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span>
+              <strong>AI matching is on:</strong> {matchedCount} opportunit{matchedCount === 1 ? 'y matches' : 'ies match'} your business records.
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand text-white">
-              Readiness: {calculatedReadiness}%
-            </span>
-          </div>
+          <span className="flex items-center justify-center bg-success px-4 font-mono font-bold text-white">Readiness {calculatedReadiness}%</span>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 2. STATS RIBBON CARDS (Matching Accounting Metrics) */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Total Available Programs */}
-        <div
-          onClick={() => setActiveTab('marketplace')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
-            activeTab === 'marketplace' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
-          }`}
-        >
-          <div>
-            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Available Facilities</span>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900">{opportunities.length}</span>
-              <span className="text-xs text-slate-500 font-medium">Programs</span>
-            </div>
-            <span className="text-xs text-slate-400 mt-0.5 block">Bank credit &amp; grants</span>
+      {/* ===== Overview ===== */}
+      <section className="cell-panel">
+        <div className="cell-title"><h2>Overview</h2><small>Click a cell to open that list</small></div>
+        <div className="cell-stats">
+          <div className="cursor-pointer hover:bg-brand-soft" onClick={() => setActiveTab('marketplace')}>
+            <div className="stat-head"><Coins className="h-4 w-4" /> Available</div>
+            <div className="stat-value">{opportunities.length}</div>
+            <div className="stat-hint">Loans, grants &amp; programmes</div>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-sky-50 text-brand flex items-center justify-center font-bold shrink-0 border border-sky-100">
-            <Coins className="w-4.5 h-4.5" />
+          <div className="cursor-pointer hover:bg-brand-soft" onClick={() => setActiveTab('marketplace')}>
+            <div className="stat-head"><Sparkles className="h-4 w-4" /> Matched for you</div>
+            <div className={`stat-value ${isUnder90Days ? '!text-2xl' : 'text-success'}`}>{isUnder90Days ? 'Day 90' : matchedCount}</div>
+            <div className="stat-hint">{isUnder90Days ? 'Unlocks after evaluation' : '60% or more of criteria met'}</div>
+          </div>
+          <div className="cursor-pointer hover:bg-brand-soft" onClick={() => setActiveTab('readiness')}>
+            <div className="stat-head"><TrendingUp className="h-4 w-4" /> Readiness</div>
+            <div className={`stat-value ${calculatedReadiness >= 80 ? 'text-success' : calculatedReadiness >= 60 ? 'text-warning' : 'text-danger'}`}>
+              {calculatedReadiness}%
+            </div>
+            <div className="stat-hint">From your live records</div>
+          </div>
+          <div className="cursor-pointer hover:bg-brand-soft" onClick={() => setActiveTab('applications')}>
+            <div className="stat-head"><FileText className="h-4 w-4" /> Applications</div>
+            <div className="stat-value text-brand">{applications.length}</div>
+            <div className="stat-hint">{approvedCount} approved</div>
           </div>
         </div>
+      </section>
 
-        {/* AI Matched Programs */}
-        <div
-          onClick={() => setActiveTab('marketplace')}
-          className="accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between"
-        >
-          <div>
-            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">AI Pre-Qualified</span>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-600">
-                {isUnder90Days ? 'Baseline' : `${scoredOpportunities.filter(o => o.matchPercent >= 60).length} Matches`}
-              </span>
+      {/* ===== Recommendation ===== */}
+      {isUnder90Days ? (
+        <section className="cell-panel !border-warning">
+          <div className="cell-title !bg-warning"><h2 className="flex items-center gap-2"><Lock className="h-4 w-4" /> Recommendations unlock on day 90</h2><small>{remainingEvaluationDays} days left</small></div>
+          <div className="grid grid-cols-1 lg:grid-cols-3">
+            <div className="space-y-2 px-4 py-3 text-sm text-body lg:col-span-2 lg:border-r lg:border-slate-300">
+              <p>
+                Elevata does not push any product during your first 90 days, so lenders see fair, verified records when they review you.
+              </p>
+              <p className="font-semibold text-ink">To score well on day 90:</p>
+              <ul className="list-disc space-y-0.5 pl-5">
+                <li>Record your sales and invoices every day.</li>
+                <li>Record expenses, rent, utilities and supplier bills.</li>
+                <li>Keep your stock levels up to date.</li>
+              </ul>
             </div>
-            <span className="text-xs text-slate-400 mt-0.5 block">
-              {isUnder90Days ? 'Day 90 unlock' : 'Criteria >=60% met'}
-            </span>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-100">
-            <Sparkles className="w-4.5 h-4.5" />
-          </div>
-        </div>
-
-        {/* Readiness Index */}
-        <div
-          onClick={() => setActiveTab('readiness')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
-            activeTab === 'readiness' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
-          }`}
-        >
-          <div>
-            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Underwriting Readiness</span>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-brand">{calculatedReadiness}%</span>
-              <span className="text-xs text-slate-500 font-medium">Index</span>
-            </div>
-            <span className="text-xs text-slate-400 mt-0.5 block">Based on live trade files</span>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-sky-50 text-brand flex items-center justify-center font-bold shrink-0 border border-sky-100">
-            <TrendingUp className="w-4.5 h-4.5" />
-          </div>
-        </div>
-
-        {/* Submitted Applications */}
-        <div
-          onClick={() => setActiveTab('applications')}
-          className={`accounting-card p-4 transition-all cursor-pointer hover:border-brand flex items-center justify-between ${
-            activeTab === 'applications' ? 'border-brand ring-1 ring-brand shadow-sm' : ''
-          }`}
-        >
-          <div>
-            <span className="accounting-label !text-xs uppercase tracking-wider font-semibold">Active Applications</span>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900">{applications.length}</span>
-              <span className="text-xs text-slate-500 font-medium">Files</span>
-            </div>
-            <span className="text-xs text-slate-400 mt-0.5 block">Under credit desk review</span>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0 border border-slate-200">
-            <FileText className="w-4.5 h-4.5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Recommendations Carousel */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recommended Card Left 2 Columns */}
-        <div className="lg:col-span-2">
-          {isUnder90Days ? (
-            /* 90-Day Policy: Locked Recommendations Placeholder */
-            <div className="p-5 border border-amber-300 rounded-lg bg-amber-50/50 flex flex-col md:flex-row justify-between gap-5 shadow-sm">
-              <div className="space-y-3 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold bg-amber-600 text-white px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
-                    <Lock className="w-2.5 h-2.5" />
-                    AI Recommendation Locked
-                  </span>
-                  <span className="text-xs font-bold text-amber-800 font-mono">
-                    {remainingEvaluationDays} Days Remaining
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Personalized Product Recommendations Pending</h3>
-                  <p className="text-xs text-slate-500">System Policy: 90-Day Verified Trade Ledger Required</p>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed max-w-lg">
-                  Elevata AI does not bias or prioritize specific funding products during your first 90 days. This guarantees financial institutions receive verified, unskewed performance data when reviewing your profile.
-                </p>
-
-                <div className="p-3 bg-white border border-amber-200 rounded-lg text-xs text-slate-500 space-y-1.5 max-w-lg shadow-sm">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-xs flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-amber-600" />
-                    How to ensure high match scores on Day 90
-                  </span>
-                  <ul className="list-disc pl-4 space-y-1 text-slate-600">
-                    <li>Consistently register daily sales transactions and invoices.</li>
-                    <li>Record operating expenses, rent, utilities, and supplier purchase bills.</li>
-                    <li>Update your product inventory stock levels to verify operational turnover.</li>
-                  </ul>
-                </div>
+            <div className="flex flex-col justify-between border-t border-slate-300 lg:border-t-0">
+              <div className="px-4 py-3">
+                <div className="text-xs font-semibold text-slate-500">Open for manual applications</div>
+                <div className="font-mono text-2xl font-bold text-ink">{opportunities.length} programmes</div>
               </div>
-
-              <div className="flex flex-row md:flex-col justify-between items-center md:items-end gap-3 shrink-0 self-end md:self-auto pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 md:border-l md:pl-5 border-amber-200">
-                <div className="text-left md:text-right font-mono">
-                  <span className="text-xs text-slate-400 block uppercase font-semibold">Available Catalog</span>
-                  <span className="text-base font-bold text-slate-900 block">{opportunities.length} Programs</span>
-                  <span className="text-xs text-amber-800 block mt-1 font-semibold">Manual applications active</span>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setActiveTab('marketplace');
-                    const listElement = document.getElementById('marketplace-list');
-                    if (listElement) listElement.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-md shadow-sm transition"
-                >
-                  Browse Catalog
+              <button type="button" onClick={goToCatalog} className="cell-btn cell-btn-dark border-t border-slate-300">
+                <Search /> Browse opportunities
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : recommendedOpp ? (
+        <section className="cell-panel !border-success">
+          <div className="cell-title !bg-success">
+            <h2 className="flex items-center gap-2"><Sparkles className="h-4 w-4" /> Recommended for you</h2>
+            <small>{recommendedOpp.matchPercent}% match</small>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3">
+            <div className="space-y-2 px-4 py-3 lg:col-span-2 lg:border-r lg:border-slate-300">
+              <h3 className="text-lg font-bold text-ink">{recommendedOpp.title}</h3>
+              <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                <Building2 className="h-4 w-4 text-brand" /> {recommendedOpp.institution} · {recommendedOpp.category}
+              </p>
+              <p className="line-clamp-2 text-sm text-body">{recommendedOpp.description}</p>
+              <div className="border-l-4 border-l-success bg-success-soft px-3 py-2 text-sm text-success-ink">
+                <div className="font-semibold">Why you match</div>
+                <ul className="list-disc pl-5">
+                  <li>Your turnover meets the minimum of {formatRWF(recommendedOpp.minRevenue)}.</li>
+                  <li>Your health score ({activeSme.healthScore}) shows a low borrowing risk.</li>
+                  <li>Your sector ({activeSme.sector}) is one this programme targets.</li>
+                </ul>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between border-t border-slate-300 lg:border-t-0">
+              <table className="w-full text-sm">
+                <tbody>
+                  <tr className="border-b border-slate-200">
+                    <td className="bg-surface px-4 py-2 text-xs font-semibold text-slate-500">Max funding</td>
+                    <td className="px-4 py-2 text-right font-mono font-bold text-ink">{recommendedOpp.maxFunding}</td>
+                  </tr>
+                  <tr className="border-b border-slate-200">
+                    <td className="bg-surface px-4 py-2 text-xs font-semibold text-slate-500">Deadline</td>
+                    <td className="px-4 py-2 text-right font-mono">{recommendedOpp.deadline}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div className="grid grid-cols-2 border-t border-slate-300">
+                <button type="button" onClick={() => setSelectedOppId(recommendedOpp.id)} className="cell-btn cell-btn-primary">
+                  <FileText /> Details
+                </button>
+                <button type="button" onClick={() => handleOpenApplyModal(recommendedOpp)} className="cell-btn cell-btn-success border-l border-white/40">
+                  <Send /> Apply
                 </button>
               </div>
             </div>
-          ) : recommendedOpp ? (
-            <div className="p-5 border border-emerald-500 ring-1 ring-emerald-500/10 rounded-lg bg-emerald-50/10 hover:bg-emerald-50/20 transition flex flex-col md:flex-row justify-between gap-5">
-              <div className="space-y-3 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold bg-emerald-500 text-white px-2 py-0.5 rounded uppercase tracking-wider">
-                    Recommended Today
-                  </span>
-                  <span className="text-xs font-bold text-emerald-600 font-mono">
-                    {recommendedOpp.matchPercent}% AI Match
-                  </span>
-                </div>
+          </div>
+        </section>
+      ) : null}
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{recommendedOpp.title}</h3>
-                  <p className="text-xs text-slate-400">Published by {recommendedOpp.institution} · Category: {recommendedOpp.category}</p>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed max-w-lg">
-                  {recommendedOpp.description}
-                </p>
-
-                <div className="p-3 bg-white border border-emerald-100 rounded-lg text-xs text-slate-500 space-y-1.5 max-w-lg shadow-sm">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider block text-xs flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-emerald-500" />
-                    Why you match
-                  </span>
-                  <ul className="list-disc pl-4 space-y-1 text-slate-600">
-                    <li>Your monthly turnover meets the eligibility threshold of {formatRWF(recommendedOpp.minRevenue)}.</li>
-                    <li>Your business health score ({activeSme.healthScore}) indicates a low borrowing risk rating.</li>
-                    <li>Your target sector ({activeSme.sector}) matches this program's criteria.</li>
-                  </ul>
-                </div>
-              </div>
-
-              <div className="flex flex-row md:flex-col justify-between items-center md:items-end gap-3 shrink-0 self-end md:self-auto pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 md:border-l md:pl-5 border-emerald-100">
-                <div className="text-left md:text-right font-mono">
-                  <span className="text-xs text-slate-400 block uppercase font-semibold">Max Funding</span>
-                  <span className="text-base font-bold text-slate-900 block">{recommendedOpp.maxFunding}</span>
-                  <span className="text-xs text-slate-400 block mt-1">Deadline: {recommendedOpp.deadline}</span>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setSelectedOppId(recommendedOpp.id)}
-                    className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 rounded-md transition cursor-pointer"
-                  >
-                    View Details
-                  </button>
-                  <button
-                    onClick={() => handleOpenApplyModal(recommendedOpp)}
-                    className="px-3.5 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-md shadow-sm transition cursor-pointer"
-                  >
-                    Quick Apply
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-6 border border-dashed rounded-lg text-slate-400 text-xs">
-              No recommendations available.
-            </div>
-          )}
-        </div>
-
-        {/* Dynamic Navigation Tabs Menu & Notification Bell */}
-        <div className="lg:col-span-1">
-          <Card className="bg-white border border-slate-200 rounded-lg shadow-sm h-full flex flex-col justify-between">
-            <CardContent className="p-4 flex flex-col justify-between h-full space-y-4">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                    <Bell className="w-3.5 h-3.5 text-slate-400" /> Notifications Feed
-                  </span>
-                  <span className="bg-rose-50 text-rose-600 font-mono text-xs font-bold px-1.5 py-0.5 rounded border border-rose-100">
-                    0 new
-                  </span>
-                </div>
-
-                <div className="space-y-2.5 pt-3 max-h-48 overflow-y-auto pr-1">
-                  <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-                    No notifications yet.
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 3. MAIN OPPORTUNITY BOOKS & MARKETPLACE CARD (Folder Tab Design) */}
-      {/* ========================================================================= */}
-      <div className="relative">
-        {/* EYE-CATCHING FOLDER TABS BAR (Connected to Card Body) */}
-        <div className="flex items-end overflow-x-auto scrollbar-none z-10 relative space-x-1 sm:space-x-1.5 -mb-[1px]">
-          {[
-            { id: 'marketplace', label: 'Opportunity Marketplace', count: opportunities.length, icon: <Coins className="w-4 h-4" />, color: 'text-brand' },
-            { id: 'readiness', label: 'My Loan Readiness', count: `${calculatedReadiness}%`, icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-600' },
-            { id: 'trainings', label: 'Virtual Academy', count: trainings.length, icon: <Award className="w-4 h-4" />, color: 'text-amber-600' },
-            { id: 'applications', label: 'My Applications', count: applications.length, icon: <FileCheck className="w-4 h-4" />, color: 'text-purple-600' }
-          ].map(tab => {
+      {/* ===== Tabs + content ===== */}
+      <section id="marketplace-list" className="cell-panel">
+        <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400">
+          {hubTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`group relative flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 sm:py-3 rounded-t-lg text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap select-none border-t border-x ${
-                  isActive
-                    ? 'bg-white text-slate-900 font-bold border-slate-300 border-b-white border-b-2 shadow-sm z-20 -mb-[1px] pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 ring-0'
-                    : 'bg-slate-100 hover:bg-slate-100 text-body font-medium border-slate-300 border-b-[#cbd5e1] hover:text-ink'
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
+                  isActive ? 'bg-brand text-white' : 'bg-white text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
                 }`}
               >
-                {/* Active Indicator Accent Top Strip */}
-                {isActive && (
-                  <span className="absolute top-0 left-0 right-0 h-[3px] bg-brand rounded-t-lg" />
-                )}
-
-                <span className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? tab.color : 'text-slate-400 group-hover:text-slate-600'}`}>
-                  {tab.icon}
-                </span>
-
-                <span className="tracking-tight">{tab.label}</span>
-
-                {/* Count Badge */}
-                <span
-                  className={`ml-1 px-2 py-0.5 rounded-full text-xs font-mono font-bold transition-colors ${
-                    isActive
-                      ? 'bg-brand text-white shadow-sm'
-                      : 'bg-slate-300 text-body group-hover:bg-slate-400 group-hover:text-white'
-                  }`}
-                >
+                <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                {tab.label}
+                <span className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
                   {tab.count}
                 </span>
               </button>
@@ -842,867 +693,540 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
           })}
         </div>
 
-        {/* MAIN WHITE CARD CONTAINER */}
-        <div id="marketplace-list" className="accounting-card p-5 sm:p-7 relative z-0 border-slate-300 rounded-t-none space-y-5">
-          
-          {/* TAB 1: Marketplace */}
-          {activeTab === 'marketplace' && (
-            <div className="space-y-5">
-              {/* Card Header Title & Action Buttons */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading">
-                    Browse Financial Opportunities &amp; Facilities
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isUnder90Days
-                      ? `Catalog open for standard manual inspection (${remainingEvaluationDays} days remaining in baseline evaluation window).`
-                      : 'Verified pre-qualified grants, commercial credit lines, and working capital facilities.'}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+        {/* ---------- TAB 1: Opportunities ---------- */}
+        {activeTab === 'marketplace' && (
+          <>
+            <div className="cell-toolbar">
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="w-52 px-3" aria-label="Category">
+                <option value="All">All categories ({opportunities.length})</option>
+                <option value="Loan">Loans &amp; credit</option>
+                <option value="Grant">Grants &amp; subsidies</option>
+                <option value="Savings Product">Savings products</option>
+                <option value="Investment">Investment</option>
+              </select>
+              <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-52 px-3" aria-label="Sector">
+                <option value="All">All sectors</option>
+                <option value="Agriculture">Agriculture &amp; agri-processing</option>
+                <option value="Retail">Retail &amp; wholesale</option>
+                <option value="Manufacturing">Manufacturing</option>
+                <option value="Technology">Technology &amp; digital</option>
+                <option value="Logistics">Logistics &amp; transport</option>
+              </select>
+              <div className="relative min-w-[220px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder="Search programme, bank or criteria…"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-9 pr-9"
+                />
+                {searchTerm && (
                   <button
                     type="button"
-                    onClick={() => setViewMode(viewMode === 'grid' ? 'table' : 'grid')}
-                    className="accounting-btn-secondary"
-                    title="Toggle View Mode"
+                    onClick={() => setSearchTerm('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-ink"
+                    aria-label="Clear search"
                   >
-                    {viewMode === 'grid' ? (
-                      <>
-                        <List className="w-3.5 h-3.5" />
-                        <span>Table View</span>
-                      </>
-                    ) : (
-                      <>
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                        <span>Card Grid</span>
-                      </>
-                    )}
+                    <X className="h-4 w-4" />
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('readiness')}
-                    className="accounting-btn-primary"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span>Check Readiness</span>
-                  </button>
-                </div>
+                )}
               </div>
+              <button type="button" onClick={() => setViewMode(viewMode === 'grid' ? 'table' : 'grid')} className="cell-btn cell-btn-dark whitespace-nowrap">
+                {viewMode === 'grid' ? <><List /> Table view</> : <><LayoutGrid /> Card view</>}
+              </button>
+            </div>
 
-              {/* Top 3 Solid Cyan Select Dropdowns / Filters Strip (matching BusinessActivities 3 selects) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                <div>
-                  <label className="accounting-label">Facility Category</label>
-                  <select
-                    value={categoryFilter}
-                    onChange={e => setCategoryFilter(e.target.value)}
-                    className="accounting-select w-full"
-                  >
-                    <option value="All">All Categories ({opportunities.length} Available)</option>
-                    <option value="Loan">Credit Loans &amp; Term Facilities</option>
-                    <option value="Grant">Direct Grants &amp; Subsidies</option>
-                    <option value="Savings Product">Savings &amp; Treasury Products</option>
-                    <option value="Investment">Equity &amp; Growth Investment</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="accounting-label">Target Industry Sector</label>
-                  <select
-                    value={sectorFilter}
-                    onChange={e => setSectorFilter(e.target.value)}
-                    className="accounting-select w-full"
-                  >
-                    <option value="All">All Industry Sectors</option>
-                    <option value="Agriculture">Agriculture &amp; Agri-Processing</option>
-                    <option value="Retail">Retail &amp; Wholesale Trade</option>
-                    <option value="Manufacturing">Manufacturing &amp; Industry</option>
-                    <option value="Technology">Technology &amp; Digital Services</option>
-                    <option value="Logistics">Logistics &amp; Transport</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="accounting-label">Search Opportunity Catalog</label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder="Search program, bank, criteria..."
-                      value={searchTerm}
-                      onChange={e => setSearchTerm(e.target.value)}
-                      className="accounting-input w-full pl-8"
-                    />
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    {searchTerm && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchTerm('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+            {filteredMarketplace.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <Coins className="mx-auto h-9 w-9 text-slate-300" />
+                <h3 className="mt-2 font-semibold text-slate-700">
+                  {opportunities.length === 0 ? 'No opportunities published yet' : 'No opportunities match these filters'}
+                </h3>
               </div>
+            ) : viewMode === 'grid' ? (
+              <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+                {filteredMarketplace.map((opp) => {
+                  const saved = bookmarkedOpportunities.includes(opp.id);
+                  return (
+                    <div key={opp.id} className="flex flex-col border border-slate-400 bg-white">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-300 bg-surface px-3 py-2">
+                        <span className="bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-strong">{opp.category}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            bookmarkOpportunity(opp.id);
+                            triggerToast(saved ? 'Removed from saved.' : 'Opportunity saved.');
+                          }}
+                          className={`p-1 transition hover:text-brand ${saved ? 'text-brand' : 'text-slate-400'}`}
+                          title={saved ? 'Remove from saved' : 'Save opportunity'}
+                          aria-pressed={saved}
+                        >
+                          <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
 
-              {/* View Mode 1: Card Grid */}
-              {viewMode === 'grid' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredMarketplace.map(opp => (
-                    <div
-                      key={opp.id}
-                      className="accounting-card p-4 transition-all duration-150 flex flex-col justify-between hover:shadow-md hover:border-brand border-slate-300"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex justify-between items-start">
-                          <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg uppercase tracking-wider font-mono border border-slate-200">
-                            {opp.category}
-                          </span>
-                          
-                          <button
-                            type="button"
-                            onClick={() => {
-                              bookmarkOpportunity(opp.id);
-                              triggerToast(bookmarkedOpportunities.includes(opp.id) ? 'Removed bookmark.' : 'Opportunity bookmarked!');
-                            }}
-                            className={`p-1 rounded text-slate-400 hover:text-brand transition cursor-pointer ${
-                              bookmarkedOpportunities.includes(opp.id) ? 'text-brand fill-brand' : ''
-                            }`}
-                            title="Bookmark opportunity"
-                          >
-                            <Bookmark className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1 hover:text-brand transition-colors">
-                            {opp.title}
-                          </h4>
-                          <p className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-0.5">
-                            <Building2 className="w-3 h-3 text-brand" />
-                            <span className="truncate">{opp.institution}</span>
-                          </p>
-                        </div>
-
-                        <p className="text-xs text-body line-clamp-2 leading-relaxed">
-                          {opp.description}
+                      <div className="flex-1 space-y-1.5 px-4 py-3">
+                        <h3 className="line-clamp-2 font-bold leading-snug text-ink">{opp.title}</h3>
+                        <p className="flex items-center gap-1 text-xs font-semibold text-slate-600">
+                          <Building2 className="h-3.5 w-3.5 text-brand" /> <span className="truncate">{opp.institution}</span>
                         </p>
+                        <p className="line-clamp-2 text-sm text-slate-600">{opp.description}</p>
+                      </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                          <div className="p-2 bg-surface border border-line rounded-lg">
-                            <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">
-                              {isUnder90Days ? 'Status' : 'AI Match'}
-                            </span>
-                            {isUnder90Days ? (
-                              <span className="font-bold text-emerald-700 font-mono text-xs flex items-center gap-1 mt-0.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> Open Catalog
-                              </span>
-                            ) : (
-                              <span className="font-bold text-emerald-600 font-mono text-xs block mt-0.5">
-                                {opp.matchPercent}% Match
-                              </span>
-                            )}
+                      <div className="grid grid-cols-3 border-t border-slate-300 text-sm">
+                        <div className="border-r border-slate-300 px-3 py-2">
+                          <div className="text-xs font-semibold text-slate-500">{isUnder90Days ? 'Status' : 'Match'}</div>
+                          <div className="font-mono font-bold text-success">{isUnder90Days ? 'Open' : `${opp.matchPercent}%`}</div>
+                        </div>
+                        <div className="border-r border-slate-300 px-3 py-2">
+                          <div className="text-xs font-semibold text-slate-500">{isUnder90Days ? 'Review' : 'Chance'}</div>
+                          <div
+                            className={`font-semibold ${
+                              isUnder90Days ? 'text-slate-700' : opp.chance === 'High' ? 'text-success' : opp.chance === 'Medium' ? 'text-warning' : 'text-danger'
+                            }`}
+                          >
+                            {isUnder90Days ? 'Direct' : opp.chance}
                           </div>
-                          <div className="p-2 bg-surface border border-line rounded-lg">
-                            <span className="text-slate-400 block text-xs uppercase tracking-wider font-semibold">
-                              {isUnder90Days ? 'Channel' : 'Approval Chance'}
-                            </span>
-                            {isUnder90Days ? (
-                              <span className="font-bold text-slate-700 font-mono text-xs block mt-0.5">Direct Review</span>
-                            ) : (
-                              <span className={`font-bold font-mono text-xs block mt-0.5 ${
-                                opp.chance === 'High' ? 'text-emerald-600' : opp.chance === 'Medium' ? 'text-amber-600' : 'text-rose-600'
-                              }`}>{opp.chance} Chance</span>
-                            )}
-                          </div>
+                        </div>
+                        <div className="px-3 py-2">
+                          <div className="text-xs font-semibold text-slate-500">Max funding</div>
+                          <div className="truncate font-mono font-bold text-ink" title={opp.maxFunding}>{opp.maxFunding}</div>
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-line flex justify-between items-center text-xs">
-                        <div>
-                          <span className="text-xs text-slate-400 block uppercase font-mono">Max Facility</span>
-                          <span className="font-bold text-slate-900 font-mono text-xs">{opp.maxFunding}</span>
-                        </div>
-                        
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOppId(opp.id)}
-                            className="accounting-btn-secondary !h-7 !text-xs !px-2.5"
-                          >
-                            Details
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenApplyModal(opp)}
-                            className="accounting-btn-primary !h-7 !text-xs !px-3"
-                          >
-                            Quick Apply
-                          </button>
-                        </div>
+                      <div className="grid grid-cols-2 border-t border-slate-400">
+                        <button type="button" onClick={() => setSelectedOppId(opp.id)} className="cell-btn cell-btn-primary">
+                          <FileText /> Details
+                        </button>
+                        <button type="button" onClick={() => handleOpenApplyModal(opp)} className="cell-btn cell-btn-success border-l border-white/40">
+                          <Send /> Apply
+                        </button>
                       </div>
                     </div>
-                  ))}
-                  {filteredMarketplace.length === 0 && (
-                    <div className="md:col-span-2 lg:col-span-3 rounded-lg border border-dashed border-slate-300 p-10 text-center text-xs text-slate-500">
-                      {opportunities.length === 0
-                        ? 'No opportunities have been published yet.'
-                        : 'No opportunities match the current filter criteria.'}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* View Mode 2: Audit Ledger Table (Matching BusinessActivities) */
-                <div className="overflow-x-auto border border-slate-300 rounded-lg bg-white">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 text-body font-bold border-b border-slate-300 text-xs uppercase tracking-wider">
-                        <th className="py-2.5 px-3 w-10 text-center">#</th>
-                        <th className="py-2.5 px-3 min-w-[220px]">Program Title &amp; Facility</th>
-                        <th className="py-2.5 px-3 w-36">Financial Institution</th>
-                        <th className="py-2.5 px-3 w-28">Category</th>
-                        <th className="py-2.5 px-3 w-32 font-mono text-right">Max Funding</th>
-                        <th className="py-2.5 px-3 w-24 text-center">AI Match</th>
-                        <th className="py-2.5 px-3 w-28 font-mono">Deadline</th>
-                        <th className="py-2.5 px-3 w-36 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line bg-white">
-                      {filteredMarketplace.map((opp, idx) => (
-                        <tr key={opp.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
-                          <td className="py-2.5 px-3">
-                            <div className="space-y-0.5">
-                              <p className="font-bold text-slate-900 leading-tight">{opp.title}</p>
-                              <p className="text-xs text-slate-500 line-clamp-1">{opp.description}</p>
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-700">
-                            <span className="flex items-center gap-1">
-                              <Building2 className="w-3 h-3 text-brand" />
-                              <span>{opp.institution}</span>
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-xs font-bold uppercase font-mono">
-                              {opp.category}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 text-xs">
-                            {opp.maxFunding}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            {isUnder90Days ? (
-                              <span className="inline-block px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-mono font-bold text-xs">
-                                Open
-                              </span>
-                            ) : (
-                              <span className="inline-block px-1.5 py-0.5 bg-sky-50 text-brand border border-sky-200 rounded font-mono font-bold text-xs">
-                                {opp.matchPercent}%
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-xs text-slate-600">
-                            {opp.deadline}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedOppId(opp.id)}
-                                className="accounting-btn-secondary !h-7 !text-xs !px-2"
-                              >
-                                Details
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenApplyModal(opp)}
-                                className="accounting-btn-primary !h-7 !text-xs !px-2.5"
-                              >
-                                Apply
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
-
-        {/* TAB 2: My Readiness */}
-        {activeTab === 'readiness' && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">My Loan Readiness</h3>
-                <p className="text-xs text-slate-400 mt-0.5 font-sans">Audit analysis scorecard linked to your active trade transactions.</p>
+                  );
+                })}
               </div>
-            </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="cell-table min-w-[980px]">
+                  <thead>
+                    <tr>
+                      <th className="w-10 text-center">#</th>
+                      <th>Programme</th>
+                      <th>Institution</th>
+                      <th>Category</th>
+                      <th className="text-right">Max funding</th>
+                      <th className="text-center">{isUnder90Days ? 'Status' : 'Match'}</th>
+                      <th>Deadline</th>
+                      <th className="text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredMarketplace.map((opp, idx) => (
+                      <tr key={opp.id}>
+                        <td className="text-center font-mono text-slate-500">{idx + 1}</td>
+                        <td className="max-w-sm">
+                          <div className="font-semibold">{opp.title}</div>
+                          <div className="line-clamp-1 text-xs text-slate-500">{opp.description}</div>
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5 text-brand" /> {opp.institution}</span>
+                        </td>
+                        <td><span className="bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-strong">{opp.category}</span></td>
+                        <td className="whitespace-nowrap text-right font-mono font-semibold">{opp.maxFunding}</td>
+                        <td className="text-center font-mono font-bold text-success">{isUnder90Days ? 'Open' : `${opp.matchPercent}%`}</td>
+                        <td className="whitespace-nowrap font-mono text-sm">{opp.deadline}</td>
+                        <td className="text-center">
+                          <div className="inline-flex">
+                            <button type="button" onClick={() => setSelectedOppId(opp.id)} className="cell-btn cell-btn-primary cell-btn-sm">
+                              Details
+                            </button>
+                            <button type="button" onClick={() => handleOpenApplyModal(opp)} className="cell-btn cell-btn-success cell-btn-sm">
+                              Apply
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
 
-            {/* Circular Gauges Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* ---------- TAB 2: Readiness ---------- */}
+        {activeTab === 'readiness' && (
+          <>
+            <div className="cell-title"><h2>My loan readiness</h2><small>Linked to your live business records</small></div>
+            <div className="grid grid-cols-2 lg:grid-cols-5">
               {[
-                { label: 'Overall Readiness', value: calculatedReadiness, sub: 'Credit capability rating' },
-                { label: 'Business Health', value: activeSme.healthScore, sub: 'Stability metric' },
-                { label: 'Documentation', value: calculatedDocScore, sub: 'KYC & License checklist' },
-                { label: 'Tax Compliance', value: taxClearanceUploaded ? 100 : 70, sub: 'RRA clearance status' },
-                { label: 'Financial Records', value: 90, sub: 'Digital transaction logging' }
-              ].map((gauge, i) => (
-                <Card key={i} className="bg-white border border-slate-200 shadow-sm rounded-lg hover:shadow-md transition">
-                  <CardContent className="p-4 flex flex-col items-center text-center space-y-3">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block h-6 overflow-hidden">
-                      {gauge.label}
-                    </span>
-
-                    {/* Radial SVG Gauge */}
-                    <div className="relative flex items-center justify-center shrink-0">
-                      <svg className="w-16 h-16 -rotate-90">
-                        <circle cx="32" cy="32" r="26" stroke={colors.line} strokeWidth="4.5" fill="transparent" />
+                { label: 'Overall readiness', value: calculatedReadiness, sub: 'Borrowing capability' },
+                { label: 'Business health', value: activeSme.healthScore, sub: 'Stability' },
+                { label: 'Documents', value: calculatedDocScore, sub: 'KYC & licences' },
+                { label: 'Tax compliance', value: taxClearanceUploaded ? 100 : 70, sub: 'RRA clearance' },
+                { label: 'Financial records', value: 90, sub: 'Digital record keeping' }
+              ].map((gauge) => {
+                const tone = gauge.value >= 80 ? colors.success : gauge.value >= 60 ? colors.warning : colors.danger;
+                return (
+                  <div key={gauge.label} className="flex flex-col items-center border-b border-r border-slate-300 px-3 py-4 text-center">
+                    <div className="text-sm font-semibold text-slate-600">{gauge.label}</div>
+                    <div className="relative my-2 flex items-center justify-center">
+                      <svg className="h-16 w-16 -rotate-90">
+                        <circle cx="32" cy="32" r="26" stroke={colors.line} strokeWidth="6" fill="transparent" />
                         <circle
-                          cx="32" cy="32" r="26"
-                          stroke={gauge.value >= 80 ? colors.success : gauge.value >= 60 ? colors.warning : colors.danger}
-                          strokeWidth="4.5"
+                          cx="32"
+                          cy="32"
+                          r="26"
+                          stroke={tone}
+                          strokeWidth="6"
                           fill="transparent"
                           strokeDasharray={2 * Math.PI * 26}
                           strokeDashoffset={((100 - gauge.value) / 100) * (2 * Math.PI * 26)}
-                          strokeLinecap="round"
                           className="transition-all duration-500"
                         />
                       </svg>
-                      <span className="absolute text-xs font-bold text-slate-800 font-mono">{gauge.value}%</span>
+                      <span className="absolute font-mono text-sm font-bold text-ink">{gauge.value}%</span>
                     </div>
-
-                    <p className="text-xs text-slate-400 mt-1">{gauge.sub}</p>
-                  </CardContent>
-                </Card>
-              ))}
+                    <div className="text-xs text-slate-500">{gauge.sub}</div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* AI Suggestions Checklist */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 space-y-4">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-4.5 h-4.5 text-brand" />
-                AI-Suggested Actions to Increase Score
-              </h3>
-              
-              <div className="space-y-3">
+            <div className="cell-title"><h2 className="flex items-center gap-2"><Sparkles className="h-4 w-4" /> Actions to raise your score</h2></div>
+            <table className="cell-table">
+              <tbody>
                 {[
                   {
                     id: 'tax',
-                    title: 'Upload Q3 RRA Tax Clearance Certificate',
-                    desc: 'Submit your tax clearance statement to boost your Tax Compliance score to 100% (+30% weight).',
-                    uploaded: taxClearanceUploaded,
+                    title: 'Upload your RRA tax clearance certificate',
+                    desc: 'Raises tax compliance to 100%.',
+                    done: taxClearanceUploaded,
                     action: () => {
                       setTaxClearanceUploaded(true);
-                      triggerToast('Tax Clearance Certificate uploaded. Compliance score increased to 100%!');
+                      triggerToast('Tax clearance uploaded. Compliance is now 100%.');
                     }
                   },
                   {
                     id: 'audited',
-                    title: 'Upload Audited Inventory Ledger Statement',
-                    desc: 'Completes verified asset tracking records, improving borrowing capacity index by +15%.',
-                    uploaded: auditedStatementsUploaded,
+                    title: 'Upload an audited stock / inventory statement',
+                    desc: 'Verifies your assets and raises borrowing capacity.',
+                    done: auditedStatementsUploaded,
                     action: () => {
                       setAuditedStatementsUploaded(true);
-                      triggerToast('Audited financials uploaded successfully. Documentation score updated.');
+                      triggerToast('Audited statement uploaded. Documents score updated.');
                     }
                   },
                   {
                     id: 'profile',
-                    title: 'Complete Digital Business profile detail',
-                    desc: 'Add location references and verify owner registration credentials.',
-                    uploaded: profileCompleted,
+                    title: 'Complete your business profile',
+                    desc: 'Add your location and verify the owner’s registration.',
+                    done: profileCompleted,
                     action: () => {
                       setProfileCompleted(true);
-                      triggerToast('Business profile completed. Readiness index improved.');
+                      triggerToast('Business profile completed. Readiness improved.');
                     }
                   }
                 ].map((item) => (
-                  <div key={item.id} className="p-3 bg-white border border-slate-200 rounded-lg flex justify-between items-center gap-4 hover:shadow-sm transition">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        {item.uploaded ? (
-                          <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-slate-300 shrink-0" />
-                        )}
-                        <h4 className={`text-xs font-bold ${item.uploaded ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
-                          {item.title}
-                        </h4>
-                      </div>
-                      <p className="text-xs text-slate-400 pl-6">{item.desc}</p>
-                    </div>
-
-                    {!item.uploaded && (
-                      <button
-                        onClick={item.action}
-                        className="accounting-btn-primary !h-7 !text-xs !px-3 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer"
-                      >
-                        <UploadCloud className="w-3.5 h-3.5" />
-                        <span>Action</span>
-                      </button>
-                    )}
-                  </div>
+                  <tr key={item.id}>
+                    <td className="w-10 text-center">
+                      {item.done ? <CheckCircle className="mx-auto h-5 w-5 text-success" /> : <Clock className="mx-auto h-5 w-5 text-slate-400" />}
+                    </td>
+                    <td>
+                      <div className={`font-semibold ${item.done ? 'text-slate-400 line-through' : 'text-ink'}`}>{item.title}</div>
+                      <div className="text-xs text-slate-500">{item.desc}</div>
+                    </td>
+                    <td className="w-36 text-right">
+                      {item.done ? (
+                        <span className="text-sm font-semibold text-success">Done</span>
+                      ) : (
+                        <button type="button" onClick={item.action} className="cell-btn cell-btn-primary cell-btn-sm">
+                          <UploadCloud /> Do it now
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            </div>
-          </div>
+              </tbody>
+            </table>
+          </>
         )}
 
-        {/* TAB 3: Trainings */}
+        {/* ---------- TAB 3: Training ---------- */}
         {activeTab === 'trainings' && (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <>
+            <div className="cell-title">
               <div>
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Virtual Capacity Academy</h3>
-                <p className="text-xs text-slate-500 mt-0.5 font-sans">
-                  Attend interactive live masterclasses delivered by partner financial institutions and receive accredited certificates (+12% readiness boost).
-                </p>
+                <h2>Training from partner banks</h2>
+                <p className="text-sm">Live masterclasses with certificates — each one adds +12% to your readiness.</p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-center">
-                <Link
-                  to="/trainings"
-                  className="accounting-btn-primary !h-8 !text-xs !px-4 !bg-brand hover:!bg-brand-hover flex items-center gap-1.5 shadow-sm"
-                >
-                  <Award className="w-3.5 h-3.5" />
-                  <span>Full Academy Hub</span>
-                </Link>
-                <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold font-mono">
-                  Accredited
-                </span>
-              </div>
+              <Link to="/trainings" className="cell-btn cell-btn-white cell-btn-sm">
+                <Award /> All training
+              </Link>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {trainings.map(tr => {
-                const isLive = tr.status === 'live';
-                const isCompleted = tr.completed || tr.attended;
-
-                return (
-                  <div key={tr.id} className="accounting-card p-4 flex flex-col justify-between hover:shadow-md transition-all duration-150 space-y-3">
-                    <div className="space-y-2.5">
-                      <div className="flex justify-between items-start">
+            {trainings.length === 0 ? (
+              <div className="px-6 py-12 text-center text-sm text-slate-500">No training sessions have been scheduled yet.</div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+                {trainings.map((tr) => {
+                  const isLive = tr.status === 'live';
+                  const isCompleted = tr.completed || tr.attended;
+                  return (
+                    <div key={tr.id} className={`flex flex-col border bg-white ${isLive ? 'border-danger border-t-4' : 'border-slate-400'}`}>
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-300 bg-surface px-3 py-2">
                         {isLive ? (
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-danger-soft text-danger border-danger-line flex items-center gap-1 font-mono uppercase tracking-wider animate-pulse">
-                            <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping" /> LIVE NOW
+                          <span className="flex items-center gap-1 bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                            <span className="size-1.5 animate-pulse bg-white" /> Live now
                           </span>
                         ) : isCompleted ? (
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 uppercase tracking-wider flex items-center gap-1">
-                            <Check className="w-3 h-3" /> Certified
+                          <span className="flex items-center gap-1 bg-success-soft px-2 py-0.5 text-xs font-bold text-success-ink">
+                            <Check className="h-3 w-3" /> Completed
                           </span>
                         ) : (
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-sky-50 text-brand border-sky-100 uppercase tracking-wider">
-                            Scheduled
-                          </span>
+                          <span className="bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-strong">Scheduled</span>
                         )}
-                        {tr.hasCertificate && (
-                          <span className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                            <Award className="w-3.5 h-3.5 text-amber-500" />
-                            +12% Readiness
-                          </span>
-                        )}
+                        {tr.hasCertificate && <span className="text-xs font-bold text-success-ink">+12% readiness</span>}
                       </div>
-
-                      <h4 className="text-xs font-bold text-slate-900 leading-snug">{tr.title}</h4>
-                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{tr.description}</p>
-                      
-                      <div className="space-y-1.5 text-xs text-slate-500 font-sans border-t border-slate-100 pt-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{tr.date} · {tr.time}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{tr.speaker}</span>
-                        </div>
+                      <div className="flex-1 space-y-1.5 px-4 py-3">
+                        <h3 className="font-bold leading-snug text-ink">{tr.title}</h3>
+                        <p className="line-clamp-2 text-sm text-slate-600">{tr.description}</p>
                         {tr.opportunityTitle && (
-                          <div className="flex items-center gap-1.5 text-xs text-brand font-semibold">
-                            <ShieldCheck className="w-3 h-3 text-brand shrink-0" />
-                            <span className="truncate">Qualifies for: {tr.opportunityTitle}</span>
-                          </div>
+                          <p className="flex items-center gap-1 text-xs font-semibold text-brand-strong">
+                            <ShieldCheck className="h-3.5 w-3.5" /> Helps you qualify for: {tr.opportunityTitle}
+                          </p>
                         )}
                       </div>
+                      <div className="grid grid-cols-2 border-t border-slate-300 text-sm">
+                        <div className="border-r border-slate-300 px-3 py-2">
+                          <div className="flex items-center gap-1 text-xs font-semibold text-slate-500"><Calendar className="h-3.5 w-3.5" /> When</div>
+                          <div className="truncate font-mono font-semibold text-ink">{tr.date} · {tr.time}</div>
+                        </div>
+                        <div className="px-3 py-2">
+                          <div className="flex items-center gap-1 text-xs font-semibold text-slate-500"><User className="h-3.5 w-3.5" /> Speaker</div>
+                          <div className="truncate font-semibold text-ink">{tr.speaker}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-stretch justify-between border-t border-slate-400">
+                        <span className="flex items-center px-3 text-xs text-slate-500">{tr.participantsCount} enrolled</span>
+                        <button
+                          type="button"
+                          onClick={() => startWebinar(tr)}
+                          className={`cell-btn cell-btn-sm ${isLive ? 'cell-btn-danger' : isCompleted ? 'cell-btn-dark' : 'cell-btn-primary'}`}
+                        >
+                          <Video /> {isLive ? 'Join live room' : isCompleted ? 'Review & certificate' : 'Attend'}
+                        </button>
+                      </div>
                     </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-400 font-mono">
-                        {tr.participantsCount} enrolled
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => startWebinar(tr)}
-                        className={`px-3.5 py-1.5 text-xs font-bold rounded transition flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                          isLive
-                            ? 'bg-danger hover:bg-danger-hover text-white animate-pulse'
-                            : isCompleted
-                            ? 'bg-header hover:bg-slate-800 text-slate-200'
-                            : 'accounting-btn-primary !h-7 !text-xs !px-3 !bg-brand hover:!bg-brand-hover'
-                        }`}
-                      >
-                        <Video className="w-3.5 h-3.5" />
-                        <span>{isLive ? 'Join Live Room' : isCompleted ? 'Review & Certificate' : 'Attend Training'}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              {trainings.length === 0 && (
-                <div className="md:col-span-2 lg:col-span-3 rounded-xl border border-dashed border-slate-300 p-10 text-center text-xs text-slate-500">
-                  No training sessions have been scheduled yet.
-                </div>
-              )}
-            </div>
-          </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
 
-        {/* TAB 4: Applications & Financing Repayments */}
+        {/* ---------- TAB 4: Applications & repayments ---------- */}
         {activeTab === 'applications' && (
-          <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <>
+            <div className="cell-title">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <Coins className="w-4 h-4 text-brand" />
-                  Financing Applications &amp; Repayment Workspace
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Track live application statuses across credit desks, view approved terms, and make loan repayments.
-                </p>
+                <h2>Applications &amp; repayments</h2>
+                <p className="text-sm">{applications.length} application{applications.length === 1 ? '' : 's'} · {approvedCount} approved</p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
-                  Total Applications: {applications.length}
-                </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Approved: {applications.filter(a => ['Approved', 'Disbursed', 'Completed'].includes(a.status)).length}
-                </span>
-              </div>
+              <Link to="/my-applications" className="cell-btn cell-btn-white cell-btn-sm">
+                <FileCheck /> Full list
+              </Link>
             </div>
 
-            <div className="space-y-4">
-              {applications.map(app => {
-                const isApprovedOrActive = ['Approved', 'Disbursed', 'Completed'].includes(app.status);
-                const isDisbursed = app.disbursed || app.status === 'Disbursed';
-                const isCompleted = app.status === 'Completed' || (app.remainingBalance !== undefined && app.remainingBalance <= 0);
-                const approvedAmt = app.approvedAmount || app.requestedAmount || 5000000;
-                const fallbackTotal = Math.round(approvedAmt * (1 + ((app.interestRate ?? 12) / 100) * ((app.termMonths || 12) / 12)));
-                const totalPayable = app.totalPayable || fallbackTotal;
-                const installment = app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12));
-                const totalPaid = app.totalPaid || 0;
-                const remainingBal = app.remainingBalance !== undefined ? app.remainingBalance : Math.max(0, totalPayable - totalPaid);
-                const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
-                const isHistoryOpen = expandedHistoryAppId === app.id;
+            {applications.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <Coins className="mx-auto h-9 w-9 text-slate-300" />
+                <h3 className="mt-2 font-semibold text-slate-700">No applications yet</h3>
+                <p className="mx-auto max-w-sm text-sm text-slate-500">Browse opportunities published by partner banks and apply in a few minutes.</p>
+                <button type="button" onClick={() => setActiveTab('marketplace')} className="mt-4 inline-flex cell-btn cell-btn-primary">
+                  <Search /> Browse opportunities
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4 p-4">
+                {applications.map((app) => {
+                  const isApprovedOrActive = ['Approved', 'Disbursed', 'Completed'].includes(app.status);
+                  const isDisbursed = app.disbursed || app.status === 'Disbursed';
+                  const isCompleted = app.status === 'Completed' || (app.remainingBalance !== undefined && app.remainingBalance <= 0);
+                  const approvedAmt = app.approvedAmount || app.requestedAmount || 5000000;
+                  const fallbackTotal = Math.round(approvedAmt * (1 + ((app.interestRate ?? 12) / 100) * ((app.termMonths || 12) / 12)));
+                  const totalPayable = app.totalPayable || fallbackTotal;
+                  const installment = app.monthlyInstallment || Math.round(totalPayable / (app.termMonths || 12));
+                  const totalPaid = app.totalPaid || 0;
+                  const remainingBal = app.remainingBalance !== undefined ? app.remainingBalance : Math.max(0, totalPayable - totalPaid);
+                  const repaymentPct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
+                  const isHistoryOpen = expandedHistoryAppId === app.id;
+                  const stages = [
+                    { label: 'Submitted', hint: app.appliedAt, state: 'done' },
+                    { label: 'Under review', hint: app.status === 'Submitted' ? 'Waiting for an officer' : 'Risk assessment', state: app.status === 'Submitted' ? 'current' : 'done' },
+                    {
+                      label: app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Fully repaid' : 'Decision',
+                      hint: isApprovedOrActive ? (isDisbursed ? 'Money released' : 'Approved') : app.status === 'Rejected' ? 'See feedback' : 'Pending',
+                      state: isApprovedOrActive ? 'done' : app.status === 'Rejected' ? 'failed' : 'todo'
+                    }
+                  ];
+                  const statusTone = isCompleted || isApprovedOrActive ? 'bg-success' : app.status === 'Rejected' ? 'bg-danger' : app.status === 'Under Review' ? 'bg-warning' : 'bg-slate-500';
 
-                return (
-                  <div key={app.id} className="accounting-card p-5 space-y-4 border border-slate-200 bg-white shadow-sm rounded-xl">
-                    {/* Top Row: Title, Institution, Status Badges */}
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-bold text-slate-900 tracking-tight">{app.opportunityTitle}</h4>
-                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                            <Building2 className="w-3 h-3 text-brand" />
-                            {app.institution || 'Verified Financial Partner'}
-                          </span>
+                  return (
+                    <div key={app.id} className="border border-slate-400 bg-white">
+                      <div className="flex flex-col items-stretch border-b border-slate-300 sm:flex-row">
+                        <div className="min-w-0 flex-1 bg-surface px-4 py-2.5">
+                          <h3 className="truncate font-bold text-ink">{app.opportunityTitle}</h3>
+                          <p className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
+                            <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5 text-brand" /> {app.institution || 'Partner lender'}</span>
+                            <span className="font-mono">#{app.id.slice(0, 8)}</span>
+                            <span>Applied {app.appliedAt}</span>
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-400 font-mono mt-1">
-                          Application Ref: <span className="font-semibold text-slate-600">{app.id}</span> · Submitted on {app.appliedAt}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                          isCompleted
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : app.status === 'Approved' || app.status === 'Disbursed'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : app.status === 'Under Review'
-                            ? 'bg-sky-50 text-brand-hover border border-sky-200'
-                            : app.status === 'Rejected'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-slate-100 text-slate-700 border border-slate-200'
-                        }`}>
-                          <span className={`w-2 h-2 rounded-full ${
-                            isCompleted ? 'bg-emerald-600' :
-                            app.status === 'Approved' || app.status === 'Disbursed' ? 'bg-emerald-500' :
-                            app.status === 'Under Review' ? 'bg-brand animate-pulse' :
-                            app.status === 'Rejected' ? 'bg-rose-500' : 'bg-slate-400'
-                          }`} />
-                          {isCompleted ? 'Fully Repaid' : app.status === 'Disbursed' ? 'Active Loan (Disbursed)' : app.status}
+                        <span className={`flex items-center justify-center px-4 py-2 text-xs font-bold uppercase tracking-wider text-white ${statusTone}`}>
+                          {isCompleted ? 'Fully repaid' : app.status === 'Disbursed' ? 'Active loan' : app.status === 'Rejected' ? 'Declined' : app.status}
                         </span>
                       </div>
-                    </div>
 
-                    {/* Step-by-Step Status Tracker Visualizer */}
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/70">
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="flex flex-col items-center">
-                          <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs mb-1">
-                            ✓
-                          </div>
-                          <span className="font-bold text-slate-800 text-xs">1. Submitted</span>
-                          <span className="text-xs text-slate-400 font-mono">{app.appliedAt}</span>
-                        </div>
-
-                        <div className="flex flex-col items-center">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${
-                            app.status === 'Submitted'
-                              ? 'bg-amber-100 text-amber-700 border border-amber-300'
-                              : 'bg-emerald-500 text-white'
-                          }`}>
-                            {app.status === 'Submitted' ? '⋯' : '✓'}
-                          </div>
-                          <span className="font-bold text-slate-800 text-xs">2. Under Review</span>
-                          <span className="text-xs text-slate-400">
-                            {app.status === 'Submitted' ? 'Awaiting Officer' : 'Risk Assessment'}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-col items-center">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${
-                            isApprovedOrActive
-                              ? 'bg-emerald-500 text-white'
-                              : app.status === 'Rejected'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-200 text-slate-500'
-                          }`}>
-                            {isApprovedOrActive ? '✓' : app.status === 'Rejected' ? '✕' : '3'}
-                          </div>
-                          <span className="font-bold text-slate-800 text-xs">
-                            {app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Completed' : '3. Decision & Terms'}
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            {isApprovedOrActive ? (isDisbursed ? 'Capital Released' : 'Approved') : 'Credit Outcome'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Request Summary details */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50/60 p-3 rounded-lg border border-slate-200/50 text-xs">
-                      <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Requested Amount</span>
-                        <span className="font-bold text-slate-800 font-mono text-xs">{formatRWF(app.requestedAmount || 0)}</span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Tenor</span>
-                        <span className="font-bold text-slate-800 font-mono text-xs">{app.termMonths || 12} Months</span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Primary Contact</span>
-                        <span className="font-bold text-slate-800 text-xs truncate block">{app.contactPhone || 'Registered phone'}</span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Purpose</span>
-                        <span className="font-medium text-slate-700 text-xs truncate block">{app.purpose || 'Working capital'}</span>
-                      </div>
-                    </div>
-
-                    {/* Official Banker Feedback Notes */}
-                    <div className="p-3 bg-slate-50/90 rounded-lg text-xs space-y-1.5 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-brand" />
-                        Official Banker Review Feedback &amp; Next Steps
-                      </span>
-                      <p className="text-slate-700 font-sans text-xs leading-relaxed italic bg-white p-2.5 rounded border border-slate-200/80">
-                        "{app.feedback || 'Application is under credit committee evaluation.'}"
-                      </p>
-                    </div>
-
-                    {/* APPROVED FINANCING & PAYMENT DASHBOARD */}
-                    {isApprovedOrActive && (
-                      <div className="p-4 bg-linear-to-r from-emerald-50/80 to-sky-50/60 border border-emerald-200 rounded-xl space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/60 pb-3">
-                          <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-                              <Coins className="w-4 h-4" />
+                      <div className="grid grid-cols-3 border-b border-slate-300">
+                        {stages.map((st, i) => (
+                          <div
+                            key={st.label}
+                            className={`flex items-center gap-2.5 border-r border-slate-300 px-3 py-2.5 last:border-r-0 ${
+                              st.state === 'done' ? 'bg-success-soft' : st.state === 'current' ? 'bg-warning-soft' : st.state === 'failed' ? 'bg-danger-soft' : 'bg-white'
+                            }`}
+                          >
+                            <span
+                              className={`flex size-7 shrink-0 items-center justify-center text-sm font-bold text-white ${
+                                st.state === 'done' ? 'bg-success' : st.state === 'current' ? 'bg-warning' : st.state === 'failed' ? 'bg-danger' : 'bg-slate-300'
+                              }`}
+                            >
+                              {st.state === 'done' ? '✓' : st.state === 'failed' ? '✕' : i + 1}
                             </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-ink">{st.label}</span>
+                              <span className="block truncate text-xs text-slate-600">{st.hint}</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-2 border-b border-slate-300 sm:grid-cols-4">
+                        {[
+                          { k: 'Requested', v: formatRWF(app.requestedAmount || 0), mono: true },
+                          { k: 'Term', v: `${app.termMonths || 12} months`, mono: true },
+                          { k: 'Contact', v: app.contactPhone || 'Registered phone' },
+                          { k: 'Purpose', v: app.purpose || 'Working capital' }
+                        ].map((c) => (
+                          <div key={c.k} className="border-r border-slate-300 px-3 py-2 last:border-r-0">
+                            <div className="text-xs font-semibold text-slate-500">{c.k}</div>
+                            <div className={`truncate font-semibold text-ink ${c.mono ? 'font-mono' : ''}`} title={String(c.v)}>{c.v}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="border-b border-l-4 border-slate-300 border-l-brand bg-brand-soft/50 px-4 py-2.5 text-sm">
+                        <div className="mb-0.5 flex items-center gap-1.5 text-xs font-bold text-brand-strong">
+                          <Building2 className="h-3.5 w-3.5" /> Lender feedback
+                        </div>
+                        <p className="italic text-body">“{app.feedback || 'Your application is with the credit committee.'}”</p>
+                      </div>
+
+                      {isApprovedOrActive && (
+                        <>
+                          <div className="cell-title !bg-success">
+                            <h3 className="flex items-center gap-2"><Coins className="h-4 w-4" /> Loan &amp; repayments</h3>
+                            <small>{isDisbursed ? `Disbursed${app.disbursedAt ? ` ${app.disbursedAt.slice(0, 10)}` : ''}` : 'Approved — waiting for release'}</small>
+                          </div>
+                          <div className="cell-stats">
                             <div>
-                              <h5 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
-                                Active Credit Facility &amp; Payment Schedule
-                              </h5>
-                              <p className="text-xs text-slate-600">
-                                {isDisbursed ? 'Disbursed and active for repayments.' : 'Approved by lender. Ready for installment payments.'}
-                              </p>
+                              <div className="stat-head">Approved</div>
+                              <div className="stat-value !text-lg xl:!text-xl">{formatRWF(approvedAmt)}</div>
+                              <div className="stat-hint">{app.interestRate || 12}% p.a. · {app.termMonths || 12} months</div>
+                            </div>
+                            <div>
+                              <div className="stat-head">Monthly</div>
+                              <div className="stat-value !text-lg text-brand xl:!text-xl">{formatRWF(installment)}</div>
+                              <div className="stat-hint">Next due {app.nextDueDate || 'within 30 days'}</div>
+                            </div>
+                            <div>
+                              <div className="stat-head">Repaid</div>
+                              <div className="stat-value !text-lg text-success xl:!text-xl">{formatRWF(totalPaid)}</div>
+                              <div className="stat-hint">{repaymentPct}% of {formatRWF(totalPayable)}</div>
+                            </div>
+                            <div>
+                              <div className="stat-head">Still owed</div>
+                              <div className={`stat-value !text-lg xl:!text-xl ${remainingBal === 0 ? 'text-success' : ''}`}>{formatRWF(remainingBal)}</div>
+                              <div className="stat-hint">{remainingBal === 0 ? 'Loan fully settled' : 'Principal + interest'}</div>
                             </div>
                           </div>
-
-                          <div className="flex items-center gap-2">
-                            {isDisbursed ? (
-                              <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded text-xs font-bold uppercase tracking-wider border border-emerald-300 flex items-center gap-1">
-                                <CheckCircle className="w-3 h-3 text-emerald-600" /> Disbursed {app.disbursedAt ? `(${app.disbursedAt.slice(0, 10)})` : ''}
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-1 bg-amber-50 text-amber-800 rounded text-xs font-bold uppercase tracking-wider border border-amber-200">
-                                Approved — Pending Capital Release
-                              </span>
-                            )}
+                          <div className="h-2 w-full bg-slate-200">
+                            <div className="h-full bg-success transition-all" style={{ width: `${repaymentPct}%` }} />
                           </div>
-                        </div>
-
-                        {/* 4 Financial Metric Cards */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Approved Facility</span>
-                            <div className="text-sm sm:text-base font-bold text-slate-900 font-mono mt-0.5">
-                              {formatRWF(approvedAmt)}
-                            </div>
-                            <span className="text-xs text-slate-500 font-semibold block mt-0.5">
-                              Rate: {app.interestRate || 12}% p.a. · {app.termMonths || 12} Mos
-                            </span>
-                          </div>
-
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Monthly Installment</span>
-                            <div className="text-sm sm:text-base font-bold text-brand-hover font-mono mt-0.5">
-                              {formatRWF(installment)}
-                            </div>
-                            <span className="text-xs text-slate-500 block mt-0.5 font-medium">
-                              Next Due: <strong className="text-slate-800">{app.nextDueDate || 'Within 30 days'}</strong>
-                            </span>
-                          </div>
-
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Repaid</span>
-                            <div className="text-sm sm:text-base font-bold text-emerald-700 font-mono mt-0.5">
-                              {formatRWF(totalPaid)}
-                            </div>
-                            <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden border border-slate-200">
-                              <div className="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style={{ width: `${repaymentPct}%` }} />
-                            </div>
-                            <span className="text-xs text-slate-500 font-semibold block mt-0.5">
-                              {repaymentPct}% of {formatRWF(totalPayable)}
-                            </span>
-                          </div>
-
-                          <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Remaining Balance</span>
-                            <div className={`text-sm sm:text-base font-bold font-mono mt-0.5 ${remainingBal === 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
-                              {formatRWF(remainingBal)}
-                            </div>
-                            <span className="text-xs font-semibold block mt-0.5 text-slate-500">
-                              {remainingBal === 0 ? '✓ Loan fully settled' : 'Principal + Interest balance'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Interactive Repayment Action Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-stretch border-t border-slate-300">
                             {remainingBal > 0 ? (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenPaymentModal(app)}
-                                className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-2 transition hover:scale-102"
-                              >
-                                <CreditCard className="w-4 h-4" />
-                                Make Payment / Pay Installment
+                              <button type="button" onClick={() => handleOpenPaymentModal(app)} className="cell-btn cell-btn-success">
+                                <CreditCard /> Make a payment
                               </button>
                             ) : (
-                              <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-bold bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-300">
-                                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                                Facility Completely Repaid
-                              </div>
+                              <span className="flex items-center gap-1.5 bg-success-soft px-4 text-sm font-semibold text-success-ink">
+                                <CheckCircle className="h-4 w-4" /> Fully repaid
+                              </span>
                             )}
-
                             <button
                               type="button"
                               onClick={() => setExpandedHistoryAppId(isHistoryOpen ? null : app.id)}
-                              className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                              className="cell-btn cell-btn-dark"
                             >
-                              <History className="w-3.5 h-3.5 text-slate-500" />
-                              {isHistoryOpen ? 'Hide Payment History' : `Payment History (${app.payments?.length || 0})`}
+                              <History /> {isHistoryOpen ? 'Hide payments' : `Payments (${app.payments?.length || 0})`}
                             </button>
+                            <span className="ml-auto flex items-center px-3 text-xs text-slate-500">MTN MoMo · Airtel · bank · card</span>
                           </div>
 
-                          <span className="text-xs text-slate-500 font-mono">
-                            Supports MTN MoMo, Airtel, BK, Equity, Visa/Mastercard
-                          </span>
-                        </div>
-
-                        {/* Collapsible Payment History Table */}
-                        {isHistoryOpen && (
-                          <div className="pt-3 border-t border-emerald-200/60 space-y-2">
-                            <h6 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                              <Receipt className="w-3.5 h-3.5 text-brand" />
-                              Repayment Transaction Ledger
-                            </h6>
-
-                            {app.payments && app.payments.length > 0 ? (
-                              <div className="overflow-x-auto bg-white rounded-lg border border-slate-200">
-                                <table className="w-full text-left text-xs">
-                                  <thead className="bg-slate-100/70 border-b border-slate-200 text-xs uppercase font-bold text-slate-600">
+                          {isHistoryOpen &&
+                            (app.payments && app.payments.length > 0 ? (
+                              <div className="overflow-x-auto border-t border-slate-300">
+                                <table className="cell-table min-w-[720px]">
+                                  <thead>
                                     <tr>
-                                      <th className="p-2.5">Date &amp; Time</th>
-                                      <th className="p-2.5">Reference</th>
-                                      <th className="p-2.5">Payment Method</th>
-                                      <th className="p-2.5">Paid By</th>
-                                      <th className="p-2.5 text-right">Amount (RWF)</th>
-                                      <th className="p-2.5 text-center">Status</th>
+                                      <th>Date</th>
+                                      <th>Reference</th>
+                                      <th>Method</th>
+                                      <th>Paid by</th>
+                                      <th className="text-right">Amount</th>
+                                      <th>Status</th>
                                     </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-slate-100 font-mono text-xs">
+                                  <tbody>
                                     {app.payments.map((p) => (
-                                      <tr key={p.id} className="hover:bg-slate-50">
-                                        <td className="p-2.5 text-slate-600">{new Date(p.paidAt).toLocaleDateString()}</td>
-                                        <td className="p-2.5 font-bold text-slate-800">{p.reference}</td>
-                                        <td className="p-2.5 font-sans text-slate-700">{p.method}</td>
-                                        <td className="p-2.5 font-sans text-slate-600">{p.paidBy}</td>
-                                        <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
-                                        <td className="p-2.5 text-center">
-                                          <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-xs font-bold">
-                                            {p.status}
-                                          </span>
-                                        </td>
+                                      <tr key={p.id}>
+                                        <td className="whitespace-nowrap font-mono text-sm">{new Date(p.paidAt).toLocaleDateString()}</td>
+                                        <td className="font-mono font-semibold">{p.reference}</td>
+                                        <td>{p.method}</td>
+                                        <td>{p.paidBy}</td>
+                                        <td className="whitespace-nowrap text-right font-mono font-semibold text-success">{formatRWF(p.amount)}</td>
+                                        <td><span className="bg-success-soft px-2 py-0.5 text-xs font-bold text-success-ink">{p.status}</span></td>
                                       </tr>
                                     ))}
                                   </tbody>
                                 </table>
                               </div>
                             ) : (
-                              <div className="p-4 bg-white rounded-lg border border-dashed border-slate-300 text-center text-xs text-slate-500">
-                                No repayments logged yet. Click "Make Payment" above to pay your first installment.
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {applications.length === 0 && (
-                <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center text-xs text-slate-500 bg-white space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-                    <Coins className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800">No Applications Submitted Yet</h4>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                      Browse available opportunities published by accredited banks and financial institutions in the marketplace.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('marketplace')}
-                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-bold transition"
-                  >
-                    Explore Matched Opportunities
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+                              <p className="border-t border-slate-300 px-4 py-3 text-sm text-slate-500">
+                                No payments yet. Use “Make a payment” to pay your first installment.
+                              </p>
+                            ))}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
-        </div>
-      </div>
+      </section>
 
       {selectedOpp && (() => {
         const activeSmeLocation = 'Not provided';
@@ -1711,11 +1235,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
         const minMonthly = selectedOpp.minMonthlyRevenue || Math.round(selectedOpp.minRevenue / 12);
 
         return (
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-5xl h-[650px] max-h-[92vh] overflow-hidden flex flex-col md:flex-row animate-in zoom-in-95 duration-150">
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[80] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+            <div className="square-cells bg-white border border-brand-strong shadow-modal w-full max-w-5xl h-[650px] max-h-[92vh] overflow-hidden flex flex-col md:flex-row animate-in zoom-in-95 duration-150">
               
               {/* Left Column: Opportunity Core Details & Criteria */}
-              <div className="flex-1 p-6 overflow-y-auto space-y-5 border-r border-slate-100">
+              <div className="min-w-0 flex-1 p-6 overflow-y-auto space-y-5 border-r border-slate-100">
                 
                 {/* Header info */}
                 <div className="flex justify-between items-start gap-4">
@@ -2057,7 +1581,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               </div>
 
               {/* Right Column: AI Assistant Panel & Action Footer */}
-              <div className="w-full md:w-88 bg-slate-50/70 p-5 flex flex-col justify-between h-full border-t md:border-t-0 md:border-l border-slate-200">
+              <div className="w-full md:w-[22rem] md:shrink-0 bg-slate-50/70 p-5 flex flex-col justify-between h-full border-t md:border-t-0 md:border-l border-slate-200">
                 <div className="flex-1 flex flex-col justify-between h-[88%] overflow-hidden">
                   <div className="pb-3 border-b border-slate-200 flex justify-between items-center">
                     <div className="flex items-center gap-2">
@@ -2140,11 +1664,11 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
       {/* QUICK APPLY & DYNAMIC DOCUMENT UPLOAD MODAL */}
       {applyingOpp && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white border border-slate-300 rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[80] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="square-cells bg-white border border-brand-strong shadow-modal w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
             
             {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-800 bg-header text-white flex justify-between items-start shrink-0">
+            <div className="px-5 py-4 border-b border-brand-strong bg-brand-strong text-white flex justify-between items-start shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold bg-brand text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
@@ -2519,10 +2043,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
       {/* LOAN REPAYMENT MODAL */}
       {payingApp && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[80] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="square-cells bg-white border border-brand-strong shadow-modal w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-5 border-b border-slate-200 bg-linear-to-r from-header to-header-raised text-white flex justify-between items-center shrink-0">
+            <div className="p-5 border-b border-slate-200 bg-success text-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="p-2 rounded-xl bg-white/10 text-sky-400">
                   <CreditCard className="w-5 h-5" />
@@ -2762,8 +2286,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
 
       {/* PAYMENT RECEIPT MODAL */}
       {paymentReceipt && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 p-6 space-y-4">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[90] flex items-center justify-center p-3 sm:p-5">
+          <div className="square-cells bg-white border border-success border-t-4 shadow-modal w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 p-6 space-y-4">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
               <CheckCircle className="w-7 h-7" />
             </div>
