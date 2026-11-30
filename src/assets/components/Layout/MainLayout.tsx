@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "../SideBar";
-import ElevataBotWidget from "../AI/ElevataBotWidget";
 import ElevataLogo from "../../images/elevata.png";
 
 /**
@@ -52,8 +51,7 @@ export default function MainLayout() {
         </main>
       </div>
 
-      {/* Global AI Chat Widget */}
-      <ElevataBotWidget />
+   
     </div>
   );
 }
