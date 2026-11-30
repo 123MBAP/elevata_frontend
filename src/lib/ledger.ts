@@ -177,25 +177,32 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
 
   (sme.cashOuts || []).forEach((cash) => {
     const cls = classifyCashOut(cash.category);
-    rows.push({
-      key: `cashout-${cash.id}`,
+    const base = {
       date: safeDate(cash.date),
-      type: 'Cash Out',
+      type: 'Cash Out' as const,
       description: cash.description,
       counterparty: (cash.metadata?.payee as string) || undefined,
       category: cash.category || 'Expense',
       invoiceRef: (cash.metadata?.voucherRef as string) || undefined,
       paymentMethod: cash.paymentMethod || 'Cash',
       status: cash.status || 'Completed',
-      amount: Number(cash.amount) || 0,
-      direction: 'out',
-      pnl: cls.pnl,
+      direction: 'out' as const,
       cashFlow: cls.cashFlow,
       cashMoved: isSettled(cash.status),
       cogs: 0,
-      cogsMissingLines: 0,
-      note: cls.note
-    });
+      cogsMissingLines: 0
+    };
+    const amount = Number(cash.amount) || 0;
+    // Landed cost: the part added to stock cost is not an expense now (it becomes cost of goods when sold).
+    const capitalized = cash.metadata?.capitalize ? Math.min(amount, Number(cash.metadata.capitalizedAmount) || 0) : 0;
+    if (capitalized > 0) {
+      rows.push({ ...base, key: `cashout-${cash.id}`, amount: capitalized, pnl: 'none', note: 'Added to stock cost (landed cost)' });
+      if (amount - capitalized > 0) {
+        rows.push({ ...base, key: `cashout-${cash.id}-exp`, amount: amount - capitalized, pnl: 'opex', note: 'Part for goods already sold — expense' });
+      }
+      return;
+    }
+    rows.push({ ...base, key: `cashout-${cash.id}`, amount, pnl: cls.pnl, note: cls.note });
   });
 
   (sme.expenses || []).forEach((expense) => {

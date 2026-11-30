@@ -35,6 +35,7 @@ export const CASH_OUT_CATEGORIES: { value: string; label: string; group: 'expens
   { value: 'Rent', label: 'Rent & facility leases', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Salaries', label: 'Staff salaries & wages', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Repairs', label: 'Other repairs (building, general)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
+  { value: 'Purchase Extra Cost', label: 'Extra cost on a purchase (transport, security…)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating', note: 'Linked to a purchase — not paid to the supplier' } },
   { value: 'Equipment Maintenance', label: 'Machine / equipment maintenance', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating', note: 'Linked to one of your registered machines' } },
   { value: 'Transport', label: 'Transport, fuel & delivery', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
   { value: 'Marketing', label: 'Marketing & promotion', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },

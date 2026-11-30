@@ -11,7 +11,8 @@ import {
   ArrowDownLeft,
   ListChecks,
   Search,
-  AlertCircle
+  AlertCircle,
+  ArrowDownUp
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -29,7 +30,8 @@ import autoTable from 'jspdf-autotable';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { toLocalInputDate, type CashFlowClass, type PnlClass } from '../lib/ledgerClassification';
-import { buildLedger, type LedgerRow, type RowType } from '../lib/ledger';
+import { buildLedger, safeDate, type LedgerRow, type RowType } from '../lib/ledger';
+import { extraCostsByPurchase, purchaseUnitCosts } from '../lib/purchaseCosts';
 import { useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
 import { colors } from '../lib/tokens';
 
@@ -151,6 +153,8 @@ export default function ReportsWorkspace() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | RowType>('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
+  // Entries list order: newest first by default (the ledger is built newest first).
+  const [entryOrder, setEntryOrder] = useState<'newest' | 'oldest'>('newest');
 
   // Unified ledger: every money movement, classified (shared with the balance sheet).
   const ledger = useMemo<LedgerRow[]>(() => buildLedger(activeSme, products), [activeSme, products]);
@@ -181,8 +185,8 @@ export default function ReportsWorkspace() {
           .some((field) => field && field.toLowerCase().includes(q))
       );
     }
-    return rows;
-  }, [filteredByDate, activeTab, typeFilter, paymentFilter, searchTerm]);
+    return entryOrder === 'oldest' ? [...rows].reverse() : rows;
+  }, [filteredByDate, activeTab, typeFilter, paymentFilter, searchTerm, entryOrder]);
 
   // Financial statements for the selected period.
   const totals = useMemo(() => {
@@ -337,6 +341,70 @@ export default function ReportsWorkspace() {
     return [];
   }, [activeTab, totals]);
 
+  // Real cost per product: purchase price + its share of extra costs (transport, loading…), for purchases in the period.
+  const productCosts = useMemo(() => {
+    const start = new Date(`${from}T00:00:00`);
+    const end = new Date(`${to}T23:59:59.999`);
+    const extras = extraCostsByPurchase(activeSme);
+    const byName = new Map<string, { name: string; unit: string; qty: number; spend: number; extra: number; purchases: number }>();
+    (activeSme.purchases || [])
+      .filter((p) => (p.status || '').toLowerCase() !== 'cancelled')
+      .filter((p) => {
+        const d = safeDate(p.date);
+        return d >= start && d <= end;
+      })
+      .forEach((p) => {
+        purchaseUnitCosts(p, extras.get(String(p.id))?.total || 0).forEach((line) => {
+          const key = line.name.trim().toLowerCase();
+          const cur = byName.get(key) || { name: line.name, unit: line.unit, qty: 0, spend: 0, extra: 0, purchases: 0 };
+          byName.set(key, {
+            ...cur,
+            qty: cur.qty + line.quantity,
+            spend: cur.spend + line.lineTotal,
+            extra: cur.extra + line.extraShare,
+            purchases: cur.purchases + 1
+          });
+        });
+      });
+    return Array.from(byName.values())
+      .map((r) => {
+        const product = (products || []).find((p) => p.name.trim().toLowerCase() === r.name.trim().toLowerCase());
+        const total = r.spend + r.extra;
+        const realUnit = r.qty > 0 ? Math.round(total / r.qty) : 0;
+        const sellPrice = Number(product?.unitPrice || 0);
+        const margin = sellPrice > 0 ? sellPrice - realUnit : null;
+        return {
+          ...r,
+          total,
+          priceUnit: r.qty > 0 ? Math.round(r.spend / r.qty) : 0,
+          realUnit,
+          sellPrice,
+          margin,
+          marginPct: margin !== null && sellPrice > 0 ? Math.round((margin / sellPrice) * 100) : null,
+          costOnFile: Number(product?.costPrice || 0),
+          inStock: product ? Number(product.stockQuantity || 0) : null
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+  }, [activeSme, products, from, to]);
+  const productCostTotals = productCosts.reduce(
+    (t, r) => ({ spend: t.spend + r.spend, extra: t.extra + r.extra, total: t.total + r.total }),
+    { spend: 0, extra: 0, total: 0 }
+  );
+  const productCostExport = productCosts.map((r) => ({
+    Product: r.name,
+    Quantity_Bought: r.qty,
+    Unit: r.unit,
+    Paid_To_Suppliers_RWF: r.spend,
+    Extra_Costs_RWF: r.extra,
+    Total_Cost_RWF: r.total,
+    Purchase_Price_Per_Unit_RWF: r.priceUnit,
+    Real_Cost_Per_Unit_RWF: r.realUnit,
+    Selling_Price_RWF: r.sellPrice || '',
+    Margin_Per_Unit_RWF: r.margin ?? '',
+    Margin_Percent: r.marginPct ?? ''
+  }));
+
   const fileBase = `${activeSme.name.replace(/\W+/g, '_')}_${activeTab}_${from}_${to}`;
   const exportRows = tabFiltered.map((row) => ({
     Date: toLocalInputDate(row.date),
@@ -359,6 +427,9 @@ export default function ReportsWorkspace() {
       const sheet = XLSX.utils.json_to_sheet(statementLines.map((l) => ({ Line: l.label, Amount_RWF: l.amount })));
       XLSX.utils.book_append_sheet(workbook, sheet, 'Statement');
     }
+    if (activeTab === 'purchases_cogs' && productCostExport.length) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(productCostExport), 'Cost per product');
+    }
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportRows), 'Entries');
     XLSX.writeFile(workbook, `${fileBase}.xlsx`);
     setExportOpen(false);
@@ -379,6 +450,25 @@ export default function ReportsWorkspace() {
         styles: { fontSize: 8 },
         headStyles: { fillColor: [41, 152, 214] },
         tableWidth: 140
+      });
+      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
+    }
+    if (activeTab === 'purchases_cogs' && productCosts.length) {
+      autoTable(doc, {
+        startY,
+        head: [['Product', 'Qty bought', 'Paid to suppliers', 'Extra costs', 'Total cost', 'Real cost / unit', 'Selling price', 'Margin / unit']],
+        body: productCosts.map((r) => [
+          r.name,
+          `${r.qty} ${r.unit}`,
+          r.spend.toLocaleString(),
+          r.extra.toLocaleString(),
+          r.total.toLocaleString(),
+          r.realUnit.toLocaleString(),
+          r.sellPrice ? r.sellPrice.toLocaleString() : '—',
+          r.margin !== null ? `${r.margin.toLocaleString()} (${r.marginPct}%)` : '—'
+        ]),
+        styles: { fontSize: 7 },
+        headStyles: { fillColor: [24, 111, 159] }
       });
       startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
     }
@@ -488,6 +578,15 @@ export default function ReportsWorkspace() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input type="text" placeholder="Search description, party, ref…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3" />
           </div>
+          <button
+            type="button"
+            onClick={() => setEntryOrder(entryOrder === 'newest' ? 'oldest' : 'newest')}
+            className="cell-btn cell-btn-dark whitespace-nowrap"
+            aria-label={`Sorted ${entryOrder} first — click to switch`}
+            title="Click to switch between newest and oldest first"
+          >
+            <ArrowDownUp /> {entryOrder === 'newest' ? 'Newest first' : 'Oldest first'}
+          </button>
         </div>
         <div className="flex items-center gap-2 border-b border-slate-300 bg-surface px-4 py-2 text-sm text-slate-600">
           <CalendarDays className="h-4 w-4 text-brand" />
@@ -602,6 +701,86 @@ export default function ReportsWorkspace() {
           </section>
         )}
       </div>
+
+      {/* Real cost per product (purchases & stock cost tab) */}
+      {activeTab === 'purchases_cogs' && (
+        <section className="cell-panel">
+          <div className="cell-title">
+            <h2>Real cost per product</h2>
+            <small>Purchase price + share of extra costs · {from} → {to}</small>
+          </div>
+          {productCosts.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-slate-500">No purchases in this period.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="cell-table min-w-[1100px]">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th className="text-right">Bought</th>
+                    <th className="text-right">Paid to suppliers</th>
+                    <th className="text-right">Extra costs</th>
+                    <th className="text-right">Total cost</th>
+                    <th className="text-right">Price / unit</th>
+                    <th className="text-right">Real cost / unit</th>
+                    <th className="text-right">Selling price</th>
+                    <th className="text-right">Margin / unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productCosts.map((r) => (
+                    <tr key={r.name}>
+                      <td>
+                        <div className="font-semibold">{r.name}</div>
+                        <div className="text-xs text-slate-500">
+                          {r.purchases} purchase{r.purchases === 1 ? '' : 's'}
+                          {r.inStock !== null ? ` · ${r.inStock} in stock` : ''}
+                          {r.costOnFile > 0 ? ` · cost price on file ${formatRWF(r.costOnFile)}` : ''}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono">{r.qty} {r.unit}</td>
+                      <td className="whitespace-nowrap text-right font-mono">{formatRWF(r.spend)}</td>
+                      <td className="whitespace-nowrap text-right font-mono text-warning-ink">{r.extra > 0 ? formatRWF(r.extra) : '—'}</td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">{formatRWF(r.total)}</td>
+                      <td className="whitespace-nowrap text-right font-mono text-slate-600">{formatRWF(r.priceUnit)}</td>
+                      <td className="whitespace-nowrap text-right font-mono font-bold text-brand-strong">
+                        {formatRWF(r.realUnit)}
+                        {r.realUnit > r.priceUnit && r.priceUnit > 0 && (
+                          <div className="text-xs font-normal text-warning-ink">
+                            +{Math.round(((r.realUnit - r.priceUnit) / r.priceUnit) * 100)}% from extra costs
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono">{r.sellPrice ? formatRWF(r.sellPrice) : '—'}</td>
+                      <td className="whitespace-nowrap text-right font-mono">
+                        {r.margin === null ? (
+                          <span className="text-slate-400" title="Set a selling price on the product">—</span>
+                        ) : (
+                          <span className={`font-semibold ${r.margin < 0 ? 'text-danger' : 'text-success'}`}>
+                            {formatRWF(r.margin)}
+                            <span className="block text-xs font-normal">{r.marginPct}% of price</span>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="!bg-brand-soft font-semibold">
+                    <td>Total</td>
+                    <td />
+                    <td className="text-right font-mono">{formatRWF(productCostTotals.spend)}</td>
+                    <td className="text-right font-mono">{formatRWF(productCostTotals.extra)}</td>
+                    <td className="text-right font-mono">{formatRWF(productCostTotals.total)}</td>
+                    <td colSpan={4} />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="border-t border-slate-300 px-4 py-2 text-xs text-slate-600">
+            Extra costs are spread over the items of each purchase by value. A negative margin means the product sells for less than it really costs.
+          </p>
+        </section>
+      )}
 
       {/* Entries */}
       <section className="cell-panel">
