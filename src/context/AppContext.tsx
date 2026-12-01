@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { LineType, SaleDetails } from '../lib/saleModels';
 import {
   SmeProfile,
   Sale,
@@ -259,12 +260,14 @@ interface AppContextType {
     paymentMethod?: string;
     date?: string;
     notes?: string;
+    details?: SaleDetails;
     items: {
       productId?: string;
       productName: string;
       unit: string;
       quantity: number;
       unitPrice: number;
+      details?: { lineType?: LineType };
     }[];
   }) => Promise<any>;
   refreshProducts: () => Promise<void>;
@@ -528,7 +531,8 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         total: sale.total ?? sale.totalAmount ?? 0,
         date: sale.date ? sale.date : (sale.createdAt ? new Date(sale.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : new Date().toLocaleDateString('en-US')),
         status: sale.status || sale.paymentStatus || 'Completed',
-        items: sale.items || []
+        items: sale.items || [],
+        details: sale.details || null
       })) : [],
       expenses: Array.isArray(raw.expenses) ? raw.expenses.map((entry: any) => ({
         id: entry.id,
@@ -918,12 +922,14 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     paymentMethod?: string;
     date?: string;
     notes?: string;
+    details?: SaleDetails;
     items: {
       productId?: string;
       productName: string;
       unit: string;
       quantity: number;
       unitPrice: number;
+      details?: { lineType?: LineType };
     }[];
   }): Promise<any> => {
     const res = await apiRequest('/sales', {

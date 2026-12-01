@@ -139,6 +139,7 @@ export default function RegisterPage() {
     // Step 2: SME specific
     businessName: '',
     businessType: '',
+    businessSubType: '',
 
     // Step 2: Financial Institution specific
     institutionName: '',
@@ -347,6 +348,7 @@ export default function RegisterPage() {
           password: rawSubmitData.password,
           businessName: rawSubmitData.businessName,
           businessType: rawSubmitData.businessType,
+          businessSubType: rawSubmitData.businessSubType || undefined,
           province: rawSubmitData.province,
           district: rawSubmitData.district,
           sector: rawSubmitData.sector,
@@ -661,7 +663,10 @@ export default function RegisterPage() {
                     <CategoryPicker
                       categories={categories}
                       value={formData.businessType}
-                      onChange={(businessType) => setFormData((prev) => ({ ...prev, businessType }))}
+                      subType={formData.businessSubType || null}
+                      onChange={(businessType, businessSubType) =>
+                        setFormData((prev) => ({ ...prev, businessType, businessSubType: businessSubType || '' }))
+                      }
                       loading={categoriesLoading}
                       error={categoriesError}
                     />

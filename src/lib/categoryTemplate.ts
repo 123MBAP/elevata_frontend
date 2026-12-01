@@ -3,6 +3,13 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Briefcase,
   Building2,
+  Coins,
+  KeyRound,
+  Pickaxe,
+  Recycle,
+  ShieldCheck,
+  Wrench,
+  Zap,
   Factory,
   GraduationCap,
   HeartPulse,
@@ -23,6 +30,28 @@ import { apiRequest } from './api';
  */
 
 export type JournalKey = 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'other';
+
+/** How a business earns money; decides the shape of its books (see backend categoryTemplates.js). */
+export type RevenueModel =
+  | 'trading'
+  | 'producing'
+  | 'growing'
+  | 'project'
+  | 'rental'
+  | 'job_card'
+  | 'trips'
+  | 'time_fees'
+  | 'hospitality'
+  | 'exchange'
+  | 'commission';
+
+export interface BusinessSubType {
+  key: string;
+  label: string;
+  description?: string;
+  revenueModel: RevenueModel;
+  revenueModelLabel: string;
+}
 export type KpiFormula =
   | 'gross_margin'
   | 'net_margin'
@@ -31,12 +60,16 @@ export type KpiFormula =
   | 'revenue_per_unit'
   | 'expense_ratio'
   | 'receivables_ratio'
-  | 'average_sale';
+  | 'average_sale'
+  | 'revenue_per_asset'
+  | 'asset_utilisation';
 
 export interface CategoryTemplate {
   version: number;
   icon: string;
   description: string;
+  revenueModel: RevenueModel;
+  revenueModelLabel?: string;
   sells: 'goods' | 'services' | 'mixed';
   tracksStock: boolean;
   terms: {
@@ -58,6 +91,10 @@ export interface CategoryTemplate {
   equipmentCategories: string[];
   profileFields: { key: string; label: string; type: 'text' | 'number'; unit?: string; placeholder?: string }[];
   kpis: { key: string; label: string; formula: KpiFormula; field?: string }[];
+  /** Sub-types offered under this sector group. */
+  subTypes: BusinessSubType[];
+  /** The sub-type this template was resolved for, if any. */
+  subType?: BusinessSubType | null;
 }
 
 export interface BusinessCategory {
@@ -76,6 +113,8 @@ export const FALLBACK_TEMPLATE: CategoryTemplate = {
   version: 1,
   icon: 'briefcase',
   description: 'General business that sells products or services.',
+  revenueModel: 'trading',
+  revenueModelLabel: 'Buy and resell goods',
   sells: 'goods',
   tracksStock: true,
   terms: {
@@ -118,7 +157,9 @@ export const FALLBACK_TEMPLATE: CategoryTemplate = {
     { key: 'gross_margin', label: 'Gross margin', formula: 'gross_margin' },
     { key: 'expense_ratio', label: 'Expenses as % of revenue', formula: 'expense_ratio' },
     { key: 'average_sale', label: 'Average sale', formula: 'average_sale' }
-  ]
+  ],
+  subTypes: [],
+  subType: null
 };
 
 export const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -133,7 +174,23 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   heart: HeartPulse,
   graduation: GraduationCap,
   palette: Palette,
-  grid: LayoutGrid
+  grid: LayoutGrid,
+  wrench: Wrench,
+  key: KeyRound,
+  coins: Coins,
+  zap: Zap,
+  pickaxe: Pickaxe,
+  shield: ShieldCheck,
+  recycle: Recycle
+};
+
+/** What "cost of sales" is called for this kind of business. */
+export const costOfSalesLabel = (t: Pick<CategoryTemplate, 'tracksStock' | 'sells' | 'revenueModel'>) => {
+  if (!t.tracksStock) return 'Cost of services (materials & supplies)';
+  if (t.revenueModel === 'exchange') return 'Cost of currency sold';
+  if (t.revenueModel === 'job_card') return 'Cost of parts used';
+  if (t.revenueModel === 'producing') return 'Production cost of goods sold';
+  return 'Cost of goods sold';
 };
 
 export const iconFor = (name?: string): LucideIcon => CATEGORY_ICONS[name || ''] || Briefcase;
@@ -171,10 +228,12 @@ export const fetchCategories = (force = false): Promise<BusinessCategory[]> => {
   return categoriesPromise;
 };
 
-export const fetchTemplateFor = (businessType?: string | null): Promise<BusinessCategory> => {
-  const key = (businessType || '').trim().toLowerCase();
+export const fetchTemplateFor = (businessType?: string | null, subType?: string | null): Promise<BusinessCategory> => {
+  const key = `${(businessType || '').trim().toLowerCase()}::${(subType || '').trim().toLowerCase()}`;
   if (!templateCache.has(key)) {
-    const request = apiRequest(`/categories/template?businessType=${encodeURIComponent(businessType || '')}`)
+    const params = new URLSearchParams({ businessType: businessType || '' });
+    if (subType) params.set('subType', subType);
+    const request = apiRequest(`/categories/template?${params.toString()}`)
       .then((res) => res.data.category as BusinessCategory)
       .catch((error) => {
         templateCache.delete(key);
@@ -211,14 +270,14 @@ export function useCategories() {
   return { categories, loading, error };
 }
 
-/** Template for a business type; returns the fallback until loaded. */
-export function useBusinessTemplate(businessType?: string | null) {
+/** Template for a business type (and optional sub-type); returns the fallback until loaded. */
+export function useBusinessTemplate(businessType?: string | null, subType?: string | null) {
   const [template, setTemplate] = useState<CategoryTemplate>(FALLBACK_TEMPLATE);
   const [category, setCategory] = useState<BusinessCategory | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetchTemplateFor(businessType)
+    fetchTemplateFor(businessType, subType)
       .then((cat) => {
         if (!alive) return;
         setCategory(cat);
@@ -230,7 +289,7 @@ export function useBusinessTemplate(businessType?: string | null) {
     return () => {
       alive = false;
     };
-  }, [businessType]);
+  }, [businessType, subType]);
 
   return { template, category };
 }

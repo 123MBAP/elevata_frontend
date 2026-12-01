@@ -16,6 +16,8 @@ export interface User {
     businessName: string;
     ownerName: string;
     businessType: string;
+    /** Sub-type key within the sector group, e.g. "car_rental". */
+    businessSubType?: string | null;
     province: string;
     district: string;
     sector: string;

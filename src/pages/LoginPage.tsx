@@ -22,6 +22,7 @@ export default function LoginPage() {
   // Shown after login when the business has no category, or one that is no longer offered.
   const [categoryStep, setCategoryStep] = useState<{ categories: BusinessCategory[]; current: string } | null>(null);
   const [chosenType, setChosenType] = useState('');
+  const [chosenSubType, setChosenSubType] = useState<string | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
 
   const goHome = (role?: string) => {
@@ -38,6 +39,7 @@ export default function LoginPage() {
       if (categories.length && !isKnownCategory(current, categories)) {
         setCategoryStep({ categories, current });
         setChosenType('');
+        setChosenSubType(null);
         return true;
       }
     } catch {
@@ -54,7 +56,7 @@ export default function LoginPage() {
     setError(null);
     setSavingCategory(true);
     try {
-      await apiRequest('/business/profile', { method: 'PUT', body: JSON.stringify({ businessType: chosenType }) });
+      await apiRequest('/business/profile', { method: 'PUT', body: JSON.stringify({ businessType: chosenType, businessSubType: chosenSubType }) });
       invalidateCategoryCache();
       navigate('/');
     } catch (err) {
@@ -129,7 +131,15 @@ export default function LoginPage() {
                 : 'Your business has no category yet. '}
               Choose the one that fits best so Elevata can set up your sales, expenses and reports for it.
             </p>
-            <CategoryPicker categories={categoryStep.categories} value={chosenType} onChange={setChosenType} />
+            <CategoryPicker
+              categories={categoryStep.categories}
+              value={chosenType}
+              subType={chosenSubType}
+              onChange={(type, subType) => {
+                setChosenType(type);
+                setChosenSubType(subType);
+              }}
+            />
             <motion.button
               whileTap={{ scale: 0.99 }}
               type="button"

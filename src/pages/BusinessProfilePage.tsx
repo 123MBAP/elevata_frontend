@@ -108,6 +108,7 @@ export default function BusinessProfilePage() {
     email: '',
     phone: '',
     businessType: '',
+    businessSubType: '',
     province: '',
     district: '',
     sector: '',
@@ -206,6 +207,7 @@ export default function BusinessProfilePage() {
               email: user?.email || '',
               phone: user?.phone || '',
               businessType: b.businessType || '',
+              businessSubType: b.businessSubType || '',
               province: b.province || '',
               district: b.district || '',
               sector: b.sector || '',
@@ -250,7 +252,10 @@ export default function BusinessProfilePage() {
   }, [user, isFI, isAdmin]);
 
   // Category template for the selected business type (updates as soon as the category changes).
-  const { template } = useBusinessTemplate(isAdmin || isFI ? null : smeForm.businessType || null);
+  const { template } = useBusinessTemplate(
+    isAdmin || isFI ? null : smeForm.businessType || null,
+    isAdmin || isFI ? null : smeForm.businessSubType || null
+  );
   const equipmentCategories = template.equipmentCategories.length ? template.equipmentCategories : EQUIPMENT_CATEGORIES;
   const setSectorDetail = (key: string, value: string) =>
     setSmeForm((prev) => ({ ...prev, sectorDetails: { ...prev.sectorDetails, [key]: value } }));
@@ -266,9 +271,10 @@ export default function BusinessProfilePage() {
         products,
         applications,
         equipment: smeForm.equipments,
-        openingCash: Number(smeForm.openingBalance || 0)
+        openingCash: Number(smeForm.openingBalance || 0),
+        tracksStock: template.tracksStock
       }),
-    [activeSme, products, applications, smeForm.equipments, smeForm.openingBalance]
+    [activeSme, products, applications, smeForm.equipments, smeForm.openingBalance, template.tracksStock]
   );
   const totalAssets = balanceSheet.summary.totalAssets;
   const totalLiabilities = balanceSheet.summary.totalLiabilities;
@@ -348,6 +354,7 @@ export default function BusinessProfilePage() {
             businessName: smeForm.businessName,
             ownerName: smeForm.ownerName,
             businessType: smeForm.businessType,
+            businessSubType: smeForm.businessSubType || null,
             phone: smeForm.phone,
             province: smeForm.province,
             district: smeForm.district,
@@ -388,7 +395,10 @@ export default function BusinessProfilePage() {
             }
           })
         });
-        if (initialSmeData && initialSmeData.businessType !== smeForm.businessType) {
+        if (
+          initialSmeData &&
+          (initialSmeData.businessType !== smeForm.businessType || initialSmeData.businessSubType !== smeForm.businessSubType)
+        ) {
           invalidateCategoryCache();
           // Other pages read the category from the dashboard data; refresh it so they adapt right away.
           refreshBusinessData().catch(() => undefined);
@@ -1076,7 +1086,7 @@ export default function BusinessProfilePage() {
                     <label className="accounting-label">Business Sector / Classification</label>
                     <select
                       value={smeForm.businessType}
-                      onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value })}
+                      onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value, businessSubType: '' })}
                       className="accounting-select w-full"
                     >
                       <option value="">-- Select Registered Sector --</option>
@@ -1156,7 +1166,7 @@ export default function BusinessProfilePage() {
                         <label className="accounting-label">Primary Sector Category</label>
                         <select
                           value={smeForm.businessType}
-                          onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value })}
+                          onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value, businessSubType: '' })}
                           className="accounting-select w-full"
                         >
                           <option value="">-- Choose Industry Sector --</option>
@@ -1169,9 +1179,28 @@ export default function BusinessProfilePage() {
                             <option value={smeForm.businessType}>{smeForm.businessType} (no longer offered)</option>
                           )}
                         </select>
+                        {template.subTypes.length > 0 && (
+                          <>
+                            <label className="accounting-label mt-2">What exactly does the business do?</label>
+                            <select
+                              value={smeForm.businessSubType}
+                              onChange={(e) => setSmeForm({ ...smeForm, businessSubType: e.target.value })}
+                              className="accounting-select w-full"
+                            >
+                              <option value="">Something else / not listed</option>
+                              {template.subTypes.map((st) => (
+                                <option key={st.key} value={st.key}>
+                                  {st.label}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                         <p className="mt-1 text-xs text-slate-500">
+                          {template.revenueModelLabel && <span className="font-semibold text-slate-700">{template.revenueModelLabel}. </span>}
                           {template.description}
-                          {initialSmeData && smeForm.businessType !== initialSmeData.businessType &&
+                          {initialSmeData &&
+                            (smeForm.businessType !== initialSmeData.businessType || smeForm.businessSubType !== initialSmeData.businessSubType) &&
                             ' Saving changes the wording, journals, expense categories and report highlights across your workspace.'}
                         </p>
                       </div>
