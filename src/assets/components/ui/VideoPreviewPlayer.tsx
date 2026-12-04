@@ -147,9 +147,9 @@ export default function VideoPreviewPlayer({
 
   if (!info.isValid) {
     return (
-      <div className={`p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-900 ${className}`}>
+      <div className={`p-4 bg-amber-50 border border-amber-300 text-amber-900 ${className}`}>
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 border border-amber-200">
+          <div className="w-8 h-8 bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 border border-amber-300">
             <AlertCircle className="w-4 h-4" />
           </div>
           <div className="text-xs">
@@ -158,7 +158,7 @@ export default function VideoPreviewPlayer({
               Please provide a valid link from YouTube, Vimeo, Loom, or a direct MP4 video link.
             </p>
             {url && (
-              <p className="font-mono text-xs text-amber-700 mt-1 truncate bg-white/60 px-2 py-1 rounded border border-amber-200">
+              <p className="font-mono text-xs text-amber-700 mt-1 truncate bg-white px-2 py-1 border border-amber-300">
                 {url}
               </p>
             )}
@@ -169,19 +169,19 @@ export default function VideoPreviewPlayer({
   }
 
   return (
-    <div className={`rounded-xl overflow-hidden border border-slate-200/90 bg-slate-950 text-white shadow-sm flex flex-col ${className}`}>
+    <div className={`overflow-hidden border border-slate-400 bg-slate-950 text-white flex flex-col ${className}`}>
       {/* Top Header Bar */}
-      <div className="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3 text-xs">
+      <div className="px-3.5 py-2 bg-[#186f9f] flex items-center justify-between gap-3 text-sm">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-md bg-brand/20 text-brand flex items-center justify-center shrink-0 border border-brand/30">
+          <div className="w-6 h-6 bg-white/15 text-white flex items-center justify-center shrink-0">
             <Video className="w-3.5 h-3.5" />
           </div>
-          <span className="font-semibold text-slate-200 truncate">{title}</span>
+          <span className="font-semibold text-white truncate">{title}</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {showBadge && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-500/10 text-sky-400 border border-sky-500/20">
+            <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30">
               {info.providerName}
             </span>
           )}
@@ -191,7 +191,7 @@ export default function VideoPreviewPlayer({
               href={info.directUrl}
               target="_blank"
               rel="noreferrer"
-              className="p-1 text-slate-400 hover:text-white transition-colors"
+              className="p-1 text-white/80 hover:text-white transition-colors"
               title="Open video in new window"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -228,7 +228,7 @@ export default function VideoPreviewPlayer({
                 href={info.directUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-colors"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Watch Video</span>

@@ -12,7 +12,9 @@ import {
   ListChecks,
   Search,
   AlertCircle,
-  ArrowDownUp
+  ArrowDownUp,
+  Gauge,
+  HardHat
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -30,13 +32,17 @@ import autoTable from 'jspdf-autotable';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { toLocalInputDate, type CashFlowClass, type PnlClass } from '../lib/ledgerClassification';
-import { buildLedger, safeDate, type LedgerRow, type RowType } from '../lib/ledger';
+import { buildLedger, costOfSales, safeDate, type LedgerRow, type RowType } from '../lib/ledger';
 import { extraCostsByPurchase, purchaseUnitCosts } from '../lib/purchaseCosts';
-import { useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
+import { costOfSalesLabel, useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
 import { colors } from '../lib/tokens';
+import { ASSET_EARNING_MODELS, assetPerformance } from '../lib/assets';
+import { maintenanceByEquipment, nextServiceDue } from '../lib/maintenance';
+import { projectReport } from '../lib/projects';
+import { Link } from 'react-router-dom';
 
 type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
-export type ReportTab = 'pnl' | 'cashflow' | 'sales_journal' | 'purchases_cogs' | 'activity_log';
+export type ReportTab = 'pnl' | 'cashflow' | 'sales_journal' | 'purchases_cogs' | 'assets' | 'projects' | 'activity_log';
 type PaymentFilter = 'all' | 'settled' | 'unsettled';
 
 const TYPE_BADGE: Record<RowType, string> = {
@@ -51,7 +57,7 @@ const TYPE_BADGE: Record<RowType, string> = {
 const PNL_LABEL: Record<PnlClass, string> = {
   revenue: 'Revenue',
   other_income: 'Other income',
-  cogs: 'Cost of goods sold',
+  cogs: 'Cost of sales',
   opex: 'Operating expense',
   none: 'Not in P&L'
 };
@@ -93,8 +99,11 @@ type Totals = {
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : null);
 const perUnit = (amount: number, units: number) => (units > 0 ? formatRWF(Math.round(amount / units)) : null);
 
+/** Registered-asset figures for the period (from lib/assets.ts). */
+type AssetStats = { count: number; avgUtilisation: number | null };
+
 /** Computes the template's KPI list for the selected period. Missing inputs show a hint instead of a number. */
-const computeHighlights = (template: CategoryTemplate, t: Totals, operational: Record<string, unknown>) => {
+const computeHighlights = (template: CategoryTemplate, t: Totals, operational: Record<string, unknown>, assets: AssetStats, cosLabel: string) => {
   const details = (operational.sectorDetails || {}) as Record<string, unknown>;
   const employees = Number(operational.totalEmployees || 0) || Number(operational.fullTimeEmployees || 0) + Number(operational.partTimeEmployees || 0);
   return template.kpis.map((kpi) => {
@@ -109,7 +118,20 @@ const computeHighlights = (template: CategoryTemplate, t: Totals, operational: R
         break;
       case 'cogs_ratio':
         value = pct(t.cogs, t.revenue);
-        hint = 'Cost of goods sold ÷ revenue';
+        hint = `${cosLabel} ÷ revenue`;
+        break;
+      case 'revenue_per_asset': {
+        const units = assets.count || Number(details[kpi.field || ''] || 0);
+        value = perUnit(t.revenue, units);
+        if (!units) hint = 'Register your assets in Business Profile → Machinery & Equipment';
+        else if (assets.count) hint = `${assets.count} registered asset${assets.count === 1 ? '' : 's'}`;
+        break;
+      }
+      case 'asset_utilisation':
+        value = assets.avgUtilisation === null ? null : `${assets.avgUtilisation}%`;
+        hint = assets.count
+          ? 'Average share of days each asset was rented or used'
+          : 'Register your assets and link sales to them';
         break;
       case 'expense_ratio':
         value = pct(t.opex, t.revenue);
@@ -144,7 +166,7 @@ const signed = (row: LedgerRow) => (row.direction === 'in' ? row.amount : row.di
 
 export default function ReportsWorkspace() {
   const { activeSme, products } = useApp();
-  const { template } = useBusinessTemplate(activeSme.businessType);
+  const { template } = useBusinessTemplate(activeSme.businessType, activeSme.businessSubType);
   const [activeTab, setActiveTab] = useState<ReportTab>('pnl');
   const [period, setPeriod] = useState<Period>('month');
   const [from, setFrom] = useState(toLocalInputDate(periodStart('month')));
@@ -157,7 +179,11 @@ export default function ReportsWorkspace() {
   const [entryOrder, setEntryOrder] = useState<'newest' | 'oldest'>('newest');
 
   // Unified ledger: every money movement, classified (shared with the balance sheet).
-  const ledger = useMemo<LedgerRow[]>(() => buildLedger(activeSme, products), [activeSme, products]);
+  const ledger = useMemo<LedgerRow[]>(
+    () => buildLedger(activeSme, products, { tracksStock: template.tracksStock }),
+    [activeSme, products, template.tracksStock]
+  );
+  const cosLabel = costOfSalesLabel(template);
 
   const filteredByDate = useMemo(() => {
     const start = new Date(`${from}T00:00:00`);
@@ -165,11 +191,63 @@ export default function ReportsWorkspace() {
     return ledger.filter((row) => row.date >= start && row.date <= end);
   }, [ledger, from, to]);
 
+  // What each registered asset (vehicle, machine, property) earned and cost in the period.
+  const assetReport = useMemo(
+    () => assetPerformance(activeSme, new Date(`${from}T00:00:00`), new Date(`${to}T23:59:59.999`)),
+    [activeSme, from, to]
+  );
+  const serviceHistory = useMemo(() => maintenanceByEquipment(activeSme), [activeSme]);
+  const assetLinkedKeys = useMemo(() => {
+    const keys = new Set<string>();
+    assetReport.assets.forEach((a) => {
+      a.saleIds.forEach((id) => keys.add(`sale-${id}`));
+      a.cashOutIds.forEach((id) => {
+        keys.add(`cashout-${id}`);
+        keys.add(`cashout-${id}-exp`);
+      });
+    });
+    return keys;
+  }, [assetReport]);
+  const showAssetsTab = assetReport.assets.length > 0 || ASSET_EARNING_MODELS.has(template.revenueModel);
+
+  // Project profitability (lifetime to date, not limited to the period).
+  const projects = useMemo(() => projectReport(activeSme), [activeSme]);
+  const projectKeys = useMemo(() => {
+    const keys = new Set<string>();
+    projects.forEach((p) => {
+      p.saleIds.forEach((id) => keys.add(`sale-${id}`));
+      p.purchaseIds.forEach((id) => keys.add(`purchase-${id}`));
+      p.cashOutIds.forEach((id) => {
+        keys.add(`cashout-${id}`);
+        keys.add(`cashout-${id}-exp`);
+      });
+    });
+    return keys;
+  }, [projects]);
+  const projectTotals = useMemo(
+    () =>
+      projects.reduce(
+        (t, p) => ({
+          invoiced: t.invoiced + p.invoiced,
+          materials: t.materials + p.materials,
+          otherCosts: t.otherCosts + p.otherCosts,
+          profit: t.profit + p.profit,
+          outstanding: t.outstanding + p.outstanding,
+          retentionHeld: t.retentionHeld + p.retentionHeld
+        }),
+        { invoiced: 0, materials: 0, otherCosts: 0, profit: 0, outstanding: 0, retentionHeld: 0 }
+      ),
+    [projects]
+  );
+  const showProjectsTab = projects.length > 0 || template.revenueModel === 'project';
+
   const tabRows = (tab: ReportTab, rows: LedgerRow[]) => {
     if (tab === 'pnl') return rows.filter((r) => r.pnl !== 'none' || r.type === 'Sale');
     if (tab === 'cashflow') return rows.filter((r) => r.cashMoved);
     if (tab === 'sales_journal') return rows.filter((r) => r.type === 'Sale');
     if (tab === 'purchases_cogs') return rows.filter((r) => r.type === 'Purchase');
+    if (tab === 'assets') return rows.filter((r) => assetLinkedKeys.has(r.key));
+    if (tab === 'projects') return rows.filter((r) => projectKeys.has(r.key));
     return rows;
   };
 
@@ -186,7 +264,7 @@ export default function ReportsWorkspace() {
       );
     }
     return entryOrder === 'oldest' ? [...rows].reverse() : rows;
-  }, [filteredByDate, activeTab, typeFilter, paymentFilter, searchTerm, entryOrder]);
+  }, [filteredByDate, activeTab, typeFilter, paymentFilter, searchTerm, entryOrder, assetLinkedKeys, projectKeys]);
 
   // Financial statements for the selected period.
   const totals = useMemo(() => {
@@ -194,7 +272,7 @@ export default function ReportsWorkspace() {
     const sum = (list: LedgerRow[], pick: (r: LedgerRow) => number = (r) => r.amount) => list.reduce((s, r) => s + pick(r), 0);
 
     const revenue = sum(rows.filter((r) => r.pnl === 'revenue'));
-    const cogs = sum(rows.filter((r) => r.type === 'Sale'), (r) => r.cogs);
+    const cogs = sum(rows, costOfSales);
     const cogsMissingLines = sum(rows.filter((r) => r.type === 'Sale'), (r) => r.cogsMissingLines);
     const grossProfit = revenue - cogs;
     const opexRows = rows.filter((r) => r.pnl === 'opex');
@@ -245,17 +323,18 @@ export default function ReportsWorkspace() {
     };
   }, [filteredByDate]);
 
-  const highlights = useMemo(
-    () => computeHighlights(template, totals, (activeSme.operational || {}) as Record<string, unknown>),
-    [template, totals, activeSme.operational]
-  );
+  const highlights = useMemo(() => {
+    const count = assetReport.assets.length;
+    const avgUtilisation = count ? Math.round(assetReport.assets.reduce((s, a) => s + a.utilisation, 0) / count) : null;
+    return computeHighlights(template, totals, (activeSme.operational || {}) as Record<string, unknown>, { count, avgUtilisation }, cosLabel);
+  }, [template, totals, activeSme.operational, assetReport, cosLabel]);
 
   // Chart: P&L view per bucket (revenue, costs = COGS + opex, profit).
   const chartData = useMemo(() => {
     const buckets = new Map<string, { label: string; Revenue: number; Costs: number; Profit: number }>();
     filteredByDate.slice().reverse().forEach((row) => {
       const revenue = row.pnl === 'revenue' || row.pnl === 'other_income' ? row.amount : 0;
-      const costs = row.cogs + (row.pnl === 'opex' ? row.amount : 0);
+      const costs = costOfSales(row) + (row.pnl === 'opex' ? row.amount : 0);
       if (!revenue && !costs) return;
       let key: string;
       let label: string;
@@ -290,6 +369,12 @@ export default function ReportsWorkspace() {
     { id: 'cashflow', label: 'Cash Flow', icon: <ArrowDownLeft className="w-4 h-4" />, color: 'text-teal-600' },
     { id: 'sales_journal', label: template.journals.sales.label, icon: <ShoppingBag className="w-4 h-4" />, color: 'text-brand' },
     { id: 'purchases_cogs', label: template.tracksStock ? `${template.journals.purchases.label} & Stock Cost` : template.journals.purchases.label, icon: <Truck className="w-4 h-4" />, color: 'text-amber-600' },
+    ...(showAssetsTab
+      ? [{ id: 'assets' as const, label: 'Asset Performance', icon: <Gauge className="w-4 h-4" />, color: 'text-sky-700' }]
+      : []),
+    ...(showProjectsTab
+      ? [{ id: 'projects' as const, label: 'Projects', icon: <HardHat className="w-4 h-4" />, color: 'text-orange-700' }]
+      : []),
     { id: 'activity_log', label: 'Full Activity Log', icon: <ListChecks className="w-4 h-4" />, color: 'text-purple-600' }
   ];
   const activeTabLabel = tabsConfig.find((t) => t.id === activeTab)?.label || 'Report';
@@ -299,7 +384,7 @@ export default function ReportsWorkspace() {
     if (activeTab === 'pnl') {
       return [
         { label: 'Sales revenue', amount: totals.revenue },
-        { label: 'Cost of goods sold', amount: -totals.cogs },
+        { label: cosLabel, amount: -totals.cogs },
         { label: 'Gross profit', amount: totals.grossProfit, strong: true },
         ...totals.opexByCategory.map(([label, amount]) => ({ label, amount: -amount, indent: true })),
         { label: 'Total operating expenses', amount: -totals.opex },
@@ -326,20 +411,41 @@ export default function ReportsWorkspace() {
         { label: 'Total sales', amount: totals.revenue, strong: true },
         { label: 'Paid', amount: totals.revenue - totals.receivables, indent: true },
         { label: 'Not paid yet (owed by customers)', amount: totals.receivables, indent: true },
-        { label: 'Cost of goods sold', amount: -totals.cogs },
+        { label: cosLabel, amount: -totals.cogs },
         { label: 'Gross profit', amount: totals.grossProfit, strong: true }
       ];
     }
     if (activeTab === 'purchases_cogs') {
       return [
-        { label: 'Stock purchased in period', amount: totals.purchasesTotal, strong: true },
+        { label: template.tracksStock ? 'Stock purchased in period' : 'Materials & supplies bought', amount: totals.purchasesTotal, strong: true },
         { label: 'Paid', amount: totals.purchasesTotal - totals.payables, indent: true },
         { label: 'Not paid yet (owed to suppliers)', amount: totals.payables, indent: true },
-        { label: 'Cost of goods actually sold', amount: totals.cogs, strong: true }
+        { label: template.tracksStock ? `${cosLabel} (actually sold)` : cosLabel, amount: totals.cogs, strong: true }
+      ];
+    }
+    if (activeTab === 'assets') {
+      const t = assetReport.totals;
+      return [
+        { label: 'Revenue earned by assets', amount: t.revenue, strong: true },
+        { label: 'Maintenance', amount: -t.maintenanceCost, indent: true },
+        { label: 'Running costs charged to assets', amount: -t.runningCost, indent: true },
+        { label: 'Net earned by assets', amount: t.net, strong: true },
+        { label: 'Revenue not linked to an asset', amount: assetReport.unlinkedRevenue }
+      ];
+    }
+    if (activeTab === 'projects') {
+      const t = projectTotals;
+      return [
+        { label: 'Invoiced on projects (to date)', amount: t.invoiced, strong: true },
+        { label: 'Materials', amount: -t.materials, indent: true },
+        { label: 'Labour, hire & other project costs', amount: -t.otherCosts, indent: true },
+        { label: 'Project profit', amount: t.profit, strong: true },
+        { label: 'Still owed by clients', amount: t.outstanding },
+        { label: 'of which retention held by clients', amount: t.retentionHeld, indent: true }
       ];
     }
     return [];
-  }, [activeTab, totals]);
+  }, [activeTab, totals, assetReport, cosLabel, template.tracksStock, projectTotals]);
 
   // Real cost per product: purchase price + its share of extra costs (transport, loading…), for purchases in the period.
   const productCosts = useMemo(() => {
@@ -405,6 +511,36 @@ export default function ReportsWorkspace() {
     Margin_Percent: r.marginPct ?? ''
   }));
 
+  const assetExport = assetReport.assets.map((a) => ({
+    Asset: a.asset.name,
+    Category: a.asset.category || '',
+    Jobs: a.jobs,
+    Days_Used: a.daysUsed,
+    In_Use_Percent: a.utilisation,
+    Revenue_RWF: a.revenue,
+    Maintenance_RWF: a.maintenanceCost,
+    Running_Costs_RWF: a.runningCost,
+    Net_RWF: a.net,
+    Revenue_Per_Day_Used_RWF: a.daysUsed ? Math.round(a.revenue / a.daysUsed) : '',
+    Next_Service_Due: nextServiceDue(serviceHistory.get(a.asset.id)) || ''
+  }));
+
+  const projectExport = projects.map((p) => ({
+    Project: p.name,
+    Invoices: p.invoices,
+    Invoiced_RWF: p.invoiced,
+    Materials_RWF: p.materials,
+    Other_Costs_RWF: p.otherCosts,
+    Profit_RWF: p.profit,
+    Margin_Percent: p.margin ?? '',
+    Owed_By_Client_RWF: p.outstanding,
+    Retention_Held_RWF: p.retentionHeld,
+    Contract_Value_RWF: p.contractValue || '',
+    Billed_Percent: p.billedPct ?? '',
+    Work_Done_Percent: p.percentComplete ?? '',
+    Last_Stage: p.lastStage || ''
+  }));
+
   const fileBase = `${activeSme.name.replace(/\W+/g, '_')}_${activeTab}_${from}_${to}`;
   const exportRows = tabFiltered.map((row) => ({
     Date: toLocalInputDate(row.date),
@@ -429,6 +565,12 @@ export default function ReportsWorkspace() {
     }
     if (activeTab === 'purchases_cogs' && productCostExport.length) {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(productCostExport), 'Cost per product');
+    }
+    if (activeTab === 'assets' && assetReport.assets.length) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(assetExport), 'Per asset');
+    }
+    if (activeTab === 'projects' && projects.length) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(projectExport), 'Per project');
     }
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportRows), 'Entries');
     XLSX.writeFile(workbook, `${fileBase}.xlsx`);
@@ -466,6 +608,46 @@ export default function ReportsWorkspace() {
           r.realUnit.toLocaleString(),
           r.sellPrice ? r.sellPrice.toLocaleString() : '—',
           r.margin !== null ? `${r.margin.toLocaleString()} (${r.marginPct}%)` : '—'
+        ]),
+        styles: { fontSize: 7 },
+        headStyles: { fillColor: [24, 111, 159] }
+      });
+      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
+    }
+    if (activeTab === 'projects' && projects.length) {
+      autoTable(doc, {
+        startY,
+        head: [['Project', 'Invoiced', 'Materials', 'Other costs', 'Profit', 'Margin', 'Owed', 'Retention', 'Billed', 'Work done']],
+        body: projects.map((p) => [
+          p.name,
+          p.invoiced.toLocaleString(),
+          p.materials.toLocaleString(),
+          p.otherCosts.toLocaleString(),
+          p.profit.toLocaleString(),
+          p.margin === null ? '—' : `${p.margin}%`,
+          p.outstanding.toLocaleString(),
+          p.retentionHeld.toLocaleString(),
+          p.billedPct === null ? '—' : `${p.billedPct}%`,
+          p.percentComplete === null ? '—' : `${p.percentComplete}%`
+        ]),
+        styles: { fontSize: 7 },
+        headStyles: { fillColor: [24, 111, 159] }
+      });
+      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
+    }
+    if (activeTab === 'assets' && assetReport.assets.length) {
+      autoTable(doc, {
+        startY,
+        head: [['Asset', 'Jobs', 'Days used', 'In use', 'Revenue', 'Maintenance', 'Running costs', 'Net']],
+        body: assetReport.assets.map((a) => [
+          a.asset.name,
+          String(a.jobs),
+          String(a.daysUsed),
+          `${a.utilisation}%`,
+          a.revenue.toLocaleString(),
+          a.maintenanceCost.toLocaleString(),
+          a.runningCost.toLocaleString(),
+          a.net.toLocaleString()
         ]),
         styles: { fontSize: 7 },
         headStyles: { fillColor: [24, 111, 159] }
@@ -603,7 +785,7 @@ export default function ReportsWorkspace() {
           <div>
             <div className="stat-head">Gross profit</div>
             <div className={`stat-value !text-lg xl:!text-2xl 2xl:!text-3xl ${totals.grossProfit >= 0 ? '' : 'text-danger'}`}>{formatRWF(totals.grossProfit)}</div>
-            <div className="stat-hint">Margin {totals.grossMargin}% · cost of goods {formatRWF(totals.cogs)}</div>
+            <div className="stat-hint">Margin {totals.grossMargin}% · {cosLabel.toLowerCase()} {formatRWF(totals.cogs)}</div>
           </div>
           <div>
             <div className="stat-head">Net profit</div>
@@ -778,6 +960,169 @@ export default function ReportsWorkspace() {
           )}
           <p className="border-t border-slate-300 px-4 py-2 text-xs text-slate-600">
             Extra costs are spread over the items of each purchase by value. A negative margin means the product sells for less than it really costs.
+          </p>
+        </section>
+      )}
+
+      {/* Project profitability (projects tab) */}
+      {activeTab === 'projects' && (
+        <section className="cell-panel">
+          <div className="cell-title">
+            <h2>Per project</h2>
+            <small>All time to date · the period filter applies to the entries below</small>
+          </div>
+          {projects.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-slate-500">
+              No projects yet. Give each invoice a project name on the {template.journals.sales.label} form, and tag materials purchases and
+              site costs with the same project to see what each job really earns.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="cell-table min-w-[1150px]">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th className="text-right">Invoiced</th>
+                    <th className="text-right">Materials</th>
+                    <th className="text-right">Other costs</th>
+                    <th className="text-right">Profit</th>
+                    <th className="text-right">Margin</th>
+                    <th className="text-right">Owed by client</th>
+                    <th className="text-right">Contract · billed</th>
+                    <th className="text-right">Work done</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {projects.map((p) => (
+                    <tr key={p.name}>
+                      <td>
+                        <div className="font-semibold">{p.name}</div>
+                        <div className="text-xs text-slate-500">
+                          {p.invoices} invoice{p.invoices === 1 ? '' : 's'}
+                          {p.lastStage ? ` · last: ${p.lastStage}` : ''}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono">{formatRWF(p.invoiced)}</td>
+                      <td className="whitespace-nowrap text-right font-mono">{p.materials ? formatRWF(p.materials) : '—'}</td>
+                      <td className="whitespace-nowrap text-right font-mono">{p.otherCosts ? formatRWF(p.otherCosts) : '—'}</td>
+                      <td className={`whitespace-nowrap text-right font-mono font-bold ${p.profit < 0 ? 'text-danger' : 'text-ink'}`}>{formatRWF(p.profit)}</td>
+                      <td className={`text-right font-mono ${p.margin !== null && p.margin < 0 ? 'text-danger' : ''}`}>{p.margin === null ? '—' : `${p.margin}%`}</td>
+                      <td className="whitespace-nowrap text-right font-mono">
+                        {p.outstanding ? formatRWF(p.outstanding) : '—'}
+                        {p.retentionHeld > 0 && <div className="text-xs font-normal text-warning-ink">{formatRWF(p.retentionHeld)} retention</div>}
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono">
+                        {p.contractValue ? formatRWF(p.contractValue) : '—'}
+                        {p.billedPct !== null && (
+                          <div className={`text-xs font-normal ${p.billedPct > 100 ? 'text-danger' : 'text-slate-500'}`}>{p.billedPct}% billed</div>
+                        )}
+                      </td>
+                      <td className="text-right font-mono">
+                        {p.percentComplete === null ? '—' : `${p.percentComplete}%`}
+                        {p.percentComplete !== null && p.billedPct !== null && p.billedPct < p.percentComplete - 10 && (
+                          <div className="text-xs font-normal text-warning-ink">billing behind work</div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="!bg-brand-soft font-semibold">
+                    <td>Total</td>
+                    <td className="text-right font-mono">{formatRWF(projectTotals.invoiced)}</td>
+                    <td className="text-right font-mono">{formatRWF(projectTotals.materials)}</td>
+                    <td className="text-right font-mono">{formatRWF(projectTotals.otherCosts)}</td>
+                    <td className="text-right font-mono">{formatRWF(projectTotals.profit)}</td>
+                    <td />
+                    <td className="text-right font-mono">{formatRWF(projectTotals.outstanding)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="border-t border-slate-300 px-4 py-2 text-xs text-slate-600">
+            Profit = invoiced − materials − other project costs. Costs not tagged with a project (rent, office salaries…) stay in the overall
+            Profit &amp; Loss, so the sum of project profits is higher than net profit.
+          </p>
+        </section>
+      )}
+
+      {/* Per-asset performance (asset performance tab) */}
+      {activeTab === 'assets' && (
+        <section className="cell-panel">
+          <div className="cell-title">
+            <h2>Per asset</h2>
+            <small>{assetReport.periodDays} days · {from} → {to}</small>
+          </div>
+          {assetReport.assets.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-slate-500">
+              No assets registered yet. Add your vehicles, machines or properties in{' '}
+              <Link to="/profile" className="font-semibold text-info hover:underline">Business Profile → Machinery &amp; Equipment</Link>, then pick
+              the asset when you record a {template.terms.sale.toLowerCase()} or a running cost.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="cell-table min-w-[1100px]">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th className="text-right">{template.terms.sales}</th>
+                    <th className="text-right">Days used</th>
+                    <th className="text-right">In use</th>
+                    <th className="text-right">Revenue</th>
+                    <th className="text-right">Maintenance</th>
+                    <th className="text-right">Running costs</th>
+                    <th className="text-right">Net</th>
+                    <th className="text-right">Revenue / day used</th>
+                    <th>Next service</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {assetReport.assets.map((a) => {
+                    const next = nextServiceDue(serviceHistory.get(a.asset.id));
+                    const overdue = next ? new Date(`${next}T23:59:59`) < new Date() : false;
+                    return (
+                      <tr key={a.asset.id}>
+                        <td>
+                          <div className="font-semibold">{a.asset.name}</div>
+                          <div className="text-xs text-slate-500">
+                            {a.asset.category || 'Asset'}
+                            {a.lastUsed ? ` · last used ${a.lastUsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ' · not used in this period'}
+                          </div>
+                        </td>
+                        <td className="text-right font-mono">{a.jobs}</td>
+                        <td className="text-right font-mono">{a.daysUsed}</td>
+                        <td className="text-right font-mono">
+                          <span className={a.utilisation >= 60 ? 'font-semibold text-success' : a.utilisation < 25 ? 'text-warning-ink' : ''}>
+                            {a.utilisation}%
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap text-right font-mono">{formatRWF(a.revenue)}</td>
+                        <td className="whitespace-nowrap text-right font-mono">{a.maintenanceCost ? formatRWF(a.maintenanceCost) : '—'}</td>
+                        <td className="whitespace-nowrap text-right font-mono">{a.runningCost ? formatRWF(a.runningCost) : '—'}</td>
+                        <td className={`whitespace-nowrap text-right font-mono font-bold ${a.net < 0 ? 'text-danger' : 'text-ink'}`}>{formatRWF(a.net)}</td>
+                        <td className="whitespace-nowrap text-right font-mono text-slate-600">{a.daysUsed ? formatRWF(Math.round(a.revenue / a.daysUsed)) : '—'}</td>
+                        <td className={`whitespace-nowrap text-xs ${overdue ? 'font-semibold text-danger' : 'text-slate-600'}`}>
+                          {next ? `${next}${overdue ? ' (overdue)' : ''}` : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="!bg-brand-soft font-semibold">
+                    <td>Total</td>
+                    <td colSpan={3} />
+                    <td className="text-right font-mono">{formatRWF(assetReport.totals.revenue)}</td>
+                    <td className="text-right font-mono">{formatRWF(assetReport.totals.maintenanceCost)}</td>
+                    <td className="text-right font-mono">{formatRWF(assetReport.totals.runningCost)}</td>
+                    <td className="text-right font-mono">{formatRWF(assetReport.totals.net)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="border-t border-slate-300 px-4 py-2 text-xs text-slate-600">
+            &ldquo;In use&rdquo; is days rented or used ÷ days in the period. Link {template.terms.sales.toLowerCase()} to an asset on the sales form, and fuel,
+            insurance or repairs with &ldquo;Charge to an asset&rdquo; on Cash Out. Maintenance comes from &ldquo;Equipment Maintenance&rdquo; payments.
           </p>
         </section>
       )}

@@ -14,7 +14,7 @@
  */
 import type { Application } from '../context/AppContext';
 import type { ProductItem, SmeProfile } from './mockData';
-import { buildCostLookup, buildLedger, safeDate, type LedgerRow } from './ledger';
+import { buildCostLookup, buildLedger, costOfSales, safeDate, type LedgerRow } from './ledger';
 
 export interface BalanceSheetEquipment {
   id: string;
@@ -149,15 +149,17 @@ export interface BalanceSheetInput {
   /** Cash the business had before it started recording activities in Elevata. */
   openingCash?: number;
   asOf?: Date;
+  /** False for service businesses (purchases are expensed, no stock on the balance sheet). */
+  tracksStock?: boolean;
 }
 
 const sum = <T,>(list: T[], pick: (item: T) => number) => list.reduce((s, item) => s + (pick(item) || 0), 0);
 const byCategory = (rows: LedgerRow[], type: LedgerRow['type'], category: string) =>
   rows.filter((r) => r.type === type && (r.category || '').trim().toLowerCase() === category.toLowerCase());
 
-export const buildBalanceSheet = ({ sme, products, applications = [], equipment, openingCash = 0, asOf = new Date() }: BalanceSheetInput): BalanceSheet => {
+export const buildBalanceSheet = ({ sme, products, applications = [], equipment, openingCash = 0, asOf = new Date(), tracksStock = true }: BalanceSheetInput): BalanceSheet => {
   const warnings: string[] = [];
-  const rows = buildLedger(sme, products).filter((r) => r.date.getTime() <= asOf.getTime());
+  const rows = buildLedger(sme, products, { tracksStock }).filter((r) => r.date.getTime() <= asOf.getTime());
 
   // ---- Loans from Elevata lenders ----
   const loans: LoanPosition[] = applications.filter(isDisbursedLoan).map((app) => {
@@ -205,8 +207,9 @@ export const buildBalanceSheet = ({ sme, products, applications = [], equipment,
   const stock = products?.length
     ? products.map((p) => ({ qty: Number(p.stockQuantity || 0), cost: costOf(p.id, p.name) }))
     : (sme.inventoryItems || []).map((i) => ({ qty: Number(i.stockLevel || 0), cost: costOf(i.id, i.name) }));
-  const inventory = Math.round(sum(stock, (s) => s.qty * s.cost));
-  const stockWithoutCost = stock.filter((s) => s.qty > 0 && !s.cost).length;
+  // Service businesses expense materials when bought, so nothing is carried as stock.
+  const inventory = tracksStock ? Math.round(sum(stock, (s) => s.qty * s.cost)) : 0;
+  const stockWithoutCost = tracksStock ? stock.filter((s) => s.qty > 0 && !s.cost).length : 0;
   if (stockWithoutCost > 0) warnings.push(`${stockWithoutCost} product(s) in stock have no cost price, so stock is undervalued. Add cost prices in Business Activities.`);
 
   // ---- Machinery & equipment ----
@@ -231,7 +234,7 @@ export const buildBalanceSheet = ({ sme, products, applications = [], equipment,
 
   // ---- Profit kept in the business (all time to the date) ----
   const revenue = sum(rows.filter((r) => r.pnl === 'revenue'), (r) => r.amount);
-  const cogs = sum(rows.filter((r) => r.type === 'Sale'), (r) => r.cogs);
+  const cogs = sum(rows, costOfSales);
   const opex = sum(rows.filter((r) => r.pnl === 'opex'), (r) => r.amount);
   const otherIncome = sum(rows.filter((r) => r.pnl === 'other_income'), (r) => r.amount);
   const retainedProfit = Math.round(revenue - cogs - opex + otherIncome - depreciation - interestPaid);

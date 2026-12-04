@@ -1,4 +1,5 @@
 ﻿import { useState, useMemo, useEffect } from 'react';
+import { matchesOpportunitySectors, businessSectorLabel } from '../lib/categoryTemplate';
 import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { useNavigate } from 'react-router-dom';
@@ -937,8 +938,8 @@ export default function BankerApplications() {
                             {
                               factor: 'Target Sector',
                               req: selectedOpp.sectors.join(', '),
-                              val: selectedSme.sector,
-                              pass: selectedOpp.sectors.includes(selectedSme.sector)
+                              val: businessSectorLabel(selectedSme),
+                              pass: matchesOpportunitySectors(selectedOpp.sectors, selectedSme)
                             },
                             {
                               factor: 'Min Monthly Turnover',

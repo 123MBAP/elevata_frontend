@@ -10,8 +10,6 @@ interface CreateProductModalProps {
     name: string;
     description?: string;
     unit: string;
-    unitPrice: number;
-    costPrice?: number;
     stockQuantity: number;
     reorderLevel?: number;
     category?: string;
@@ -32,27 +30,17 @@ export const UNIT_OPTIONS: { value: MeasurementUnit; label: string; desc: string
   { value: 'pairs', label: 'Pairs (pr)', desc: 'Footwear, garments, gloves' },
 ];
 
-export const CATEGORY_OPTIONS = [
-  'General Merchandise',
-  'Food & Groceries',
-  'Agriculture & Produce',
-  'Building & Hardware',
-  'Textiles & Garments',
-  'Beverages & Liquids',
-  'Automotive & Spares',
-  'Electronics & Tools',
-  'Chemicals & Cleaning'
-];
+/** Three stock types: bought to resell, used in production, or produced to sell. */
+export const CATEGORY_OPTIONS = ['Goods for Resale', 'Raw Materials', 'Finished Products'];
+export const DEFAULT_CATEGORY = CATEGORY_OPTIONS[0];
 
 export default function CreateProductModal({ isOpen, onClose, onSubmit }: CreateProductModalProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [unit, setUnit] = useState<MeasurementUnit>('kgs');
-  const [unitPrice, setUnitPrice] = useState<number | ''>('');
-  const [costPrice, setCostPrice] = useState<number | ''>('');
   const [stockQuantity, setStockQuantity] = useState<number | ''>('');
   const [reorderLevel, setReorderLevel] = useState<number | ''>(10);
-  const [category, setCategory] = useState('General Merchandise');
+  const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,11 +56,6 @@ export default function CreateProductModal({ isOpen, onClose, onSubmit }: Create
       return;
     }
 
-    if (unitPrice === '' || Number(unitPrice) < 0) {
-      setError('Please provide a valid price per unit.');
-      return;
-    }
-
     if (stockQuantity === '' || Number(stockQuantity) < 0) {
       setError('Please provide a valid initial quantity.');
       return;
@@ -84,8 +67,6 @@ export default function CreateProductModal({ isOpen, onClose, onSubmit }: Create
         name: name.trim(),
         description: description.trim() || undefined,
         unit,
-        unitPrice: Number(unitPrice),
-        costPrice: costPrice !== '' ? Number(costPrice) : undefined,
         stockQuantity: Number(stockQuantity),
         reorderLevel: reorderLevel !== '' ? Number(reorderLevel) : 5,
         category
@@ -95,11 +76,9 @@ export default function CreateProductModal({ isOpen, onClose, onSubmit }: Create
       setName('');
       setDescription('');
       setUnit('kgs');
-      setUnitPrice('');
-      setCostPrice('');
       setStockQuantity('');
       setReorderLevel(10);
-      setCategory('General Merchandise');
+      setCategory(DEFAULT_CATEGORY);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create product. Please try again.');
@@ -111,14 +90,14 @@ export default function CreateProductModal({ isOpen, onClose, onSubmit }: Create
   return (
     <ProductFormModal
       title="New master product"
-      subtitle="Add a product with its unit, price and opening stock"
+      subtitle="Add a product with its unit and opening stock. Cost comes from your purchases; price is set at each sale."
       icon={PackagePlus}
       stockLabel="Opening stock"
-      valuationLabel="Opening inventory value"
       submitLabel="Create product"
       savingLabel="Saving…"
-      values={{ name, description, unit, unitPrice, costPrice, stockQuantity, reorderLevel, category }}
-      setters={{ setName, setDescription, setUnit, setUnitPrice, setCostPrice, setStockQuantity, setReorderLevel, setCategory }}
+      showPricing={false}
+      values={{ name, description, unit, unitPrice: '', costPrice: '', stockQuantity, reorderLevel, category }}
+      setters={{ setName, setDescription, setUnit, setUnitPrice: () => {}, setCostPrice: () => {}, setStockQuantity, setReorderLevel, setCategory }}
       unitOptions={UNIT_OPTIONS}
       categoryOptions={CATEGORY_OPTIONS}
       error={error}

@@ -29,6 +29,11 @@ export const CASH_IN_REASONS: { value: string; label: string; classification: Cl
   { value: 'Other inflow', label: 'Other income', classification: { pnl: 'other_income', cashFlow: 'operating' } }
 ];
 
+/** Client payments on a project (advance, installments) — recorded from Projects, not offered on the Cash In form. */
+export const PROJECT_PAYMENT_CATEGORY = 'Project payment';
+
+const PROJECT_PAYMENT_CLASS: Classification = { pnl: 'revenue', cashFlow: 'operating', note: 'Client payment on a project' };
+
 /** Categories offered on the Cash Out form. */
 export const CASH_OUT_CATEGORIES: { value: string; label: string; group: 'expense' | 'non_expense'; classification: Classification }[] = [
   { value: 'Utilities', label: 'Utilities (water, power, internet)', group: 'expense', classification: { pnl: 'opex', cashFlow: 'operating' } },
@@ -51,7 +56,9 @@ const cashInIndex = new Map(CASH_IN_REASONS.map((r) => [r.value.toLowerCase(), r
 const cashOutIndex = new Map(CASH_OUT_CATEGORIES.map((c) => [c.value.toLowerCase(), c.classification]));
 
 export const classifyCashIn = (category?: string): Classification =>
-  cashInIndex.get((category || '').trim().toLowerCase()) || { pnl: 'other_income', cashFlow: 'operating' };
+  (category || '').trim().toLowerCase() === PROJECT_PAYMENT_CATEGORY.toLowerCase()
+    ? PROJECT_PAYMENT_CLASS
+    : cashInIndex.get((category || '').trim().toLowerCase()) || { pnl: 'other_income', cashFlow: 'operating' };
 
 export const classifyCashOut = (category?: string): Classification =>
   cashOutIndex.get((category || '').trim().toLowerCase()) || { pnl: 'opex', cashFlow: 'operating' };

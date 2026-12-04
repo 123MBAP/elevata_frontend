@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { StatusBadge } from '../assets/components/ui';
 import { colors } from '../lib/tokens';
+import { businessSectorLabel } from '../lib/categoryTemplate';
 
 export type BankerTab = 'portfolio' | 'pipeline' | 'monitoring' | 'sectoral';
 
@@ -49,7 +50,8 @@ export default function BankOfficerDashboard() {
   const {
     smes,
     selectedSmeId,
-    setSelectedSmeId
+    setSelectedSmeId,
+    refreshBusinessData
   } = useApp();
 
   const navigate = useNavigate();
@@ -58,7 +60,6 @@ export default function BankOfficerDashboard() {
   const [sectorFilter, setSectorFilter] = useState('all');
   const [riskFilter, setRiskFilter] = useState('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isRequestingAudit, setIsRequestingAudit] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'danger' | 'warning' | 'info'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'danger' | 'warning' | 'info', text: string) => {
@@ -68,10 +69,14 @@ export default function BankOfficerDashboard() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
+    try {
+      await refreshBusinessData();
       showToast('success', 'Portfolio data and borrower risk scores refreshed.');
-    }, 700);
+    } catch {
+      showToast('danger', 'Could not refresh the portfolio. Try again.');
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const portfolioStats = useMemo(() => {
@@ -86,12 +91,14 @@ export default function BankOfficerDashboard() {
 
   const filteredSmes = useMemo(() => {
     return smes.filter(sme => {
+      const q = searchTerm.toLowerCase();
+      const sectorName = businessSectorLabel(sme);
       const matchesSearch =
-        sme.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sme.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (sme.ownerName && sme.ownerName.toLowerCase().includes(searchTerm.toLowerCase()));
+        sme.name.toLowerCase().includes(q) ||
+        sectorName.toLowerCase().includes(q) ||
+        (sme.ownerName && sme.ownerName.toLowerCase().includes(q));
 
-      const matchesSector = sectorFilter === 'all' || sme.sector === sectorFilter;
+      const matchesSector = sectorFilter === 'all' || sectorName === sectorFilter;
 
       let matchesRisk = true;
       if (riskFilter === 'high') matchesRisk = sme.healthScore < 60;
@@ -109,7 +116,7 @@ export default function BankOfficerDashboard() {
   const sectorChartData = useMemo(() => {
     const sectorMap = new Map<string, { name: string; count: number; totalCapacity: number; avgHealth: number; totalScore: number }>();
     smes.forEach(sme => {
-      const s = sme.sector || 'General';
+      const s = businessSectorLabel(sme);
       if (!sectorMap.has(s)) {
         sectorMap.set(s, { name: s, count: 0, totalCapacity: 0, avgHealth: 0, totalScore: 0 });
       }
@@ -123,13 +130,6 @@ export default function BankOfficerDashboard() {
   }, [smes]);
 
   const handleApplications = () => navigate('/banker/applications');
-  const handleAudit = () => {
-    setIsRequestingAudit(true);
-    setTimeout(() => {
-      setIsRequestingAudit(false);
-      showToast('info', `Field-audit assignment requested for ${highlightedSme?.name || 'SME'}. Inspection task logged.`);
-    }, 900);
-  };
   const handleMonitor = () => navigate('/banker/monitoring');
 
   const scoreColor = (s: number) =>
@@ -294,7 +294,7 @@ export default function BankOfficerDashboard() {
                   </tr>
                 ) : filteredSmes.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500">No SMEs match these filters.</td>
+                    <td colSpan={5} className="py-8 text-center text-slate-500">{smes.length === 0 ? 'No businesses in your portfolio yet.' : 'No SMEs match these filters.'}</td>
                   </tr>
                 ) : (
                   filteredSmes.map((sme) => {
@@ -303,7 +303,7 @@ export default function BankOfficerDashboard() {
                       <tr key={sme.id} onClick={() => setSelectedSmeId(sme.id)} className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}>
                         <td>
                           <div className="font-semibold">{sme.name}</div>
-                          <div className="text-xs text-slate-500">{sme.sector} · {sme.ownerName || 'Business owner'}</div>
+                          <div className="text-xs text-slate-500">{businessSectorLabel(sme)}{sme.ownerName ? ` · ${sme.ownerName}` : ''}</div>
                         </td>
                         <td className="min-w-[140px]">
                           <div className="flex items-center gap-2">
@@ -353,7 +353,7 @@ export default function BankOfficerDashboard() {
               <div className="border-b border-slate-300 bg-brand-soft px-4 py-3">
                 <div className="truncate text-base font-bold text-brand-strong">{highlightedSme.name}</div>
                 <div className="text-sm text-body">
-                  {highlightedSme.sector} · Health{' '}
+                  {businessSectorLabel(highlightedSme)} · Health{' '}
                   <strong className="font-mono" style={{ color: scoreColor(highlightedSme.healthScore) }}>{highlightedSme.healthScore}/100</strong>
                 </div>
               </div>
@@ -361,22 +361,14 @@ export default function BankOfficerDashboard() {
                 <div><dt>Borrowing capacity</dt><dd className="font-mono text-success">{formatRWF(highlightedSme.borrowingCapacity)}</dd></div>
                 <div><dt>Operating balance</dt><dd className="font-mono">{formatRWF(highlightedSme.currentBalance)}</dd></div>
                 <div><dt>Active debt</dt><dd className="font-mono text-danger">{formatRWF(highlightedSme.loanDetails?.outstandingAmount || 0)}</dd></div>
-                <div><dt>Contact</dt><dd className="truncate">{highlightedSme.email || 'Registered contact'}</dd></div>
+                <div><dt>Contact</dt><dd className="truncate">{highlightedSme.email || '—'}</dd></div>
               </dl>
               <div className="mt-auto grid">
                 <button type="button" onClick={handleApplications} className="cell-btn cell-btn-primary border-b border-white/40">
                   <Check /> Review financing applications
                 </button>
-                <button type="button" onClick={handleMonitor} className="cell-btn cell-btn-primary !shadow-none border-b border-slate-300">
+                <button type="button" onClick={handleMonitor} className="cell-btn cell-btn-primary !shadow-none">
                   <Eye /> Monitor financial health
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAudit}
-                  disabled={isRequestingAudit}
-                  className="cell-btn cell-btn-warning !shadow-none disabled:opacity-60"
-                >
-                  <FileSearch /> {isRequestingAudit ? 'Requesting audit…' : 'Request verification audit'}
                 </button>
               </div>
             </>

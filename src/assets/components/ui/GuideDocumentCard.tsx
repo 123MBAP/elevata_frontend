@@ -96,55 +96,55 @@ export default function GuideDocumentCard({
   };
 
   return (
-    <div className={`p-4 rounded-xl bg-white border border-line shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all hover:border-brand/50 ${className}`}>
-      <div className="flex items-center gap-3.5 min-w-0">
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${typeInfo.color}`}>
-          {typeInfo.icon}
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="block truncate text-sm font-semibold text-ink">
-              {document.name}
-            </span>
-            <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-semibold ${typeInfo.color}`}>
-              {typeInfo.badge}
-            </span>
-          </div>
-          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-            <span>{formatFileSize(document.size)}</span>
-            <span>•</span>
-            <span className="text-emerald-700 font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              Verified Guide Document
-            </span>
-          </div>
+    <div className={`flex flex-col items-stretch border border-slate-400 bg-white sm:flex-row ${className}`}>
+      {/* Type cell */}
+      <div className={`flex shrink-0 items-center justify-center gap-2 border-b px-4 py-3 sm:w-24 sm:flex-col sm:gap-1 sm:border-b-0 sm:border-r ${typeInfo.color}`}>
+        {typeInfo.icon}
+        <span className="text-xs font-bold">{typeInfo.badge}</span>
+      </div>
+
+      {/* Name cell */}
+      <div className="min-w-0 flex-1 px-4 py-3">
+        <span className="block truncate text-sm font-semibold text-ink" title={document.name}>
+          {document.name}
+        </span>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+          <span className="font-mono">{formatFileSize(document.size)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="flex items-center gap-1 font-semibold text-success">
+            <CheckCircle2 className="h-3 w-3" />
+            Verified guide document
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-        {(document.fileData || document.url) && (
-          <button
-            type="button"
-            onClick={handleDownloadOrOpen}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-brand shadow-sm transition hover:border-brand-line hover:bg-brand-soft"
-            title="Download or view official guide document"
-          >
-            {document.fileData ? <Download className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
-            <span>{document.fileData ? 'Download Guide' : 'Open Document'}</span>
-          </button>
-        )}
-
-        {isEditable && onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-danger hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
-            title="Remove guide document"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+      {/* Action cells */}
+      {((document.fileData || document.url) || (isEditable && onRemove)) && (
+        <div className="flex shrink-0 items-stretch border-t border-slate-300 sm:border-l sm:border-t-0">
+          {(document.fileData || document.url) && (
+            <button
+              type="button"
+              onClick={handleDownloadOrOpen}
+              className="cell-btn cell-btn-primary flex-1"
+              title="Download or view the guide document"
+            >
+              {document.fileData ? <Download /> : <ExternalLink />}
+              {document.fileData ? 'Download' : 'Open'}
+            </button>
+          )}
+          {isEditable && onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="cell-btn cell-btn-danger"
+              title="Remove guide document"
+              aria-label="Remove guide document"
+            >
+              <Trash2 />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

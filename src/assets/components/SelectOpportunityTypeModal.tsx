@@ -8,7 +8,6 @@ import {
   Layers,
   ShieldCheck
 } from 'lucide-react';
-import { Button } from './ui/button';
 
 export type OpportunityType = 'loan' | 'grant' | 'fintech' | 'equity' | 'agricultural_loan' | 'guarantee';
 
@@ -87,31 +86,29 @@ export default function SelectOpportunityTypeModal({
       className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-modal">
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-5">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-              <Layers className="h-5 w-5" />
-            </span>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="select-opp-type-title"
+        className="square-cells flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal"
+      >
+        {/* Title bar */}
+        <div className="cell-title shrink-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Layers className="h-5 w-5 shrink-0" />
             <div className="min-w-0">
-              <h3 className="truncate text-lg font-semibold text-ink">What would you like to publish?</h3>
-              <p className="truncate text-sm text-slate-500">Pick the type of program — you'll fill in the details next.</p>
+              <h3 id="select-opp-type-title" className="truncate">What would you like to publish?</h3>
+              <p className="truncate">Pick the type of program. You'll fill in the details next.</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-surface hover:text-ink"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose} className="cell-btn cell-btn-light cell-btn-sm" aria-label="Close">
+            <X />
           </button>
         </div>
 
-        {/* Type cards */}
-        <div className="flex-1 overflow-y-auto bg-surface p-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Type grid: every option is a cell */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="grid grid-cols-1 gap-px bg-slate-300 sm:grid-cols-2">
             {opportunityTypes.map((item) => {
               const Icon = item.icon;
               return (
@@ -119,19 +116,19 @@ export default function SelectOpportunityTypeModal({
                   key={item.type}
                   type="button"
                   onClick={() => onSelectType(item.type, item.category)}
-                  className="group flex items-start gap-4 rounded-xl border border-line bg-white p-4 text-left shadow-card transition hover:border-brand hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                  className="group flex flex-col bg-white text-left transition-colors hover:bg-[#eaf5fb] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_#2998d6]"
                 >
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-base font-semibold text-ink group-hover:text-brand">{item.title}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand" />
+                  <span className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+                    <span className={`flex size-9 shrink-0 items-center justify-center ${item.tone}`}>
+                      <Icon className="h-4 w-4" />
                     </span>
-                    <span className="mt-0.5 block text-xs font-medium text-slate-500">{item.badge}</span>
-                    <span className="mt-2 block text-sm leading-relaxed text-body">{item.desc}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink group-hover:text-brand-strong">{item.title}</span>
+                      <span className="block text-xs font-medium text-slate-600">{item.badge}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand" />
                   </span>
+                  <span className="block px-4 py-3 text-sm leading-relaxed text-body">{item.desc}</span>
                 </button>
               );
             })}
@@ -139,10 +136,10 @@ export default function SelectOpportunityTypeModal({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end border-t border-line bg-white px-6 py-4">
-          <Button variant="secondary" onClick={onClose}>
+        <div className="flex shrink-0 justify-end border-t border-slate-400 bg-white">
+          <button type="button" onClick={onClose} className="cell-btn cell-btn-white border-l border-slate-300">
             Cancel
-          </Button>
+          </button>
         </div>
       </div>
     </div>

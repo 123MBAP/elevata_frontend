@@ -1395,3 +1395,136 @@ input.auth-input:autofill:active {
     border: 1px solid #cbd5e1 !important;
     background: #fff !important;
 }
+
+/* =========================================================================
+   Cell-based building blocks used by the Opportunity Publisher family
+   .cell-tabs       tab strip where every tab is a cell (aria-selected = active)
+   .cell-subtitle   light section band inside a cell panel
+   .cell-body       padded text block inside a cell panel
+   .cell-chip       square tag
+   .cell-stats-compact  KPI strip for long values (money, dates)
+   ========================================================================= */
+.cell-tabs {
+    display: flex;
+    overflow-x: auto;
+    background: #eaf5fb;
+    border-bottom: 1px solid #94a3b8;
+    scrollbar-width: none;
+}
+.cell-tabs::-webkit-scrollbar { display: none; }
+.cell-tabs > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    white-space: nowrap;
+    border-right: 1px solid #cbd5e1;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+.cell-tabs > button svg { width: 1rem; height: 1rem; }
+.cell-tabs > button:hover { background: #d9ecf8; color: #186f9f; }
+.cell-tabs > button[aria-selected='true'] { background: #2998d6; color: #ffffff; }
+
+.cell-subtitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 1rem;
+    background: #eaf5fb;
+    border-bottom: 1px solid #b9dcf0;
+    border-left: 4px solid #2998d6;
+    color: #186f9f;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+.cell-subtitle svg { width: 1rem; height: 1rem; }
+
+.cell-body { padding: 0.9rem 1rem; color: #0f172a; font-size: 14px; line-height: 1.6; }
+
+.cell-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid #94a3b8;
+    background: #ffffff;
+    color: #186f9f;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.cell-chip svg { width: 0.85rem; height: 0.85rem; }
+
+.cell-stats-compact .stat-head { font-size: 13px; padding: 0.45rem 0.6rem; }
+.cell-stats-compact .stat-value { font-size: 1.15rem; padding: 0.75rem 0.6rem; }
+
+/* Row forms and tables inside square dialogs lose their rounded card look */
+.square-cells :is(.ebm-form, .ebm-table, .ebm-totalbar) {
+    border-radius: 0 !important;
+    box-shadow: none;
+    border-color: #94a3b8;
+}
+
+/* =========================================================================
+   Publish-opportunity wizard (.pub-form): cell-based overrides
+   ========================================================================= */
+.pub-form :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 0 !important; }
+.pub-form .shadow-card, .pub-form .shadow-sm { box-shadow: none !important; }
+.pub-form :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select, textarea) {
+    border-radius: 0 !important;
+}
+.pub-form :is(input, select, textarea):focus {
+    border-color: #2998d6;
+    box-shadow: inset 0 0 0 1px #2998d6 !important;
+}
+/* Section cards -> cell panels with a solid title bar */
+.pub-form main .rounded-xl.shadow-card:has(> .border-b.pb-4:first-child) { border-color: #94a3b8; }
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child {
+    background: #186f9f;
+    border-left: 0;
+    border-bottom: 0;
+}
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child :is(h2, h3) { color: #ffffff !important; font-size: 1.05rem; }
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child p { color: rgb(255 255 255 / 0.85) !important; }
+.pub-form main .rounded-xl.shadow-card > .border-b.pb-4:first-child svg { color: #ffffff !important; }
+/* Inner boxes read as cells */
+.pub-form main .border-slate-200,
+.pub-form main .border-line { border-color: #cbd5e1; }
+
+/* =========================================================================
+   Live training stage (.delivery-cells): square panels, cell title bar.
+   The stage stays dark; only shapes and the top bar change.
+   ========================================================================= */
+.delivery-cells :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 0 !important; }
+.delivery-cells > header {
+    background: #186f9f !important;
+    border-bottom-color: #1f85be !important;
+}
+.delivery-cells > header .text-slate-400 { color: rgb(255 255 255 / 0.8) !important; }
+
+/* =========================================================================
+   Business profile: read mode vs edit mode
+   .profile-fieldset   wraps a form's fields; `disabled` locks them all
+   .profile-readonly   locked fields read as plain values, not greyed boxes
+   ========================================================================= */
+.profile-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-readonly :is(input, select, textarea):disabled {
+    opacity: 1;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a;
+    background-color: #ffffff !important;
+    cursor: default;
+}
+.profile-readonly select:disabled { background-image: none !important; }
+.profile-readonly :is(input, textarea):disabled::placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+}
+.profile-readonly :is(input[type='checkbox'], input[type='radio']):disabled { cursor: default; }
+/* Buttons that only edit (add/remove rows, "use my location") stay visible but clearly inactive */
+.profile-readonly button:disabled { opacity: 0.45; cursor: not-allowed; }
