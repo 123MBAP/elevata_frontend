@@ -29,7 +29,9 @@ interface ProductFormModalProps {
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
   stockLabel: string;            // "Initial stock" / "Current stock"
-  valuationLabel: string;        // "Initial inventory value" / "Updated inventory value"
+  valuationLabel?: string;       // "Updated inventory value" (only shown with pricing)
+  /** Show the selling / cost price fields and valuation bar. Off when creating: cost comes from purchases. */
+  showPricing?: boolean;
   submitLabel: string;
   savingLabel: string;
   values: ProductFormValues;
@@ -50,7 +52,8 @@ export default function ProductFormModal({
   subtitle,
   icon: Icon,
   stockLabel,
-  valuationLabel,
+  valuationLabel = 'Inventory value',
+  showPricing = true,
   submitLabel,
   savingLabel,
   values: v,
@@ -191,11 +194,12 @@ export default function ProductFormModal({
                 </div>
               </div>
 
+              {showPricing && (<>
               {/* Pricing */}
               <div className="ebm-form" data-title="Pricing (RWF)">
                 <div>
                   <label className="accounting-label">
-                    Selling price per {v.unit} <span className="text-danger">*</span>
+                    Selling price per {v.unit}
                   </label>
                   <input
                     type="number"
@@ -203,9 +207,8 @@ export default function ProductFormModal({
                     min="0"
                     value={v.unitPrice}
                     onChange={(e) => s.setUnitPrice(toNumberOrEmpty(e.target.value))}
-                    placeholder="e.g. 1500"
+                    placeholder="e.g. 1500 (optional)"
                     className="font-mono"
-                    required
                   />
                 </div>
                 <div>
@@ -239,6 +242,7 @@ export default function ProductFormModal({
                 </div>
                 <span className="shrink-0 font-mono font-bold text-brand-strong">{formatRWF(totalValue)}</span>
               </div>
+              </>)}
             </div>
 
             {/* Footer */}

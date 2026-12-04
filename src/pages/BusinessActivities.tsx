@@ -65,8 +65,12 @@ import {
   CheckCircle,
   AlertCircle,
   Bell,
-  Users
+  Users,
+  Briefcase
 } from 'lucide-react';
+import ProjectsWorkspace from '../assets/components/ProjectsWorkspace';
+import ProjectLinkPicker from '../assets/components/ProjectLinkPicker';
+import { useProjects, type ProjectLink } from '../lib/projectsApi';
 
 export const UNIT_SELECT_OPTIONS = [
   { value: 'pcs', label: 'pcs (Pieces)' },
@@ -83,7 +87,7 @@ export const UNIT_SELECT_OPTIONS = [
   { value: 'other', label: 'other (Custom)' }
 ];
 
-export type ActivityTab = 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'other';
+export type ActivityTab = 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'projects' | 'other';
 
 interface BusinessActivitiesProps {
   defaultTab?: ActivityTab | 'expenses';
@@ -135,6 +139,12 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // Normalize initial tab (treat legacy 'expenses' as 'cash_out')
   const initialTab: ActivityTab = (urlTab === 'expenses' ? 'cash_out' : (urlTab as ActivityTab)) || (defaultTab === 'expenses' ? 'cash_out' : defaultTab) || 'sales';
   const [activeTab, setActiveTab] = useState<ActivityTab>(initialTab);
+
+  // Client projects: their own tab, and the open ones can be linked from purchases and expenses.
+  const projectsState = useProjects();
+  const openProjects = projectsState.open;
+  // Invoice "project" suggestions: open projects first, then names used on older records.
+  const projectNameOptions = Array.from(new Set([...openProjects.map((p) => p.name), ...projectOptions]));
 
   // Modals & UI View States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -235,8 +245,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     if (!template.customerSegments.some((seg) => seg.value === saleCustomerSegment)) {
       setSaleCustomerSegment(defaultSegment);
     }
-    if (template.journals[activeTab]?.enabled === false) {
-      const firstEnabled = (Object.keys(template.journals) as ActivityTab[]).find((key) => template.journals[key].enabled);
+    if (activeTab !== 'projects' && template.journals[activeTab]?.enabled === false) {
+      const firstEnabled = (Object.keys(template.journals) as Exclude<ActivityTab, 'projects'>[]).find((key) => template.journals[key].enabled);
       if (firstEnabled) setActiveTab(firstEnabled);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -437,14 +447,14 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // TAB 2: PURCHASES / INTAKE STATE
   // ==========================================
   const [purchaseSupplier, setPurchaseSupplier] = useState('');
-  const [purchaseWarehouse, setPurchaseWarehouse] = useState('main');
   const [purchasePaymentMethod, setPurchasePaymentMethod] = useState('Cash');
   const [purchaseInvoiceRef, setPurchaseInvoiceRef] = useState('');
   const [purchaseDate, setPurchaseDate] = useState(() => toLocalInputDate());
   const [purchaseSupplierTin, setPurchaseSupplierTin] = useState('');
   const [purchaseSupplierContact, setPurchaseSupplierContact] = useState('');
   const [purchaseReceivedBy, setPurchaseReceivedBy] = useState('');
-  const [purchaseProject, setPurchaseProject] = useState('');
+  const [purchaseLink, setPurchaseLink] = useState<ProjectLink | null>(null);
+  const purchaseLinkedProject = purchaseLink ? openProjects.find((p) => p.id === purchaseLink.projectId) : undefined;
   const [purchaseNotes, setPurchaseNotes] = useState('');
   const [purchaseItems, setPurchaseItems] = useState([
     { id: '1', productId: '', name: '', unit: 'pcs', unitPrice: 0, quantity: 1 }
@@ -502,11 +512,11 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     try {
       setIsSubmittingPurchase(true);
       const purchaseMeta = [
-        purchaseWarehouse ? `Warehouse: ${purchaseWarehouse}` : null,
         purchaseSupplierTin ? `TIN: ${purchaseSupplierTin}` : null,
         purchaseSupplierContact ? `Contact: ${purchaseSupplierContact}` : null,
         purchaseReceivedBy ? `Received By: ${purchaseReceivedBy}` : null,
-        tracksProjects && cleanProjectName(purchaseProject) ? `Project: ${cleanProjectName(purchaseProject)}` : null,
+        // Kept in notes too so the older project report (Reports → Projects) still sees it.
+        purchaseLinkedProject ? `Project: ${cleanProjectName(purchaseLinkedProject.name)}` : null,
         purchasePaymentMethod ? `Payment: ${purchasePaymentMethod}` : null,
         purchaseNotes.trim() || null
       ].filter(Boolean).join(' | ');
@@ -518,21 +528,22 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         purchaseInvoiceRef.trim() || undefined,
         purchasePaymentMethod,
         purchaseMeta,
-        purchaseDate
+        purchaseDate,
+        purchaseLink || undefined
       );
+      if (purchaseLink) projectsState.reload();
 
       showToast(`Purchase of ${formatRWF(purchaseTotal)} from "${purchaseSupplier}" recorded & stock updated!`);
       sendDesktopNotification('Purchase Recorded', `Purchase of ${formatRWF(purchaseTotal)} from "${purchaseSupplier}" logged.`);
 
       // Reset all purchase form fields
       setPurchaseSupplier('');
-      setPurchaseWarehouse('main');
       setPurchaseInvoiceRef('');
       setPurchasePaymentMethod('Cash');
       setPurchaseSupplierTin('');
       setPurchaseSupplierContact('');
       setPurchaseReceivedBy('');
-      setPurchaseProject('');
+      setPurchaseLink(null);
       setPurchaseNotes('');
       setPurchaseItems([
         { id: '1', productId: '', name: '', unit: 'pcs', unitPrice: 0, quantity: 1 }
@@ -850,7 +861,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const isMaintenanceCashOut = cashOutCategory === MAINTENANCE_CATEGORY;
   // Any other running cost (fuel, insurance, tyres…) can be charged to one registered asset.
   const [runAssetId, setRunAssetId] = useState('');
-  const [costProject, setCostProject] = useState('');
+  const [costLink, setCostLink] = useState<ProjectLink | null>(null);
+  const costLinkedProject = costLink ? openProjects.find((p) => p.id === costLink.projectId) : undefined;
   const isExpenseCategory =
     CASH_OUT_CATEGORIES.find((c) => c.value === cashOutCategory)?.group === 'expense' || sectorExpenseCategories.includes(cashOutCategory);
 
@@ -952,6 +964,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         paymentMethod: cashOutPaymentMethod,
         date: cashOutDate,
         notes: cashOutNotes.trim() || undefined,
+        link: isExpenseCategory && !isExtraCostCashOut && costLink ? costLink : undefined,
         metadata: {
           voucherRef: cashOutVoucherRef.trim() || undefined,
           approvedBy: cashOutApproval.trim() || undefined,
@@ -974,8 +987,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             ? { purchaseId: linkPurchase.purchaseId, payee: linkPurchase.purchase.supplier || undefined, invoiceRef: linkPurchase.purchase.invoiceRef || undefined }
             : {}),
           ...(runAsset ? { assetId: runAsset.id, assetName: runAsset.name } : {}),
-          ...(tracksProjects && isExpenseCategory && !isExtraCostCashOut && cleanProjectName(costProject)
-            ? { projectName: cleanProjectName(costProject) }
+          ...(isExpenseCategory && !isExtraCostCashOut && costLinkedProject
+            ? { projectName: cleanProjectName(costLinkedProject.name) }
             : {}),
           ...(isMaintenanceCashOut && maintEquipment
             ? {
@@ -1051,7 +1064,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       showToast(`Cash Outflow / Expense of ${formatRWF(amt)} for "${cashOutDescription}" recorded${runAsset ? ` and charged to "${runAsset.name}"` : ''}!`);
     }
     setRunAssetId('');
-    setCostProject('');
+    if (costLink) projectsState.reload();
+    setCostLink(null);
     sendDesktopNotification('Expense Voucher Recorded', `Expense of ${formatRWF(amt)} for "${cashOutDescription}" logged.`);
 
     // Reset all single cash out form fields
@@ -1112,6 +1126,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const [otherMoneyInvolved, setOtherMoneyInvolved] = useState(false);
   const [otherAmount, setOtherAmount] = useState('');
   const [otherPaymentStatus, setOtherPaymentStatus] = useState<'Completed' | 'Pending' | 'Partial' | 'N/A'>('Completed');
+  const [otherPaymentMethod, setOtherPaymentMethod] = useState('Cash');
   const [otherDescription, setOtherDescription] = useState('');
 
   const [isSubmittingOther, setIsSubmittingOther] = useState(false);
@@ -1135,6 +1150,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       moneyInvolved: amt > 0,
       amount: amt > 0 ? amt : undefined,
       paymentStatus: amt > 0 ? otherPaymentStatus : 'N/A',
+      paymentMethod: amt > 0 ? otherPaymentMethod : undefined,
       category: otherCategory.trim() || 'Milestone'
       });
     } catch (err) {
@@ -1155,6 +1171,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     setOtherAmount('');
     setOtherStatus('Completed');
     setOtherPaymentStatus('Completed');
+    setOtherPaymentMethod('Cash');
   };
 
 
@@ -1339,8 +1356,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     { id: 'purchases' as ActivityTab, label: template.journals.purchases.label, plain: 'Purchases', icon: <Truck className="w-4 h-4" />, count: purchasesList.length, color: 'text-brand' },
     { id: 'cash_in' as ActivityTab, label: template.journals.cash_in.label, plain: 'Cash in', icon: <ArrowDownLeft className="w-4 h-4" />, count: cashInsList.length, color: 'text-teal-600' },
     { id: 'cash_out' as ActivityTab, label: template.journals.cash_out.label, plain: 'Cash out', icon: <ArrowUpRight className="w-4 h-4" />, count: cashOutsCombined.length, color: 'text-amber-600' },
+    { id: 'projects' as ActivityTab, label: 'Projects & Milestones', plain: 'Projects', icon: <Briefcase className="w-4 h-4" />, count: openProjects.length, color: 'text-indigo-600' },
     { id: 'other' as ActivityTab, label: template.journals.other.label, plain: 'General journal', icon: <NotebookPen className="w-4 h-4" />, count: otherList.length, color: 'text-purple-600' }
-  ].filter((tab) => template.journals[tab.id]?.enabled !== false || tab.id === activeTab);
+  ].filter((tab) => tab.id === 'projects' || template.journals[tab.id as Exclude<ActivityTab, 'projects'>]?.enabled !== false || tab.id === activeTab);
 
   /** The everyday word under a sector-specific journal name, e.g. "Harvest Sales" → "Sales". Hidden when the name already says it. */
   const plainName = (tab: { label: string; plain: string }) => {
@@ -1365,6 +1383,99 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     }
     showToast('Activity record removed.');
   };
+
+  // Payment method & status: shown at the bottom of each journal form, next to the total,
+  // after the who/what details have been entered.
+  const renderTransactionPanel = () => (
+    <div className="ebm-form" data-title="Transaction">
+      <div>
+        <label className="accounting-label">Activity Journal</label>
+        {/* Read-only: the journal is chosen with the tabs above. */}
+        <div
+          className="accounting-input flex w-full items-center !bg-surface font-semibold text-ink"
+          aria-readonly="true"
+          title="Change the journal with the tabs above"
+        >
+          {tabsConfig.find((tab) => tab.id === activeTab)?.label}
+          {(() => {
+            const current = tabsConfig.find((tab) => tab.id === activeTab);
+            return current && plainName(current) ? <span className="ml-1.5 font-normal text-slate-500">({plainName(current)})</span> : null;
+          })()}
+        </div>
+      </div>
+
+      {activeTab === 'other' && !(Number(otherAmount) > 0) ? (
+        <div>
+          <label className="accounting-label">Payment</label>
+          <div className="accounting-input w-full flex items-center text-xs font-semibold bg-slate-50 text-slate-600">
+            Not applicable — no amount entered
+          </div>
+        </div>
+      ) : (
+        <>
+          <div>
+            <label className="accounting-label">Payment Method</label>
+            <select
+              value={
+                activeTab === 'sales'
+                  ? salePaymentMethod
+                  : activeTab === 'purchases'
+                  ? purchasePaymentMethod
+                  : activeTab === 'cash_in'
+                  ? cashInPaymentMethod
+                  : activeTab === 'other'
+                  ? otherPaymentMethod
+                  : cashOutPaymentMethod
+              }
+              onChange={(e) => {
+                const val = e.target.value;
+                if (activeTab === 'sales') setSalePaymentMethod(val);
+                else if (activeTab === 'purchases') setPurchasePaymentMethod(val);
+                else if (activeTab === 'cash_in') setCashInPaymentMethod(val);
+                else if (activeTab === 'other') setOtherPaymentMethod(val);
+                else setCashOutPaymentMethod(val);
+              }}
+              className="accounting-select w-full"
+            >
+              <option value="Cash">Cash (Immediate Payment)</option>
+              <option value="Mobile Money">Mobile Money (MTN / Airtel MoMo)</option>
+              <option value="Bank Transfer">Bank Wire Transfer</option>
+              {activeTab !== 'other' && <option value="Credit / Receivable">Trade Credit (Receivable / Payable)</option>}
+              <option value="Cheque">Bank Cheque</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="accounting-label">Payment Status</label>
+            {activeTab === 'other' ? (
+              // General journal: the amount is entered above, so say how much of it was paid.
+              <select
+                value={otherPaymentStatus === 'N/A' ? 'Completed' : otherPaymentStatus}
+                onChange={(e) => setOtherPaymentStatus(e.target.value as 'Completed' | 'Pending' | 'Partial')}
+                className="accounting-select w-full"
+              >
+                <option value="Completed">Fully paid</option>
+                <option value="Partial">Partially paid</option>
+                <option value="Pending">Not paid yet</option>
+              </select>
+            ) : (
+              (() => {
+                const method = activeTab === 'sales' ? salePaymentMethod : activeTab === 'purchases' ? purchasePaymentMethod : activeTab === 'cash_in' ? cashInPaymentMethod : cashOutPaymentMethod;
+                const onCredit = (activeTab === 'sales' || activeTab === 'purchases') && isCreditPayment(method);
+                return (
+                  <div className={`accounting-input w-full flex items-center gap-2 text-xs font-semibold ${onCredit ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                    {onCredit
+                      ? activeTab === 'sales' ? 'On credit — customer still owes this' : 'On credit — you still owe the supplier'
+                      : 'Paid now'}
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -1528,77 +1639,12 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             );
           })()}
 
-        {/* Top 3 Solid Cyan Select Dropdowns (matching the 3 selects in screenshot) */}
-        <div className="pt-3 pb-2">
-          <div className="ebm-form" data-title="Transaction">
-            <div>
-              <label className="accounting-label">Activity Journal</label>
-              {/* Read-only: the journal is chosen with the tabs above. */}
-              <div
-                className="accounting-input flex w-full items-center !bg-surface font-semibold text-ink"
-                aria-readonly="true"
-                title="Change the journal with the tabs above"
-              >
-                {tabsConfig.find((tab) => tab.id === activeTab)?.label}
-                {(() => {
-                  const current = tabsConfig.find((tab) => tab.id === activeTab);
-                  return current && plainName(current) ? <span className="ml-1.5 font-normal text-slate-500">({plainName(current)})</span> : null;
-                })()}
-              </div>
-            </div>
-
-            <div>
-              <label className="accounting-label">Payment Method</label>
-              <select
-                value={
-                  activeTab === 'sales'
-                    ? salePaymentMethod
-                    : activeTab === 'purchases'
-                    ? purchasePaymentMethod
-                    : activeTab === 'cash_in'
-                    ? cashInPaymentMethod
-                    : cashOutPaymentMethod
-                }
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (activeTab === 'sales') setSalePaymentMethod(val);
-                  else if (activeTab === 'purchases') setPurchasePaymentMethod(val);
-                  else if (activeTab === 'cash_in') setCashInPaymentMethod(val);
-                  else setCashOutPaymentMethod(val);
-                }}
-                className="accounting-select w-full"
-              >
-                <option value="Cash">Cash (Immediate Payment)</option>
-                <option value="Mobile Money">Mobile Money (MTN / Airtel MoMo)</option>
-                <option value="Bank Transfer">Bank Wire Transfer</option>
-                <option value="Credit / Receivable">Trade Credit (Receivable / Payable)</option>
-                <option value="Cheque">Bank Cheque</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="accounting-label">Payment Status</label>
-              {(() => {
-                const method = activeTab === 'sales' ? salePaymentMethod : activeTab === 'purchases' ? purchasePaymentMethod : activeTab === 'cash_in' ? cashInPaymentMethod : cashOutPaymentMethod;
-                const onCredit = (activeTab === 'sales' || activeTab === 'purchases') && isCreditPayment(method);
-                return (
-                  <div className={`accounting-input w-full flex items-center gap-2 text-xs font-semibold ${onCredit ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
-                    {onCredit
-                      ? activeTab === 'sales' ? 'On credit — customer still owes this' : 'On credit — you still owe the supplier'
-                      : activeTab === 'other' ? 'No payment recorded for milestones' : 'Paid now'}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
-
         {/* ===================================================================== */}
         {/* TAB 1: SALES FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {tracksProjects && (
           <datalist id="project-options">
-            {projectOptions.map((name) => (
+            {projectNameOptions.map((name) => (
               <option key={name} value={name} />
             ))}
           </datalist>
@@ -1707,7 +1753,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               onChange={setSaleDetail}
               footer={saleDetailsFooter}
               assets={equipmentForMaintenance}
-              suggestions={{ projectName: projectOptions }}
+              suggestions={{ projectName: projectNameOptions }}
             />
 
             {/* Line Items Table: Accounting Ledger Grid */}
@@ -1754,8 +1800,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                               {products.map((p) => (
                                 <option key={p.id} value={p.id}>
                                   {template.tracksStock
-                                    ? `${p.name} (${p.stockQuantity} ${p.unit} in stock - ${formatRWF(p.unitPrice)})`
-                                    : `${p.name} (${formatRWF(p.unitPrice)} per ${p.unit})`}
+                                    ? `${p.name} (${p.stockQuantity} ${p.unit} in stock${p.unitPrice > 0 ? ` - ${formatRWF(p.unitPrice)}` : ''})`
+                                    : p.unitPrice > 0 ? `${p.name} (${formatRWF(p.unitPrice)} per ${p.unit})` : p.name}
                                 </option>
                               ))}
                             </select>
@@ -1867,6 +1913,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               />
             </div>
 
+            {renderTransactionPanel()}
+
             {/* Bottom Total & Actions Bar */}
             <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -1937,18 +1985,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                     className="accounting-input w-full"
                   />
                 </div>
-                <div>
-                  <label className="accounting-label">Inventory Warehouse / Hub</label>
-                  <select
-                    value={purchaseWarehouse}
-                    onChange={(e) => setPurchaseWarehouse(e.target.value)}
-                    className="accounting-select w-full"
-                  >
-                    <option value="main">Main Enterprise Warehouse</option>
-                    <option value="transit">Goods in Transit</option>
-                    <option value="store">Retail Storefront</option>
-                  </select>
-                </div>
               </div>
 
               {/* Column 2 */}
@@ -2018,19 +2054,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                     className="accounting-input w-full"
                   />
                 </div>
-                {tracksProjects && (
-                  <div>
-                    <label className="accounting-label">For project (optional)</label>
-                    <input
-                      type="text"
-                      value={purchaseProject}
-                      onChange={(e) => setPurchaseProject(e.target.value)}
-                      list="project-options"
-                      placeholder="e.g. Gacuriro residential house"
-                      className="accounting-input w-full"
-                    />
-                  </div>
-                )}
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <ProjectLinkPicker projects={openProjects} value={purchaseLink} onChange={setPurchaseLink} subject="these materials / goods" />
+                </div>
               </div>
             </div>
 
@@ -2156,10 +2182,12 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 rows={2}
                 value={purchaseNotes}
                 onChange={(e) => setPurchaseNotes(e.target.value)}
-                placeholder="Log supplier delivery consignment number, warehouse shelf, or batch expiration date..."
+                placeholder="Log supplier delivery note number, shelf location, or batch expiry date..."
                 className="accounting-textarea w-full"
               />
             </div>
+
+            {renderTransactionPanel()}
 
             {/* Bottom Total & Actions Bar */}
             <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2181,7 +2209,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   type="button"
                   onClick={() => {
                     setPurchaseSupplier('');
-                    setPurchaseWarehouse('main');
                     setPurchaseInvoiceRef('');
                     setPurchasePaymentMethod('Cash');
                     setPurchaseSupplierTin('');
@@ -2335,6 +2362,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 className="accounting-textarea w-full"
               />
             </div>
+
+            {renderTransactionPanel()}
 
             {/* Bottom Actions Bar */}
             <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2672,21 +2701,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                           )}
                         </div>
                       )}
-                      {tracksProjects && isExpenseCategory && !isExtraCostCashOut && (
-                        <div className="mt-2">
-                          <label className="accounting-label">Charge to a project (optional)</label>
-                          <input
-                            type="text"
-                            value={costProject}
-                            onChange={(e) => setCostProject(e.target.value)}
-                            list="project-options"
-                            placeholder="e.g. Gacuriro residential house"
-                            className="accounting-input w-full"
-                          />
-                          <p className="mt-1 text-xs text-slate-500">
-                            Site labour, equipment hire or transport for one job: link it to see that project&rsquo;s profit in Reports → Projects.
-                          </p>
-                        </div>
+                      {isExpenseCategory && !isExtraCostCashOut && (
+                        <ProjectLinkPicker projects={openProjects} value={costLink} onChange={setCostLink} subject="this expense" />
                       )}
                       {isExpenseCategory && !isMaintenanceCashOut && !isExtraCostCashOut && equipmentForMaintenance.length > 0 && (
                         <div className="mt-2">
@@ -2821,6 +2837,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                     className="accounting-textarea w-full"
                   />
                 </div>
+
+                {renderTransactionPanel()}
 
                 {/* Bottom Actions Bar */}
                 <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2962,6 +2980,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   </div>
                 </div>
 
+                {renderTransactionPanel()}
+
                 <div className="flex items-center justify-end gap-2 pt-4 border-t border-line">
                   <button type="submit" disabled={isSubmittingCashOut} className="accounting-btn-primary">
                     <Check className="w-4 h-4" />
@@ -2982,10 +3002,33 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         )}
 
         {/* ===================================================================== */}
+        {/* PROJECTS & MILESTONES: client contracts, payments received, linked costs */}
+        {/* ===================================================================== */}
+        {activeTab === 'projects' && (
+          <ProjectsWorkspace
+            projects={projectsState.projects}
+            loading={projectsState.loading}
+            loadError={projectsState.error}
+            upsert={projectsState.upsert}
+            drop={projectsState.drop}
+            showToast={(text) => showToast(text)}
+            showError={showError}
+            onMoneyChanged={refreshBusinessData}
+          />
+        )}
+
+        {/* ===================================================================== */}
         {/* TAB 5: OTHER ACTIVITIES FORM (3-Column Accounting Grid) */}
         {/* ===================================================================== */}
         {activeTab === 'other' && (
           <form id="activity-form-other" onSubmit={handleRecordOtherActivity} className="space-y-4">
+            <div className="border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+              Working on a job for a client? Record it under{' '}
+              <button type="button" onClick={() => setActiveTab('projects')} className="font-semibold underline">
+                Projects &amp; Milestones
+              </button>{' '}
+              instead: total amount, advance, milestones and each installment until it is fully paid.
+            </div>
             <div className="ebm-form" data-title="Activity details">
               {/* Column 1 */}
               <div className="space-y-3">
@@ -3052,7 +3095,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               {/* Column 3 */}
               <div className="space-y-3">
                 <div>
-                  <label className="accounting-label">Budget / Contract Value (FRW)</label>
+                  <label className="accounting-label">Amount involved (FRW, optional)</label>
                   <input
                     type="number"
                     value={otherAmount}
@@ -3060,19 +3103,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                     placeholder="e.g. 12000000"
                     className="accounting-input w-full font-mono"
                   />
-                </div>
-                <div>
-                  <label className="accounting-label">Payment Status</label>
-                  <select
-                    value={otherPaymentStatus}
-                    onChange={(e) => setOtherPaymentStatus(e.target.value as any)}
-                    className="accounting-select w-full"
-                  >
-                    <option value="Completed">Fully Paid / Cleared</option>
-                    <option value="Pending">Pending Payment</option>
-                    <option value="Partial">Partial Payment</option>
-                    <option value="N/A">Not Applicable</option>
-                  </select>
                 </div>
               </div>
             </div>
@@ -3088,6 +3118,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 className="accounting-textarea w-full"
               />
             </div>
+
+            {renderTransactionPanel()}
 
             {/* Bottom Actions Bar */}
             <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

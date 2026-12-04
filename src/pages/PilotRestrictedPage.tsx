@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { LogOut, Mail } from 'lucide-react';
-import logo from '../assets/images/elevata_logo.png';
+import logo from '../assets/images/elevata.png';
 
 export default function PilotRestrictedPage() {
   const { logout, user } = useAuth();

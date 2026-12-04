@@ -298,3 +298,23 @@ export function useBusinessTemplate(businessType?: string | null, subType?: stri
 export const isKnownCategory = (businessType: string | undefined | null, categories: BusinessCategory[]) =>
   Boolean(businessType) &&
   categories.some((c) => (c.businessType || '').toLowerCase() === String(businessType).trim().toLowerCase());
+
+/**
+ * Opportunity sectors are registration category names (e.g. "Energy & Utilities").
+ * An empty list or "All Sectors" means the opportunity is open to every business.
+ * The legacy `sector` value is checked too, so older opportunities still match.
+ */
+export const matchesOpportunitySectors = (
+  sectors: string[] | undefined | null,
+  business: { businessType?: string | null; sector?: string | null }
+) => {
+  const wanted = (sectors || []).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (wanted.length === 0 || wanted.includes('all sectors')) return true;
+  return [business.businessType, business.sector]
+    .filter(Boolean)
+    .some((value) => wanted.includes(String(value).trim().toLowerCase()));
+};
+
+/** The registration category a business chose, falling back to its legacy sector. */
+export const businessSectorLabel = (business: { businessType?: string | null; sector?: string | null }) =>
+  business.businessType || business.sector || 'Not set';

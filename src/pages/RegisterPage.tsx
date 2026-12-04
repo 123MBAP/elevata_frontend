@@ -2,90 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Compass,
-  ArrowLeft,
-  ArrowRight,
-  AlertCircle,
-  Briefcase,
-  ShieldCheck,
-  CheckCircle,
-  Check,
-  Eye,
-  EyeOff
-} from 'lucide-react';
-import logo from '../assets/images/elevata.png';
+import { Compass, ArrowLeft, ArrowRight, Briefcase, ShieldCheck, CheckCircle, Check, MapPin } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useCategories } from '../lib/categoryTemplate';
 import CategoryPicker from '../assets/components/CategoryPicker';
-
-// Mini Rwandan Administrative Address Database
-const RWANDA_ADDRESSES: Record<string, Record<string, Record<string, Record<string, string[]>>>> = {
-  'Kigali City': {
-    Nyarugenge: {
-      Nyarugenge: {
-        Kiyovu: ['Amahoro', 'Kiyovu I', 'Kiyovu II', 'Rugenge'],
-        Biryogo: ['Biryogo I', 'Biryogo II', 'Agatare']
-      },
-      Muhima: {
-        Amahoro: ['Amahoro I', 'Amahoro II'],
-        Nyabugogo: ['Kabutare', 'Nyabugogo I', 'Nyabugogo II']
-      }
-    },
-    Gasabo: {
-      Kacyiru: {
-        Kamatamu: ['Kamatamu I', 'Kamatamu II', 'Ubumwe'],
-        Kibaza: ['Kibaza I', 'Kibaza II']
-      },
-      Kimihurura: {
-        Rugando: ['Rugando I', 'Rugando II'],
-        Kimihurura: ['Kimihurura I', 'Kimihurura II']
-      }
-    },
-    Kicukiro: {
-      Kagarama: {
-        Muyange: ['Muyange I', 'Muyange II'],
-        Kagarama: ['Kagarama I', 'Kagarama II']
-      },
-      Kanombe: {
-        Busanza: ['Busanza I', 'Busanza II'],
-        Karama: ['Karama I', 'Karama II']
-      }
-    }
-  },
-  'Northern Province': {
-    Musanze: {
-      Muhoza: {
-        Ruhengeri: ['Muhoza I', 'Muhoza II'],
-        Mpenge: ['Mpenge I', 'Mpenge II']
-      }
-    }
-  },
-  'Eastern Province': {
-    Rwamagana: {
-      Kigabiro: {
-        Sibagire: ['Sibagire I', 'Sibagire II'],
-        Rwamagana: ['Rwamagana I']
-      }
-    }
-  },
-  'Southern Province': {
-    Huye: {
-      Ngoma: {
-        Matyazo: ['Matyazo I', 'Matyazo II'],
-        Ngoma: ['Ngoma I', 'Ngoma II']
-      }
-    }
-  },
-  'Western Province': {
-    Rubavu: {
-      Gisenyi: {
-        Gisenyi: ['Gisenyi I', 'Gisenyi II'],
-        Mbugangari: ['Mbugangari I']
-      }
-    }
-  }
-};
+import RwandaLocationSelector from '../assets/components/RwandaLocationSelector';
+import { Button, Field } from '../assets/components/ui';
+import { AuthAlert, AuthCheckbox, AuthInput, AuthLayout, AuthSelect, PasswordToggle } from '../assets/components/Layout/AuthLayout';
 
 const FI_CATEGORIES = [
   'Commercial Bank',
@@ -172,23 +95,6 @@ export default function RegisterPage() {
         setEmailVerified(false);
         setVerificationSent(false);
         setVerificationCode('');
-      }
-
-      // Cascading reset logic for address selection
-      if (name === 'province') {
-        updated.district = '';
-        updated.sector = '';
-        updated.cell = '';
-        updated.village = '';
-      } else if (name === 'district') {
-        updated.sector = '';
-        updated.cell = '';
-        updated.village = '';
-      } else if (name === 'sector') {
-        updated.cell = '';
-        updated.village = '';
-      } else if (name === 'cell') {
-        updated.village = '';
       }
 
       return updated;
@@ -388,703 +294,349 @@ export default function RegisterPage() {
     }
   };
 
-  // Cascading lists filters
-  const provinces = Object.keys(RWANDA_ADDRESSES);
-  const districts = formData.province ? Object.keys(RWANDA_ADDRESSES[formData.province] || {}) : [];
-  const sectors = (formData.province && formData.district) ? Object.keys(RWANDA_ADDRESSES[formData.province][formData.district] || {}) : [];
-  const cells = (formData.province && formData.district && formData.sector) ? Object.keys(RWANDA_ADDRESSES[formData.province][formData.district][formData.sector] || {}) : [];
-  const villages = (formData.province && formData.district && formData.sector && formData.cell) ? RWANDA_ADDRESSES[formData.province][formData.district][formData.sector][formData.cell] || [] : [];
+  const stepLabels = formData.registrationType === 'SME'
+    ? ['Account', 'Business', 'Address', 'Location']
+    : ['Account', 'Institution'];
+
+  const stepTitle = [
+    'Create your account',
+    formData.registrationType === 'SME' ? 'Business profile' : 'Institution details',
+    'Business address',
+    'Business location'
+  ][step - 1];
+
+  const stepDescription = [
+    'Choose your profile type and set up your sign-in details.',
+    formData.registrationType === 'SME' ? 'Tell us about your registered business.' : 'Add your institution category and regulatory license.',
+    'Where in Rwanda does your business operate from?',
+    'Share your GPS coordinates so institutions can verify your location.'
+  ][step - 1];
+
+  const roleOptions = [
+    { value: 'SME', icon: Briefcase, title: 'SME Owner', text: 'Personalised offers & eligibility' },
+    { value: 'FINANCIAL_INSTITUTION', icon: ShieldCheck, title: 'Financial Institution', text: 'Publish financial products' }
+  ];
+
+  const renderSelect = (name: keyof typeof formData, label: string, options: string[], disabled = false) => (
+    <Field label={label} htmlFor={`reg-${name}`} required>
+      <AuthSelect id={`reg-${name}`} name={name} required disabled={disabled} value={formData[name]} onChange={handleChange}>
+        <option value="" disabled>Select…</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </AuthSelect>
+    </Field>
+  );
+
+  const passwordMismatch = !!formData.confirmPassword && formData.confirmPassword !== formData.password;
 
   return (
-    <div className="login-shell bg-white relative flex min-h-dvh w-screen items-start justify-center overflow-y-auto p-3 font-sans sm:items-center sm:p-5">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(2,132,199,0.06),transparent_40%)]" />
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="register-glass relative z-10 my-4 w-full max-w-[400px] px-5 py-6 sm:px-7 sm:py-7"
-      >
-        {/* Logo and Brand Name */}
-        <div className="flex flex-col items-center text-center">
-          <Link to="/" className="flex flex-col items-center gap-2 transition-opacity hover:opacity-90">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sky-100 bg-sky-50 shadow-sm">
-              <img src={logo} alt="Elevata" className="h-8 w-8 object-contain" />
-            </div>
-            <span className="text-xs font-semibold uppercase tracking-[0.38em] text-info">Elevata</span>
+    <AuthLayout
+      size="md"
+      title="Create your Elevata account"
+      description="Set up your profile in a few quick steps."
+      footer={
+        <>
+          Already on Elevata?{' '}
+          <Link to="/login" className="font-semibold text-brand hover:text-brand-hover">
+            Sign in
           </Link>
-          <h1 className="mt-2 text-[1.15rem] font-semibold tracking-[0.2em] text-slate-900">REGISTRATION</h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Create your professional Elevata account
-          </p>
-        </div>
+        </>
+      }
+    >
+      {/* Stepper */}
+      <ol className="mb-6 flex items-center gap-2" aria-label={`Step ${step} of ${totalSteps}`}>
+        {stepLabels.map((label, index) => {
+          const n = index + 1;
+          const done = n < step;
+          const active = n === step;
+          return (
+            <li key={label} className="flex flex-1 items-center gap-2 last:flex-none">
+              <span
+                className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
+                  done ? 'bg-brand text-white' : active ? 'bg-brand-soft text-brand ring-2 ring-brand' : 'bg-surface text-muted ring-1 ring-line'
+                }`}
+                aria-current={active ? 'step' : undefined}
+              >
+                {done ? <Check className="size-3.5 stroke-[3]" /> : n}
+              </span>
+              <span className={`hidden text-xs font-medium sm:inline ${active ? 'text-ink' : 'text-muted'}`}>{label}</span>
+              {n < stepLabels.length && <span className={`h-px flex-1 ${done ? 'bg-brand' : 'bg-line'}`} />}
+            </li>
+          );
+        })}
+      </ol>
 
-        {/* Wizard Progress Header */}
-        <div className="mb-4 mt-5 border-b border-slate-200 pb-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-info">
-              Step {step} of {totalSteps}
-            </span>
-            <div className="flex gap-1.5">
-              {Array.from({ length: totalSteps }, (_, index) => index + 1).map((i) => (
-                <div
-                  key={i}
-                  className={`h-1.5 w-5 rounded-full transition-all duration-300 ${
-                    i <= step ? 'bg-brand' : 'bg-slate-200'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-          <h2 className="text-[1rem] font-semibold text-slate-900">
-            {step === 1 && 'Create your account'}
-            {step === 2 && (formData.registrationType === 'SME' ? 'Business Profile' : 'Institution Details')}
-            {step === 3 && 'Administrative Address'}
-            {step === 4 && 'Geolocation Mapping'}
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {step === 1 && 'Choose your registration profile type and security details.'}
-            {step === 2 && (formData.registrationType === 'SME' ? 'Tell us about your registered business.' : 'Fill in institution category and regulatory license.')}
-            {step === 3 && 'Select your local operating headquarters inside Rwanda.'}
-            {step === 4 && 'Identify your GPS coordinates to activate the account.'}
-          </p>
-        </div>
+      <div className="mb-5 border-b border-line pb-4">
+        <p className="text-xs font-medium text-brand">Step {step} of {totalSteps}</p>
+        <h2 className="mt-0.5 text-base font-semibold text-ink">{stepTitle}</h2>
+        <p className="mt-0.5 text-sm text-body">{stepDescription}</p>
+      </div>
 
-        {/* Error Notification Alert */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="mb-4 flex items-start gap-2.5 rounded-lg border border-danger-line bg-danger-soft p-3 text-sm text-danger-ink"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
-              <div>
-                <span className="font-semibold text-danger-ink">Validation Notice</span>
-                <p className="mt-0.5 text-xs text-danger">{error}</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      <AnimatePresence>{error && <AuthAlert title="Please check your details">{error}</AuthAlert>}</AnimatePresence>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* STEP 1: Account Security & Role */}
-          {step === 1 && (
-            <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-              {/* Role Selection Cards */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  Register as
-                </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {/* SME Card */}
-                  <div
-                    onClick={() => setFormData(prev => ({ ...prev, registrationType: 'SME' }))}
-                    className={`role-card cursor-pointer rounded-lg p-3 text-center transition-all ${formData.registrationType === 'SME' ? 'active' : ''}`}
-                  >
-                    <Briefcase className="mx-auto mb-1 h-5 w-5 text-slate-600" />
-                    <span className="block text-xs font-bold text-slate-900">SME Owner</span>
-                    <span className="mt-0.5 block text-xs leading-tight text-slate-500">Personalised Offers & Eligibility</span>
-                  </div>
-
-                  {/* Financial Institution Card */}
-                  <div
-                    onClick={() => setFormData(prev => ({ ...prev, registrationType: 'FINANCIAL_INSTITUTION' }))}
-                    className={`role-card cursor-pointer rounded-lg p-3 text-center transition-all ${formData.registrationType === 'FINANCIAL_INSTITUTION' ? 'active' : ''}`}
-                  >
-                    <ShieldCheck className="mx-auto mb-1 h-5 w-5 text-slate-600" />
-                    <span className="block text-xs font-bold text-slate-900">Financial Institution</span>
-                    <span className="mt-0.5 block text-xs leading-tight text-slate-500">Publish Financial Products</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Full Name input based on role */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  {formData.registrationType === 'SME' ? 'Owner full name' : 'Representative full name'}
-                </label>
-                <input
-                  type="text"
-                  name="ownerName"
-                  required
-                  value={formData.ownerName}
-                  onChange={handleChange}
-                  placeholder="Jean Claude"
-                  className="auth-input"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  Email address
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="office@elevata.com"
-                  className="auth-input"
-                />
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSendVerificationCode}
-                    disabled={!formData.email || verificationLoading || emailVerified}
-                    className="h-8 rounded-md border border-sky-300 px-3 text-xs font-semibold text-info transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
-                  >
-                    {emailVerified ? 'Email verified' : verificationLoading ? 'Sending...' : verificationSent ? 'Resend code' : 'Send verification code'}
-                  </button>
-                  {emailVerified && <CheckCircle className="mt-1.5 h-5 w-5 text-emerald-600" />}
-                </div>
-                {verificationSent && !emailVerified && (
-                  <div className="mt-2 flex gap-2">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="6-digit code"
-                      aria-label="Email verification code"
-                      className="auth-input"
-                    />
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* STEP 1: Account Security & Role */}
+        {step === 1 && (
+          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-ink">Register as</p>
+              <div role="radiogroup" aria-label="Register as" className="grid grid-cols-2 gap-3">
+                {roleOptions.map(({ value, icon: Icon, title, text }) => {
+                  const selected = formData.registrationType === value;
+                  return (
                     <button
+                      key={value}
                       type="button"
-                      onClick={handleVerifyEmail}
-                      disabled={verificationCode.length !== 6 || verificationLoading}
-                      className="h-10 shrink-0 rounded-md bg-header-deep px-3 text-xs font-semibold text-white transition-colors hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-50"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setFormData((prev) => ({ ...prev, registrationType: value }))}
+                      className={`relative flex flex-col items-start gap-2 border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
+                        selected ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:border-slate-300 hover:bg-surface'
+                      }`}
                     >
-                      Verify
+                      <span className={`flex size-9 items-center justify-center ${selected ? 'bg-brand text-white' : 'bg-surface text-body'}`}>
+                        <Icon className="size-5" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">{title}</span>
+                        <span className="mt-0.5 block text-xs text-body">{text}</span>
+                      </span>
+                      {selected && <CheckCircle className="absolute right-3 top-3 size-4 text-brand" />}
                     </button>
-                  </div>
-                )}
-                {verificationSent && !emailVerified && (
-                  <p className="mt-1 text-xs text-slate-500">Check your inbox for the 6-digit code.</p>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Field label={formData.registrationType === 'SME' ? 'Owner full name' : 'Representative full name'} htmlFor="reg-ownerName" required>
+              <AuthInput id="reg-ownerName" type="text" name="ownerName" required value={formData.ownerName} onChange={handleChange} placeholder="Jean Claude" autoComplete="name" />
+            </Field>
+
+            <Field
+              label="Email address"
+              htmlFor="reg-email"
+              required
+              hint={verificationSent && !emailVerified ? 'Check your inbox for the 6-digit code.' : undefined}
+            >
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <AuthInput
+                    id="reg-email"
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="name@example.com"
+                    autoComplete="email"
+                    className={emailVerified ? 'border-success-line pr-10' : undefined}
+                  />
+                  {emailVerified && <CheckCircle className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-success" aria-label="Email verified" />}
+                </div>
+                {!emailVerified && (
+                  <Button
+                    variant="secondary"
+                    className="h-11 shrink-0"
+                    onClick={handleSendVerificationCode}
+                    disabled={!formData.email}
+                    loading={verificationLoading && !verificationSent}
+                  >
+                    {verificationSent ? 'Resend code' : 'Send code'}
+                  </Button>
                 )}
               </div>
+              {verificationSent && !emailVerified && (
+                <div className="flex gap-2 pt-1">
+                  <AuthInput
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="6-digit code"
+                    aria-label="Email verification code"
+                    autoComplete="one-time-code"
+                    className="font-mono tracking-widest"
+                  />
+                  <Button className="h-11 shrink-0" onClick={handleVerifyEmail} disabled={verificationCode.length !== 6} loading={verificationLoading}>
+                    Verify
+                  </Button>
+                </div>
+              )}
+              {emailVerified && <p className="text-xs font-medium text-success">Email verified</p>}
+            </Field>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  Phone number
-                </label>
-                <input
-                  type="text"
-                  name="phone"
-                  required
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="+250781234567"
-                  className="auth-input"
-                />
-              </div>
+            <Field label="Phone number" htmlFor="reg-phone" required>
+              <AuthInput id="reg-phone" type="tel" name="phone" required value={formData.phone} onChange={handleChange} placeholder="+250781234567" autoComplete="tel" />
+            </Field>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  Password (8+ characters)
-                </label>
-                <div className="relative flex items-center">
-                  <input
+            <div className="space-y-4">
+              <Field label="Password" htmlFor="reg-password" required hint="8+ characters with upper, lower, number & symbol.">
+                <div className="relative">
+                  <AuthInput
+                    id="reg-password"
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="auth-input"
+                    autoComplete="new-password"
+                    className="pr-11"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                  </button>
+                  <PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                 </div>
-              </div>
+              </Field>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                  Confirm password
-                </label>
-                <div className="relative flex items-center">
-                  <input
+              <Field label="Confirm password" htmlFor="reg-confirmPassword" required error={passwordMismatch ? 'Passwords do not match.' : undefined}>
+                <div className="relative">
+                  <AuthInput
+                    id="reg-confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
                     required
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="auth-input"
+                    autoComplete="new-password"
+                    aria-invalid={passwordMismatch}
+                    className="pr-11"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600"
-                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                    aria-pressed={showConfirmPassword}
-                    title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  >
-                    {showConfirmPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                  </button>
+                  <PasswordToggle shown={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} label="confirm password" />
                 </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* STEP 2: Conditional Profile details (SME vs FI) */}
-          {step === 2 && (
-            <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-              {formData.registrationType === 'SME' ? (
-                /* SME FIELDS */
-                <>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                      Business Name
-                    </label>
-                    <input
-                      type="text"
-                      name="businessName"
-                      required
-                      value={formData.businessName}
-                      onChange={handleChange}
-                      placeholder="Kigali Retail Shop"
-                      className="auth-input"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                      What kind of business is it?
-                    </label>
-                    <CategoryPicker
-                      categories={categories}
-                      value={formData.businessType}
-                      subType={formData.businessSubType || null}
-                      onChange={(businessType, businessSubType) =>
-                        setFormData((prev) => ({ ...prev, businessType, businessSubType: businessSubType || '' }))
-                      }
-                      loading={categoriesLoading}
-                      error={categoriesError}
-                    />
-                  </div>
-                </>
-              ) : (
-                /* FINANCIAL INSTITUTION FIELDS */
-                <>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                      Institution Name
-                    </label>
-                    <input
-                      type="text"
-                      name="institutionName"
-                      required
-                      value={formData.institutionName}
-                      onChange={handleChange}
-                      placeholder="Kigali Development Bank"
-                      className="auth-input"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                        Category
-                      </label>
-                      <div className="relative">
-                        <select
-                          name="category"
-                          required
-                          value={formData.category}
-                          onChange={handleChange}
-                          className="auth-select appearance-none cursor-pointer"
-                        >
-                          <option value="" disabled className="text-slate-400">Select...</option>
-                          {FI_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat} className="text-slate-800 bg-white">{cat}</option>
-                          ))}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                          </svg>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                        Scope
-                      </label>
-                      <div className="relative">
-                        <select
-                          name="operatingScope"
-                          required
-                          value={formData.operatingScope}
-                          onChange={handleChange}
-                          className="auth-select appearance-none cursor-pointer"
-                        >
-                          <option value="" disabled className="text-slate-400">Select...</option>
-                          {FI_SCOPES.map((scope) => (
-                            <option key={scope} value={scope} className="text-slate-800 bg-white">{scope}</option>
-                          ))}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                          </svg>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                      Regulatory License Number
-                    </label>
-                    <input
-                      type="text"
-                      name="licenseNumber"
-                      required
-                      value={formData.licenseNumber}
-                      onChange={handleChange}
-                      placeholder="BNR-MFI-902348"
-                      className="auth-input"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                      Official Website URL (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      name="website"
-                      value={formData.website}
-                      onChange={handleChange}
-                      placeholder="https://www.institution.com"
-                      className="auth-input"
-                    />
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
-
-          {/* STEP 3: Rwanda Addresses */}
-          {step === 3 && (
-            <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Province
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="province"
-                      required
-                      value={formData.province}
-                      onChange={handleChange}
-                      className="auth-select appearance-none cursor-pointer"
-                    >
-                      <option value="" disabled className="text-slate-400">Select...</option>
-                      {provinces.map((p) => (
-                        <option key={p} value={p} className="text-slate-800 bg-white">{p}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    District
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="district"
-                      required
-                      disabled={!formData.province}
-                      value={formData.district}
-                      onChange={handleChange}
-                      className="auth-select appearance-none cursor-pointer disabled:opacity-40"
-                    >
-                      <option value="" disabled className="text-slate-400">Select...</option>
-                      {districts.map((d) => (
-                        <option key={d} value={d} className="text-slate-800 bg-white">{d}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Sector
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="sector"
-                      required
-                      disabled={!formData.district}
-                      value={formData.sector}
-                      onChange={handleChange}
-                      className="auth-select appearance-none cursor-pointer disabled:opacity-40"
-                    >
-                      <option value="" disabled className="text-slate-400">Select...</option>
-                      {sectors.map((s) => (
-                        <option key={s} value={s} className="text-slate-800 bg-white">{s}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Cell
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="cell"
-                      required
-                      disabled={!formData.sector}
-                      value={formData.cell}
-                      onChange={handleChange}
-                      className="auth-select appearance-none cursor-pointer disabled:opacity-40"
-                    >
-                      <option value="" disabled className="text-slate-400">Select...</option>
-                      {cells.map((c) => (
-                        <option key={c} value={c} className="text-slate-800 bg-white">{c}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Village
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="village"
-                      required
-                      disabled={!formData.cell}
-                      value={formData.village}
-                      onChange={handleChange}
-                      className="auth-select appearance-none cursor-pointer disabled:opacity-40"
-                    >
-                      <option value="" disabled className="text-slate-400">Select...</option>
-                      {villages.map((v) => (
-                        <option key={v} value={v} className="text-slate-800 bg-white">{v}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Known Place
-                  </label>
-                  <input
-                    type="text"
-                    name="knownPlace"
-                    value={formData.knownPlace}
-                    onChange={handleChange}
-                    placeholder="e.g. Head Office Suite"
-                    className="auth-input"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* STEP 4: Geolocation Mapping */}
-          {step === 4 && (
-            <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
-                <Compass className="mx-auto mb-2 h-7 w-7 text-info" />
-                <p className="mx-auto mb-3 max-w-xs text-sm leading-relaxed text-slate-600">
-                  Elevata location requirements help credit institutions verify SME business nodes and operating ranges.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleLocateMe}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-sky-300 bg-white px-4 text-xs font-bold text-info shadow-sm transition-colors hover:bg-sky-50"
-                >
-                  Retrieve Geolocation Coords
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Latitude
-                  </label>
-                  <input
-                    type="text"
-                    name="latitude"
-                    required
-                    value={formData.latitude}
-                    onChange={handleChange}
-                    placeholder="-1.944100"
-                    className="auth-input"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-700">
-                    Longitude
-                  </label>
-                  <input
-                    type="text"
-                    name="longitude"
-                    required
-                    value={formData.longitude}
-                    onChange={handleChange}
-                    placeholder="30.061900"
-                    className="auth-input"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Terms & Conditions Agreement Checkbox */}
-          {step === totalSteps && (
-            <div className="pt-2">
-              <label
-                className="flex items-start gap-2.5 cursor-pointer text-left select-none group"
-                onClick={() => setAgreedToTerms(!agreedToTerms)}
-              >
-                <div
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                    agreedToTerms
-                      ? 'border-brand bg-brand text-white'
-                      : 'border-slate-300 bg-white group-hover:border-slate-400'
-                  }`}
-                >
-                  {agreedToTerms && <Check className="h-3 w-3 stroke-[3]" />}
-                </div>
-                <span className="text-xs text-slate-600 leading-snug">
-                  I agree to the{' '}
-                  <Link
-                    to="/terms"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-info underline hover:text-info-hover transition-colors"
-                  >
-                    Terms &amp; Conditions
-                  </Link>{' '}
-                  and{' '}
-                  <Link
-                    to="/privacy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-info underline hover:text-info-hover transition-colors"
-                  >
-                    Privacy Policy
-                  </Link>
-                  .
-                </span>
-              </label>
+              </Field>
             </div>
-          )}
+          </motion.div>
+        )}
 
-          {/* Action buttons */}
-          <div className="flex gap-3 pt-3">
-            {step > 1 && (
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                disabled={loading}
-                className="flex h-10 items-center justify-center gap-1 rounded-sm border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ArrowLeft className="h-4 w-4" /> Back
-              </button>
-            )}
+        {/* STEP 2: Conditional Profile details (SME vs FI) */}
+        {step === 2 && (
+          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+            {formData.registrationType === 'SME' ? (
+              <>
+                <Field label="Business name" htmlFor="reg-businessName" required>
+                  <AuthInput id="reg-businessName" type="text" name="businessName" required value={formData.businessName} onChange={handleChange} placeholder="Kigali Retail Shop" />
+                </Field>
 
-            {step < totalSteps ? (
-              <motion.button
-                whileTap={{ scale: 0.99 }}
-                type="button"
-                onClick={handleNextStep}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-header-deep text-sm font-bold tracking-[0.14em] text-white transition-colors hover:bg-header-deep"
-              >
-                Next <ArrowRight className="h-4 w-4" />
-              </motion.button>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium text-ink">
+                    What kind of business is it?<span className="ml-0.5 text-danger">*</span>
+                  </p>
+                  <CategoryPicker
+                    categories={categories}
+                    value={formData.businessType}
+                    subType={formData.businessSubType || null}
+                    onChange={(businessType, businessSubType) =>
+                      setFormData((prev) => ({ ...prev, businessType, businessSubType: businessSubType || '' }))
+                    }
+                    loading={categoriesLoading}
+                    error={categoriesError}
+                  />
+                </div>
+              </>
             ) : (
-              <motion.button
-                whileTap={{ scale: 0.99 }}
-                type="submit"
-                disabled={loading}
-                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-header-deep text-sm font-bold tracking-[0.14em] text-white transition-colors hover:bg-header-deep disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? (
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                ) : (
-                  'Agree & Join'
-                )}
-              </motion.button>
+              <>
+                <Field label="Institution name" htmlFor="reg-institutionName" required>
+                  <AuthInput id="reg-institutionName" type="text" name="institutionName" required value={formData.institutionName} onChange={handleChange} placeholder="Kigali Development Bank" />
+                </Field>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {renderSelect('category', 'Category', FI_CATEGORIES)}
+                  {renderSelect('operatingScope', 'Operating scope', FI_SCOPES)}
+                </div>
+
+                <Field label="Regulatory license number" htmlFor="reg-licenseNumber" required>
+                  <AuthInput id="reg-licenseNumber" type="text" name="licenseNumber" required value={formData.licenseNumber} onChange={handleChange} placeholder="BNR-MFI-902348" />
+                </Field>
+
+                <Field label="Official website" htmlFor="reg-website" hint="Optional">
+                  <AuthInput id="reg-website" type="text" name="website" value={formData.website} onChange={handleChange} placeholder="https://www.institution.com" />
+                </Field>
+              </>
             )}
-          </div>
-        </form>
+          </motion.div>
+        )}
 
-        <div className="relative flex items-center py-3">
-          <div className="h-px flex-grow bg-slate-200"></div>
-          <span className="mx-4 flex-shrink text-xs text-slate-400">or</span>
-          <div className="h-px flex-grow bg-slate-200"></div>
-        </div>
+        {/* STEP 3: Rwanda Addresses */}
+        {step === 3 && (
+          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="grid gap-4 sm:grid-cols-2">
+            <RwandaLocationSelector
+              idPrefix="reg"
+              required
+              selectComponent={AuthSelect}
+              value={{
+                province: formData.province,
+                district: formData.district,
+                sector: formData.sector,
+                cell: formData.cell,
+                village: formData.village
+              }}
+              onChange={(address) => setFormData((prev) => ({ ...prev, ...address }))}
+            />
+            <Field label="Known place" htmlFor="reg-knownPlace" hint="Optional landmark">
+              <AuthInput id="reg-knownPlace" type="text" name="knownPlace" value={formData.knownPlace} onChange={handleChange} placeholder="e.g. Head Office Suite" />
+            </Field>
+          </motion.div>
+        )}
 
-        <div className="text-center text-sm text-slate-600">
-          Already on Elevata?{' '}
-          <Link to="/login" className="font-semibold text-info hover:underline">
-            Sign in
-          </Link>
-        </div>
+        {/* STEP 4: Geolocation Mapping */}
+        {step === 4 && (
+          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+            <div className="flex flex-col items-center gap-3 border border-line bg-surface p-5 text-center">
+              <span className="flex size-10 items-center justify-center bg-brand-soft text-brand">
+                <Compass className="size-5" />
+              </span>
+              <p className="max-w-sm text-sm text-body">
+                Your location helps credit institutions verify your business and its operating area.
+              </p>
+              <Button variant="secondary" size="sm" onClick={handleLocateMe} leftIcon={<MapPin />}>
+                Use my current location
+              </Button>
+            </div>
 
-        <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-center gap-3 text-xs text-slate-400">
-          <Link to="/terms" target="_blank" className="hover:text-slate-600 transition-colors">
-            Terms &amp; Conditions
-          </Link>
-          <span>•</span>
-          <Link to="/privacy" target="_blank" className="hover:text-slate-600 transition-colors">
-            Privacy Policy
-          </Link>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Latitude" htmlFor="reg-latitude" required>
+                <AuthInput id="reg-latitude" type="text" name="latitude" required value={formData.latitude} onChange={handleChange} placeholder="-1.944100" className="font-mono" />
+              </Field>
+              <Field label="Longitude" htmlFor="reg-longitude" required>
+                <AuthInput id="reg-longitude" type="text" name="longitude" required value={formData.longitude} onChange={handleChange} placeholder="30.061900" className="font-mono" />
+              </Field>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Terms & Conditions Agreement */}
+        {step === totalSteps && (
+          <AuthCheckbox checked={agreedToTerms} onChange={setAgreedToTerms} className="border border-line bg-surface p-3.5">
+            I agree to the{' '}
+            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </AuthCheckbox>
+        )}
+
+        {/* Actions */}
+        <div className="flex gap-3 border-t border-line pt-5">
+          {step > 1 && (
+            <Button variant="secondary" size="lg" onClick={handlePrevStep} disabled={loading} leftIcon={<ArrowLeft />}>
+              Back
+            </Button>
+          )}
+          {step < totalSteps ? (
+            <Button size="lg" className="flex-1" onClick={handleNextStep} rightIcon={<ArrowRight />}>
+              Continue
+            </Button>
+          ) : (
+            <Button type="submit" size="lg" className="flex-1" loading={loading}>
+              Create account
+            </Button>
+          )}
         </div>
-      </motion.div>
-    </div>
+      </form>
+    </AuthLayout>
   );
 }

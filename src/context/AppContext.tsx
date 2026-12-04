@@ -14,6 +14,7 @@ import {
 import { apiRequest } from '../lib/api';
 import { useAuth } from './AuthContext';
 import { fromLocalInputDate } from '../lib/ledgerClassification';
+import type { ProjectLink } from '../lib/projectsApi';
 
 export interface Opportunity {
   id: string;
@@ -227,13 +228,13 @@ interface AppContextType {
   deleteInventoryItem: (smeId: string, itemId: string) => void;
   addExpense: (smeId: string, description: string, category: string, amount: number) => Promise<void>;
   deleteExpense: (smeId: string, expenseId: string | number) => Promise<void>;
-  addPurchase: (smeId: string, supplier: string, items: any[], invoiceRef?: string, paymentMethod?: string, notes?: string, date?: string) => Promise<any>;
+  addPurchase: (smeId: string, supplier: string, items: any[], invoiceRef?: string, paymentMethod?: string, notes?: string, date?: string, link?: ProjectLink) => Promise<any>;
   deletePurchase: (smeId: string, purchaseId: string | number) => Promise<void>;
   addCashIn: (smeId: string, data: { amount: number; source: string; reason: string; paymentMethod: string; category?: string; date?: string; notes?: string; status?: string; metadata?: Record<string, unknown> }) => Promise<void>;
   deleteCashIn: (smeId: string, id: string | number) => Promise<void>;
-  addCashOut: (smeId: string, data: { amount: number; category: string; description: string; paymentMethod: string; date?: string; notes?: string; status?: string; metadata?: Record<string, unknown> }) => Promise<void>;
+  addCashOut: (smeId: string, data: { amount: number; category: string; description: string; paymentMethod: string; date?: string; notes?: string; status?: string; metadata?: Record<string, unknown>; link?: ProjectLink }) => Promise<void>;
   deleteCashOut: (smeId: string, id: string | number) => Promise<void>;
-  addOtherActivity: (smeId: string, data: { title: string; description?: string; date: string; status?: 'Planned' | 'In Progress' | 'Completed' | 'On Hold'; moneyInvolved: boolean; amount?: number; paymentStatus?: 'Completed' | 'Pending' | 'Partial' | 'N/A'; category?: string }) => Promise<void>;
+  addOtherActivity: (smeId: string, data: { title: string; description?: string; date: string; status?: 'Planned' | 'In Progress' | 'Completed' | 'On Hold'; moneyInvolved: boolean; amount?: number; paymentStatus?: 'Completed' | 'Pending' | 'Partial' | 'N/A'; paymentMethod?: string; category?: string }) => Promise<void>;
   deleteOtherActivity: (smeId: string, id: string | number) => Promise<void>;
   resetAll: () => void;
   
@@ -243,7 +244,7 @@ interface AppContextType {
     name: string;
     description?: string;
     unit: string;
-    unitPrice: number;
+    unitPrice?: number;
     costPrice?: number;
     stockQuantity: number;
     reorderLevel?: number;
@@ -251,7 +252,7 @@ interface AppContextType {
   }) => Promise<ProductItem>;
   updateProduct: (id: string, data: Partial<ProductItem>) => Promise<ProductItem>;
   deleteProduct: (id: string) => Promise<void>;
-  recordStockIntake: (supplier: string, items: any[], notes?: string, date?: string, invoiceNumber?: string) => Promise<any>;
+  recordStockIntake: (supplier: string, items: any[], notes?: string, date?: string, invoiceNumber?: string, link?: ProjectLink) => Promise<any>;
   recordSaleTransaction: (payload: {
     customer: string;
     customerContact?: string;
@@ -550,7 +551,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         status: entry.status || 'Completed',
         paymentMethod: entry.paymentMethod || (/Payment:\s*([^|]+)/.exec(entry.notes || '')?.[1]?.trim()) || 'Cash',
         items: entry.items || [],
-        notes: entry.notes || entry.metadata?.notes
+        notes: entry.notes || entry.metadata?.notes,
+        projectId: entry.projectId || undefined,
+        milestoneId: entry.milestoneId || undefined
       })) : [],
       cashIns: Array.isArray(raw.cashIns) ? raw.cashIns.map((entry: any) => ({
         id: entry.id,
@@ -573,7 +576,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         status: entry.status || 'Completed',
         metadata: entry.metadata || undefined,
         date: entry.occurredAt ? new Date(entry.occurredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : (entry.date || new Date().toLocaleDateString('en-US')),
-        notes: entry.metadata?.notes || entry.notes
+        notes: entry.metadata?.notes || entry.notes,
+        projectId: entry.projectId || undefined,
+        milestoneId: entry.milestoneId || undefined
       })) : [],
       otherActivities: Array.isArray(raw.otherActivities) ? raw.otherActivities.map((entry: any) => ({
         id: entry.id,
@@ -814,7 +819,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     name: string;
     description?: string;
     unit: string;
-    unitPrice: number;
+    unitPrice?: number;
     costPrice?: number;
     stockQuantity: number;
     reorderLevel?: number;
@@ -901,10 +906,10 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
-  const recordStockIntake = async (supplier: string, items: any[], notes?: string, date?: string, invoiceNumber?: string): Promise<any> => {
+  const recordStockIntake = async (supplier: string, items: any[], notes?: string, date?: string, invoiceNumber?: string, link?: ProjectLink): Promise<any> => {
     const res = await apiRequest('/inventory/stock-intake', {
       method: 'POST',
-      body: JSON.stringify({ supplier, items, notes, date, invoiceNumber })
+      body: JSON.stringify({ supplier, items, notes, date, invoiceNumber, ...(link?.projectId ? { projectId: link.projectId, milestoneId: link.milestoneId || undefined } : {}) })
     });
     if (!res?.success || !res.data?.intake) {
       throw new Error('Stock intake did not return a persisted record.');
@@ -965,7 +970,8 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     invoiceRef?: string,
     paymentMethod: string = 'Cash',
     notes?: string,
-    date?: string
+    date?: string,
+    link?: ProjectLink
   ) => {
     const res = await recordStockIntake(
       supplier,
@@ -979,7 +985,8 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       // Payment method has no column on stock intakes yet; keep it as a parseable "Payment: X" note segment.
       [notes, notes && notes.includes('Payment:') ? null : `Payment: ${paymentMethod}`].filter(Boolean).join(' | '),
       date,
-      invoiceRef
+      invoiceRef,
+      link
     );
     return res.data.intake;
   };
@@ -1014,7 +1021,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     await refreshBusinessData();
   };
 
-  const addCashOut = async (_smeId: string, data: { amount: number; category: string; description: string; paymentMethod: string; date?: string; notes?: string; status?: string; metadata?: Record<string, unknown> }) => {
+  const addCashOut = async (_smeId: string, data: { amount: number; category: string; description: string; paymentMethod: string; date?: string; notes?: string; status?: string; metadata?: Record<string, unknown>; link?: ProjectLink }) => {
     await apiRequest('/business/ledger', {
       method: 'POST',
       body: JSON.stringify({
@@ -1025,6 +1032,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         paymentMethod: data.paymentMethod,
         status: data.status || 'Completed',
         occurredAt: fromLocalInputDate(data.date).toISOString(),
+        ...(data.link?.projectId ? { projectId: data.link.projectId, milestoneId: data.link.milestoneId || undefined } : {}),
         metadata: { ...(data.metadata || {}), notes: data.notes }
       })
     });
@@ -1036,7 +1044,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     await refreshBusinessData();
   };
 
-  const addOtherActivity = async (_smeId: string, data: { title: string; description?: string; date: string; status?: 'Planned' | 'In Progress' | 'Completed' | 'On Hold'; moneyInvolved: boolean; amount?: number; paymentStatus?: 'Completed' | 'Pending' | 'Partial' | 'N/A'; category?: string }) => {
+  const addOtherActivity = async (_smeId: string, data: { title: string; description?: string; date: string; status?: 'Planned' | 'In Progress' | 'Completed' | 'On Hold'; moneyInvolved: boolean; amount?: number; paymentStatus?: 'Completed' | 'Pending' | 'Partial' | 'N/A'; paymentMethod?: string; category?: string }) => {
     await apiRequest('/business/ledger', {
       method: 'POST',
       body: JSON.stringify({
@@ -1044,6 +1052,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         amount: data.moneyInvolved ? (data.amount || 0) : 0,
         category: data.category || 'Milestone',
         description: data.title,
+        paymentMethod: data.paymentMethod || null,
         status: data.status || 'Completed',
         occurredAt: fromLocalInputDate(data.date).toISOString(),
         metadata: { description: data.description, paymentStatus: data.paymentStatus, moneyInvolved: data.moneyInvolved }

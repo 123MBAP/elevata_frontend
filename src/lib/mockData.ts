@@ -105,6 +105,9 @@ export interface PurchaseTransaction {
   status: 'Completed' | 'Pending' | 'Partial';
   items?: PurchaseItemSnapshot[];
   notes?: string;
+  /** Linked client project / milestone (Projects). */
+  projectId?: string;
+  milestoneId?: string;
 }
 
 export interface CashInTransaction {
@@ -130,6 +133,9 @@ export interface CashOutTransaction {
   notes?: string;
   status?: string;
   metadata?: Record<string, any>;
+  /** Linked client project / milestone (Projects). */
+  projectId?: string;
+  milestoneId?: string;
 }
 
 export interface OtherActivity {
