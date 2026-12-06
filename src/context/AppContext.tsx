@@ -73,15 +73,36 @@ export interface Opportunity {
   } | null;
 }
 
+export type ApplicationPaymentStatus = 'Pending Approval' | 'Completed' | 'Rejected' | 'Pending' | 'Failed';
+
 export interface ApplicationPayment {
   id: string;
   amount: number;
   method: string;
   reference: string;
-  phoneNumber?: string;
+  phoneNumber?: string | null;
+  bankName?: string | null;
+  payerName?: string | null;
   paidAt: string;
   paidBy: string;
-  status: 'Completed' | 'Pending' | 'Failed';
+  submittedAt?: string;
+  /** BORROWER = submitted by the SME and needs the lender's confirmation. */
+  submittedBy?: 'BORROWER' | 'LENDER';
+  status: ApplicationPaymentStatus;
+  notes?: string | null;
+  reviewedAt?: string | null;
+  reviewedBy?: string | null;
+  reviewNote?: string | null;
+}
+
+/** Details of a repayment made outside Elevata. */
+export interface ApplicationPaymentInput {
+  amount: number;
+  paymentMethod: string;
+  reference?: string;
+  phoneNumber?: string;
+  bankName?: string;
+  payerName?: string;
   notes?: string;
 }
 
@@ -307,15 +328,12 @@ interface AppContextType {
       disburseNow?: boolean;
     }
   ) => Promise<void>;
-  makeApplicationPayment: (
+  makeApplicationPayment: (applicationId: string, paymentData: ApplicationPaymentInput) => Promise<Application>;
+  reviewApplicationPayment: (
     applicationId: string,
-    paymentData: {
-      amount: number;
-      paymentMethod: string;
-      reference?: string;
-      phoneNumber?: string;
-      notes?: string;
-    }
+    paymentId: string,
+    decision: 'confirm' | 'reject',
+    note?: string
   ) => Promise<Application>;
   disburseApplicationFunds: (
     applicationId: string,
@@ -1180,13 +1198,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const makeApplicationPayment = async (
     applicationId: string,
-    paymentData: {
-      amount: number;
-      paymentMethod: string;
-      reference?: string;
-      phoneNumber?: string;
-      notes?: string;
-    }
+    paymentData: ApplicationPaymentInput
   ): Promise<Application> => {
     const res = await apiRequest(`/applications/${applicationId}/payments`, {
       method: 'POST',
@@ -1200,6 +1212,24 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (typeof refreshBusinessData === 'function') {
       try { await refreshBusinessData(); } catch {}
     }
+    return updated;
+  };
+
+  const reviewApplicationPayment = async (
+    applicationId: string,
+    paymentId: string,
+    decision: 'confirm' | 'reject',
+    note?: string
+  ): Promise<Application> => {
+    const res = await apiRequest(`/applications/${applicationId}/payments/${paymentId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision, note })
+    });
+    if (!res?.success || !res.data) {
+      throw new Error(res?.message || 'Could not update this payment.');
+    }
+    const updated: Application = res.data;
+    setApplications(prev => prev.map(app => (app.id === applicationId ? updated : app)));
     return updated;
   };
 
@@ -1605,6 +1635,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       applyForOpportunity,
       updateApplicationStatus,
       makeApplicationPayment,
+      reviewApplicationPayment,
       disburseApplicationFunds,
       uploadApplicationDocument,
       createTraining,

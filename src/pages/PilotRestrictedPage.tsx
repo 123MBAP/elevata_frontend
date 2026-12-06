@@ -3,9 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { LogOut, Mail } from 'lucide-react';
 import logo from '../assets/images/elevata.png';
+import { useNoIndex } from '../lib/seo';
 
 export default function PilotRestrictedPage() {
   const { logout, user } = useAuth();
+  useNoIndex();
   const navigate = useNavigate();
 
   const handleLogout = async () => {

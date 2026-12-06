@@ -34,7 +34,8 @@ import {
   Database,
   TrendingUp,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  Check, Star,
 } from 'lucide-react';
 import { colors, chartSeries } from '../lib/tokens';
 
@@ -509,7 +510,7 @@ export default function LoanEngine() {
                 }}
                 className="rounded text-emerald-600 focus:ring-emerald-500"
               />
-              <span>{allowSandboxPreview ? '✓ Sandbox Demo Mode Active' : 'Enable Sandbox Simulation Preview'}</span>
+              <span className="inline-flex items-center gap-1">{allowSandboxPreview && <Check className="size-3.5" aria-hidden />}{allowSandboxPreview ? 'Sandbox Demo Mode Active' : 'Enable Sandbox Simulation Preview'}</span>
             </label>
           </div>
 
@@ -1018,7 +1019,7 @@ export default function LoanEngine() {
                           <div className="flex justify-between items-start">
                             <h4 className="font-bold text-xs text-slate-900 uppercase">{inst.name}</h4>
                             <span className="bg-amber-50 text-amber-600 border border-amber-100 text-xs px-2 py-0.5 rounded font-bold">
-                              ★ {inst.rating}
+                              <Star className="mr-1 inline size-3 fill-current align-[-2px]" aria-hidden />{inst.rating}
                             </span>
                           </div>
 
@@ -1042,7 +1043,7 @@ export default function LoanEngine() {
                             <ul className="text-xs text-slate-600 space-y-1 font-medium">
                               {inst.specialFeatures.map((feat, i) => (
                                 <li key={i} className="flex items-center gap-1.5">
-                                  <span className="text-emerald-500 text-xs">✓</span>
+                                  <Check className="size-3 shrink-0 text-emerald-500" aria-hidden />
                                   {feat}
                                 </li>
                               ))}

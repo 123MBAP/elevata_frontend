@@ -2,13 +2,47 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Compass, ArrowLeft, ArrowRight, Briefcase, ShieldCheck, CheckCircle, Check, MapPin } from 'lucide-react';
+import {
+  Compass, ArrowLeft, ArrowRight, Briefcase, ShieldCheck, CheckCircle, Check, MapPin,
+  NotebookPen, Target, FileCheck2, GraduationCap, Megaphone, Inbox, BadgeCheck, BarChart3, Clock,
+} from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useCategories } from '../lib/categoryTemplate';
 import CategoryPicker from '../assets/components/CategoryPicker';
 import RwandaLocationSelector from '../assets/components/RwandaLocationSelector';
 import { Button, Field } from '../assets/components/ui';
 import { AuthAlert, AuthCheckbox, AuthInput, AuthLayout, AuthSelect, PasswordToggle } from '../assets/components/Layout/AuthLayout';
+import type { AuthPanelContent } from '../assets/components/Layout/AuthLayout';
+import { usePageMeta } from '../lib/seo';
+
+/** Left-panel message for each role the user can register as. */
+const ROLE_PANELS: Record<'SME' | 'FINANCIAL_INSTITUTION', AuthPanelContent> = {
+  SME: {
+    key: 'SME',
+    eyebrow: 'For SME owners',
+    heading: 'Grow your business with financing that fits.',
+    text: 'Record your daily business activity and Elevata suggests the loan opportunities you are most likely to qualify for.',
+    highlights: [
+      { icon: NotebookPen, text: 'Record sales, expenses and stock in one place' },
+      { icon: Target, text: 'Get loan opportunities suggested for your business' },
+      { icon: FileCheck2, text: 'Apply online and track every repayment' },
+      { icon: GraduationCap, text: 'Attend virtual financial training sessions' },
+    ],
+  },
+  FINANCIAL_INSTITUTION: {
+    key: 'FINANCIAL_INSTITUTION',
+    eyebrow: 'For financial institutions',
+    heading: 'Reach SMEs that are ready to borrow.',
+    text: 'Publish your loan products and receive applications backed by real business records, not guesswork.',
+    highlights: [
+      { icon: Megaphone, text: 'Publish loan opportunities with your own terms' },
+      { icon: Inbox, text: 'Receive applications with activity records attached' },
+      { icon: BadgeCheck, text: 'Review, approve and confirm repayments' },
+      { icon: BarChart3, text: 'Follow your portfolio in one repayment ledger' },
+    ],
+    note: { icon: Clock, text: 'Institution accounts are verified by the Elevata team before they can publish opportunities.' },
+  },
+};
 
 const FI_CATEGORIES = [
   'Commercial Bank',
@@ -28,6 +62,7 @@ const FI_SCOPES = [
 ];
 
 export default function RegisterPage() {
+  usePageMeta({ title: 'Create your account', description: 'Register your SME or financial institution on Elevata. SMEs get matched with loans that fit; institutions publish opportunities and receive applications.', path: '/register' });
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -333,6 +368,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       size="md"
+      panel={ROLE_PANELS[formData.registrationType === 'FINANCIAL_INSTITUTION' ? 'FINANCIAL_INSTITUTION' : 'SME']}
       title="Create your Elevata account"
       description="Set up your profile in a few quick steps."
       footer={

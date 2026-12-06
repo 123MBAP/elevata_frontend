@@ -1103,7 +1103,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                                 st.state === 'done' ? 'bg-success' : st.state === 'current' ? 'bg-warning' : st.state === 'failed' ? 'bg-danger' : 'bg-slate-300'
                               }`}
                             >
-                              {st.state === 'done' ? '✓' : st.state === 'failed' ? '✕' : i + 1}
+                              {st.state === 'done' ? <Check className="size-4" aria-hidden /> : st.state === 'failed' ? <X className="size-4" aria-hidden /> : i + 1}
                             </span>
                             <span className="min-w-0">
                               <span className="block text-sm font-semibold text-ink">{st.label}</span>

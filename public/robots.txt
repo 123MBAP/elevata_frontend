@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# The API has nothing for search engines.
+Disallow: /api/
+# Admin and signed-in pages are not blocked here on purpose: they send
+# "X-Robots-Tag: noindex", which Google can only see if it may crawl them.
 
 Sitemap: https://elevata.voltaleltd.com/sitemap.xml

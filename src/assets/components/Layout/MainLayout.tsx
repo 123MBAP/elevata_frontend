@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "../SideBar";
 import ElevataLogo from "../../images/elevata.png";
+import { useNoIndex } from "../../../lib/seo";
 
 /**
  * App shell: full-height sidebar on the left, scrolling page on the right.
@@ -13,6 +14,7 @@ import ElevataLogo from "../../images/elevata.png";
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  useNoIndex();
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-100">

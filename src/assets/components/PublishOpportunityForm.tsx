@@ -1722,7 +1722,7 @@ export default function PublishOpportunityForm({
                                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                                 }`}
                               >
-                                {isDistSelected ? '✓ ' : ''}
+                                {isDistSelected && <Check className="mr-1 inline size-3 align-[-2px]" aria-hidden />}
                                 {district}
                               </button>
                             );

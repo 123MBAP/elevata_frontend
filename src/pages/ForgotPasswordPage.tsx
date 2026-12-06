@@ -6,6 +6,7 @@ import { apiRequest } from '../lib/api';
 import { cn } from '../lib/utils';
 import { Button, Field } from '../assets/components/ui';
 import { AuthAlert, AuthInput, AuthLayout, PasswordToggle } from '../assets/components/Layout/AuthLayout';
+import { usePageMeta } from '../lib/seo';
 
 const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
 
@@ -32,6 +33,7 @@ function Steps({ step }: { step: 1 | 2 }) {
 }
 
 export default function ForgotPasswordPage() {
+  usePageMeta({ title: 'Reset your password', path: '/forgot-password', noindex: true });
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2>(1);

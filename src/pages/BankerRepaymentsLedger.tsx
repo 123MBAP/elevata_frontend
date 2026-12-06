@@ -1,15 +1,18 @@
 import { useState, useMemo } from 'react';
-import { useApp, Application } from '../context/AppContext';
+import { useApp, Application, ApplicationPayment } from '../context/AppContext';
+import { pendingPayments, paymentStatusOf, isPendingPayment } from '../lib/repayments';
 import { formatRWF } from '../lib/mockData';
 import { useNavigate } from 'react-router-dom';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import { StatusBadge } from '../assets/components/ui';
-import { Coins, RefreshCw, Download, BarChart3, ClipboardCheck, Banknote, CheckCircle, Wallet, Layers, Search, X, FileText, Printer } from 'lucide-react';
+import { Coins, RefreshCw, Download, BarChart3, ClipboardCheck, Banknote, CheckCircle, Wallet, Layers, Search, X, FileText, Printer, Hourglass, XCircle } from 'lucide-react';
 
 export default function BankerRepaymentsLedger() {
   const {
     applications,
     makeApplicationPayment,
+    reviewApplicationPayment,
+    refreshApplications,
     disburseApplicationFunds
   } = useApp();
 
@@ -26,10 +29,16 @@ export default function BankerRepaymentsLedger() {
   // Record offline repayment modal state
   const [payingApp, setPayingApp] = useState<Application | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
-  const [paymentMethod, setPaymentMethod] = useState<string>('Bank Transfer (RTGS / Internal)');
+  const [paymentMethod, setPaymentMethod] = useState<string>('Bank Transfer');
   const [paymentRef, setPaymentRef] = useState<string>('');
   const [paymentNotes, setPaymentNotes] = useState<string>('');
   const [isSubmittingPayment, setIsSubmittingPayment] = useState<boolean>(false);
+
+  // Reviewing a repayment submitted by a borrower
+  const [reviewing, setReviewing] = useState<{ app: Application; payment: ApplicationPayment } | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   // Disburse capital modal state
   const [disbursingApp, setDisbursingApp] = useState<Application | null>(null);
@@ -44,18 +53,60 @@ export default function BankerRepaymentsLedger() {
     setTimeout(() => setToastMessage(null), 4500);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
+    try {
+      await refreshApplications();
+      showToast('success', 'Repayment ledger refreshed.');
+    } catch {
+      showToast('danger', 'Could not refresh the ledger. Please try again.');
+    } finally {
       setIsRefreshing(false);
-      showToast('success', 'Borrower repayment ledger synchronized with core banking settlement.');
-    }, 600);
+    }
+  };
+
+  const openReview = (app: Application, payment: ApplicationPayment) => {
+    setReviewing({ app, payment });
+    setRejectReason('');
+    setIsRejecting(false);
+  };
+
+  // Confirm receipt of a borrower's payment (reduces the balance) or reject it with a reason.
+  const handleReview = async (decision: 'confirm' | 'reject') => {
+    if (!reviewing) return;
+    if (decision === 'reject' && rejectReason.trim().length < 3) {
+      showToast('warning', 'Tell the borrower why the payment is rejected.');
+      return;
+    }
+    setIsSubmittingReview(true);
+    try {
+      const updated = await reviewApplicationPayment(reviewing.app.id, reviewing.payment.id, decision, rejectReason.trim() || undefined);
+      showToast(
+        decision === 'confirm' ? 'success' : 'info',
+        decision === 'confirm'
+          ? `Confirmed ${formatRWF(reviewing.payment.amount)} from ${reviewing.app.smeName}. Balance updated.`
+          : `Payment from ${reviewing.app.smeName} rejected.`
+      );
+      if (selectedApp?.id === updated.id) setSelectedApp(updated);
+      setReviewing(null);
+    } catch (err) {
+      showToast('danger', err instanceof Error && err.message ? err.message : 'Could not update this payment.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   // Only consider approved, disbursed, or completed loan facilities
   const loanFacilities = useMemo(() => {
     return applications.filter(app => ['Approved', 'Disbursed', 'Completed'].includes(app.status));
   }, [applications]);
+
+  // Borrower-submitted payments waiting for this lender to confirm receipt (oldest first)
+  const awaitingConfirmation = useMemo(() => {
+    return loanFacilities
+      .flatMap((app) => pendingPayments(app).map((payment) => ({ app, payment })))
+      .sort((a, b) => new Date(a.payment.submittedAt || a.payment.paidAt).getTime() - new Date(b.payment.submittedAt || b.payment.paidAt).getTime());
+  }, [loanFacilities]);
 
   // Aggregate portfolio metrics
   const portfolioStats = useMemo(() => {
@@ -151,13 +202,13 @@ export default function BankerRepaymentsLedger() {
         notes: paymentNotes || 'Branch counter repayment recorded by credit officer'
       });
 
-      showToast('success', `Repayment of ${formatRWF(amt)} recorded in ${payingApp.smeName}'s ledger.`);
+      showToast('success', `Repayment of ${formatRWF(amt)} recorded for ${payingApp.smeName}.`);
       setPayingApp(null);
       if (selectedApp?.id === payingApp.id) {
         setSelectedApp(updated);
       }
-    } catch (err: any) {
-      showToast('danger', err?.message || 'Payment recording failed.');
+    } catch (err) {
+      showToast('danger', err instanceof Error && err.message ? err.message : 'Payment recording failed.');
     } finally {
       setIsSubmittingPayment(false);
     }
@@ -181,8 +232,8 @@ export default function BankerRepaymentsLedger() {
       if (selectedApp?.id === disbursingApp.id) {
         setSelectedApp(updated);
       }
-    } catch (err: any) {
-      showToast('danger', err?.message || 'Disbursement recording failed.');
+    } catch (err) {
+      showToast('danger', err instanceof Error && err.message ? err.message : 'Disbursement recording failed.');
     } finally {
       setIsSubmittingDisburse(false);
     }
@@ -290,6 +341,62 @@ export default function BankerRepaymentsLedger() {
             <div className="stat-hint">{portfolioStats.activeDisbursedCount} still repaying</div>
           </div>
         </div>
+      </section>
+
+      {/* ===== Payments awaiting confirmation ===== */}
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2>Payments awaiting your confirmation ({awaitingConfirmation.length})</h2>
+          <small>Check each one against your records, then confirm or reject</small>
+        </div>
+        {awaitingConfirmation.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-slate-500">
+            <CheckCircle className="mx-auto mb-2 h-6 w-6 text-success" />
+            No payments are waiting for confirmation.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="cell-table">
+              <thead>
+                <tr>
+                  <th>Submitted</th>
+                  <th>Borrower (SME)</th>
+                  <th>Paid by</th>
+                  <th>Method</th>
+                  <th>Phone / bank</th>
+                  <th>Transaction ref</th>
+                  <th className="text-right">Amount</th>
+                  <th className="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {awaitingConfirmation.map(({ app, payment }) => (
+                  <tr key={`${app.id}-${payment.id}`}>
+                    <td className="whitespace-nowrap text-xs text-slate-600">
+                      {new Date(payment.submittedAt || payment.paidAt).toLocaleString()}
+                    </td>
+                    <td>
+                      <div className="font-semibold">{app.smeName}</div>
+                      <div className="text-xs text-slate-500">{app.opportunityTitle}</div>
+                    </td>
+                    <td className="font-medium">{payment.payerName || payment.paidBy}</td>
+                    <td>{payment.method}</td>
+                    <td className="font-mono text-xs">
+                      {[payment.phoneNumber, payment.bankName].filter(Boolean).join(' · ') || '—'}
+                    </td>
+                    <td className="font-mono text-xs font-semibold">{payment.reference}</td>
+                    <td className="whitespace-nowrap text-right font-mono font-semibold">{formatRWF(payment.amount)}</td>
+                    <td className="text-center">
+                      <button type="button" onClick={() => openReview(app, payment)} className="cell-btn cell-btn-primary cell-btn-sm">
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* ===== Ledger ===== */}
@@ -415,6 +522,12 @@ export default function BankerRepaymentsLedger() {
                         ) : (
                           <StatusBadge status="unpaid" size="sm" />
                         )}
+                        {pendingPayments(app).length > 0 && (
+                          <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-warning-ink">
+                            <Hourglass className="h-3 w-3" />
+                            {pendingPayments(app).length} to confirm
+                          </div>
+                        )}
                       </td>
                       <td className="text-center">
                         <div className="inline-flex">
@@ -432,7 +545,7 @@ export default function BankerRepaymentsLedger() {
                               }}
                               className="cell-btn cell-btn-primary cell-btn-sm"
                             >
-                              Repay
+                              Record payment
                             </button>
                           )}
                           {!app.disbursed && (
@@ -643,7 +756,7 @@ export default function BankerRepaymentsLedger() {
                         }}
                         className="accounting-btn-secondary"
                       >
-                        Record Counter Deposit
+                        Record a payment received
                       </button>
                     )}
                   </div>
@@ -661,6 +774,7 @@ export default function BankerRepaymentsLedger() {
                             <th className="p-2.5 text-right">Amount Repaid</th>
                             <th className="p-2.5 text-center">Status</th>
                             <th className="p-2.5">Notes</th>
+                            <th className="p-2.5 text-center">Action</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line font-mono text-xs bg-white">
@@ -670,14 +784,26 @@ export default function BankerRepaymentsLedger() {
                               <td className="p-2.5 text-slate-600">{new Date(p.paidAt).toLocaleString()}</td>
                               <td className="p-2.5 font-bold text-slate-900">{p.reference}</td>
                               <td className="p-2.5 font-sans text-slate-700">{p.method}</td>
-                              <td className="p-2.5 font-sans text-slate-600">{p.paidBy}</td>
-                              <td className="p-2.5 text-right font-bold text-emerald-700">{formatRWF(p.amount)}</td>
-                              <td className="p-2.5 text-center font-sans">
-                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold">
-                                  {p.status}
-                                </span>
+                              <td className="p-2.5 font-sans text-slate-600">
+                                {p.payerName || p.paidBy}
+                                {(p.phoneNumber || p.bankName) && (
+                                  <div className="font-mono text-xs text-slate-400">{[p.phoneNumber, p.bankName].filter(Boolean).join(' · ')}</div>
+                                )}
                               </td>
-                              <td className="p-2.5 font-sans text-slate-500 text-xs truncate max-w-xs">{p.notes || '-'}</td>
+                              <td className={`p-2.5 text-right font-bold ${paymentStatusOf(p) === 'Completed' ? 'text-emerald-700' : 'text-slate-400'}`}>{formatRWF(p.amount)}</td>
+                              <td className="p-2.5 text-center font-sans">
+                                <StatusBadge status={paymentStatusOf(p)} size="sm" />
+                              </td>
+                              <td className="p-2.5 font-sans text-slate-500 text-xs max-w-xs">
+                                {p.reviewNote ? `Lender: ${p.reviewNote}` : p.notes || '-'}
+                              </td>
+                              <td className="p-2.5 text-center font-sans">
+                                {isPendingPayment(p) ? (
+                                  <button type="button" onClick={() => openReview(selectedApp, p)} className="cell-btn cell-btn-primary cell-btn-sm">
+                                    Review
+                                  </button>
+                                ) : '—'}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -716,7 +842,7 @@ export default function BankerRepaymentsLedger() {
           <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
             <div className="flex items-stretch justify-between bg-brand-strong text-white">
               <div className="min-w-0 px-5 py-3.5">
-                <h3 className="text-lg font-bold !text-white">Record repayment</h3>
+                <h3 className="text-lg font-bold !text-white">Record a payment you received</h3>
                 <p className="truncate text-sm text-white/80">{payingApp.smeName} · Ref #{payingApp.id.slice(0, 8)}</p>
               </div>
               <button
@@ -767,12 +893,13 @@ export default function BankerRepaymentsLedger() {
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="accounting-select !h-9 text-xs font-bold w-full"
                 >
-                  <option value="Bank Transfer (RTGS / Internal)">Bank Transfer (RTGS / Internal Transfer)</option>
-                  <option value="Branch Cash Deposit">Branch Cash Deposit (Over the counter)</option>
-                  <option value="Standing Order">Standing Order / Automated Bank Debit</option>
-                  <option value="MTN Mobile Money">MTN MoMo (Corporate Collector)</option>
-                  <option value="Airtel Money">Airtel Money (Corporate Collector)</option>
-                  <option value="Cheque Deposit">Bank Cheque Clearance</option>
+                  <option value="Bank Transfer">Bank transfer</option>
+                  <option value="Bank Deposit">Deposit at a branch</option>
+                  <option value="Cash">Cash at the counter</option>
+                  <option value="Standing Order">Standing order / bank debit</option>
+                  <option value="MTN Mobile Money">MTN MoMo</option>
+                  <option value="Airtel Money">Airtel Money</option>
+                  <option value="Cheque">Cheque</option>
                 </select>
               </div>
 
@@ -816,10 +943,96 @@ export default function BankerRepaymentsLedger() {
                   disabled={isSubmittingPayment}
                   className="accounting-btn-primary"
                 >
-                  {isSubmittingPayment ? 'Processing...' : 'Commit Repayment to Ledger'}
+                  {isSubmittingPayment ? 'Saving…' : 'Record payment'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* REVIEW A BORROWER-SUBMITTED PAYMENT */}
+      {reviewing && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden border border-brand-strong bg-white shadow-modal">
+            <div className="flex items-stretch justify-between bg-brand-strong text-white">
+              <div className="min-w-0 px-5 py-3.5">
+                <h3 className="text-lg font-bold !text-white">Confirm payment received</h3>
+                <p className="truncate text-sm text-white/80">{reviewing.app.smeName} · {reviewing.app.opportunityTitle}</p>
+              </div>
+              <button type="button" onClick={() => setReviewing(null)} className="cell-btn cell-btn-danger border-l border-white/40">
+                <X /> Close
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5 text-sm">
+              <p className="text-slate-600">
+                Check that this money reached your account before confirming. Confirming reduces the borrower&apos;s balance.
+              </p>
+              <dl className="divide-y divide-line border border-slate-300">
+                {[
+                  ['Amount', formatRWF(reviewing.payment.amount)],
+                  ['Paid by', reviewing.payment.payerName || reviewing.payment.paidBy],
+                  ['Method', reviewing.payment.method],
+                  ['Phone', reviewing.payment.phoneNumber || '—'],
+                  ['Bank', reviewing.payment.bankName || '—'],
+                  ['Transaction ref', reviewing.payment.reference],
+                  ['Submitted', new Date(reviewing.payment.submittedAt || reviewing.payment.paidAt).toLocaleString()],
+                  ['Borrower note', reviewing.payment.notes || '—'],
+                ].map(([label, value]) => (
+                  <div key={label} className="grid grid-cols-[140px_1fr] gap-3 px-3 py-2">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
+                    <dd className={`font-medium text-slate-900 ${label === 'Amount' || label === 'Transaction ref' ? 'font-mono' : ''}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {isRejecting && (
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">Reason for rejecting (the borrower sees this)</span>
+                  <textarea
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value.slice(0, 500))}
+                    rows={3}
+                    placeholder="e.g. No payment with this reference reached our account."
+                    className="accounting-input w-full !h-auto py-2 text-sm"
+                    autoFocus
+                  />
+                </label>
+              )}
+
+              <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+                {isRejecting ? (
+                  <>
+                    <button type="button" onClick={() => setIsRejecting(false)} className="accounting-btn-secondary" disabled={isSubmittingReview}>
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReview('reject')}
+                      disabled={isSubmittingReview}
+                      className="cell-btn bg-danger text-white hover:bg-danger-hover disabled:opacity-60"
+                    >
+                      <XCircle /> {isSubmittingReview ? 'Saving…' : 'Reject payment'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setIsRejecting(true)} className="cell-btn bg-white text-danger hover:bg-danger-soft" disabled={isSubmittingReview}>
+                      <XCircle /> Not received
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReview('confirm')}
+                      disabled={isSubmittingReview}
+                      className="cell-btn bg-success text-white hover:bg-success-hover disabled:opacity-60"
+                    >
+                      <CheckCircle /> {isSubmittingReview ? 'Confirming…' : `Confirm ${formatRWF(reviewing.payment.amount)} received`}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

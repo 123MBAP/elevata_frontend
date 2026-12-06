@@ -1,18 +1,39 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertCircle, BarChart3, Check, CheckCircle2,Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, BarChart3, Check, CheckCircle2, Compass, Eye, EyeOff, Landmark, GraduationCap } from 'lucide-react';
 import logo from '../../images/elevata.png';
 import { cn } from '../../../lib/utils';
 import { Input, Select } from '../ui';
 
-const HIGHLIGHTS = [
-  { icon: BarChart3, text: 'Sales, expenses and reports set up for your business' },
-  { icon: Landmark, text: 'Matched financing offers from trusted institutions' },
-  { icon: Sparkles, text: 'AI advisors and training built for Rwandan SMEs' },
-];
+type IconType = React.ComponentType<{ className?: string }>;
+
+/** What the brand panel says. Pages can swap it (e.g. per selected role on registration). */
+export interface AuthPanelContent {
+  /** Changing the key animates the panel to the new message. */
+  key?: string;
+  eyebrow?: string;
+  heading: string;
+  text: string;
+  highlights: { icon: IconType; text: string }[];
+  /** Small note under the list, e.g. what happens after sign-up. */
+  note?: { icon: IconType; text: string };
+}
+
+const DEFAULT_PANEL: AuthPanelContent = {
+  key: 'default',
+  heading: 'We help small businesses grow with smarter finance.',
+  text: 'Keep your books, understand your performance and connect with financial institutions — all in one place.',
+  highlights: [
+    { icon: BarChart3, text: 'Sales, expenses and reports set up for your business' },
+    { icon: Landmark, text: 'Matched financing offers from trusted institutions' },
+    { icon: GraduationCap, text: 'Attend virtual financial training sessions' },
+  ],
+};
 
 interface AuthLayoutProps {
+  /** Brand-panel message; defaults to the general Elevata pitch. */
+  panel?: AuthPanelContent;
   title: React.ReactNode;
   description?: React.ReactNode;
   /** `md` gives the form side more room (registration). */
@@ -26,7 +47,8 @@ interface AuthLayoutProps {
  * Shared shell for sign-in / registration: one square card centred on the page,
  * brand-blue panel on the left (desktop) and the form on the right.
  */
-export function AuthLayout({ title, description, size = 'sm', footer, children }: AuthLayoutProps) {
+export function AuthLayout({ title, description, size = 'sm', footer, panel = DEFAULT_PANEL, children }: AuthLayoutProps) {
+  const NoteIcon = panel.note?.icon;
   return (
     <div className="min-h-dvh w-full bg-surface px-4 py-6 font-sans sm:px-6 lg:bg-white lg:p-0">
       <motion.div
@@ -36,7 +58,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, children }
         className="mx-auto w-full max-w-xl lg:max-w-none"
       >
         {/* Phones / tablets: logo above the card */}
-        <Link to="/" className="mb-5 flex items-center justify-center gap-2.5 lg:hidden">
+        <Link to="/home" className="mb-5 flex items-center justify-center gap-2.5 lg:hidden">
           <img src={logo} alt="" className="size-9 object-contain" />
           <span className="font-heading text-lg font-semibold tracking-tight text-ink">Elevata</span>
         </Link>
@@ -49,7 +71,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, children }
         >
           {/* Brand panel — fills the screen height and stays put while a long form scrolls */}
           <aside className="hidden flex-col justify-center bg-brand px-10 py-10 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start xl:px-16">
-            <Link to="/" className="flex items-center gap-3">
+            <Link to="/home" className="flex items-center gap-3">
               <span className="flex size-14 items-center justify-center">
                 <img src={logo} alt="" className="size-8 object-contain" />
               </span>
@@ -58,23 +80,46 @@ export function AuthLayout({ title, description, size = 'sm', footer, children }
 
             <hr className="my-8 border-white/25" />
 
-            <h2 className="font-heading text-3xl font-semibold leading-tight tracking-tight !text-white">
-              We help small businesses grow with smarter finance.
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-white/80">
-              Keep your books, understand your performance and connect with financial institutions — all in one place.
-            </p>
+              <motion.div
+                key={panel.key ?? panel.heading}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                aria-live="polite"
+              >
+                {panel.eyebrow && (
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/70">{panel.eyebrow}</p>
+                )}
+                <h2 className="font-heading text-3xl font-semibold leading-tight tracking-tight !text-white">{panel.heading}</h2>
+                <p className="mt-4 text-sm leading-relaxed text-white/80">{panel.text}</p>
 
-            <ul className="mt-8 space-y-3">
-              {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 text-sm text-white/90">
-                  <span className="flex size-8 shrink-0 items-center justify-center bg-white/15">
-                    <Icon className="size-4" />
-                  </span>
-                  {text}
-                </li>
-              ))}
-            </ul>
+                <ul className="mt-8 space-y-3">
+                  {panel.highlights.map(({ icon: Icon, text }) => (
+                    <li key={text} className="flex items-center gap-3 text-sm text-white/90">
+                      <span className="flex size-8 shrink-0 items-center justify-center bg-white/15">
+                        <Icon className="size-4" />
+                      </span>
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+
+                {panel.note && NoteIcon && (
+                  <p className="mt-8 flex items-start gap-2.5 border-t border-white/25 pt-5 text-xs leading-relaxed text-white/80">
+                    <NoteIcon className="mt-0.5 size-4 shrink-0" />
+                    {panel.note.text}
+                  </p>
+                )}
+              </motion.div>
+
+            <Link
+              to="/home"
+              className="group mt-10 inline-flex items-center gap-2 self-start border border-white/40 px-4 py-2.5 text-sm font-semibold !text-white transition-colors hover:bg-white/10"
+            >
+              <Compass className="size-4" />
+              Discover how Elevata works
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
           </aside>
 
           {/* Form side */}
@@ -89,7 +134,9 @@ export function AuthLayout({ title, description, size = 'sm', footer, children }
 
               {footer && <div className="mt-6 border-t border-line pt-5 text-center text-sm text-body">{footer}</div>}
 
-              <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs text-muted">
+                <Link to="/home" className="font-medium text-brand transition-colors hover:text-brand-hover lg:hidden">About Elevata</Link>
+                <span aria-hidden className="lg:hidden">•</span>
                 <Link to="/terms" className="transition-colors hover:text-body">Terms &amp; Conditions</Link>
                 <span aria-hidden>•</span>
                 <Link to="/privacy" className="transition-colors hover:text-body">Privacy Policy</Link>

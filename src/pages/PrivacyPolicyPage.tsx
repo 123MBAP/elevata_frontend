@@ -9,6 +9,7 @@ import {
   type LegalSection,
 } from '../assets/components/Layout/LegalLayout';
 import { SANDBOX } from '../lib/sandbox';
+import { usePageMeta } from '../lib/seo';
 
 const sections: LegalSection[] = [
   {
@@ -146,15 +147,16 @@ const sections: LegalSection[] = [
         <BulletList
           items={[
             <>
-              <strong className="text-ink">Encryption in transit:</strong> all traffic is protected by Transport Layer Security (TLS 1.3).
+              <strong className="text-ink">Encryption in transit:</strong> all traffic is protected by HTTPS (TLS 1.2 or higher).
             </>,
             <>
-              <strong className="text-ink">Encryption at rest:</strong> database storage and sensitive document archives are encrypted using
-              AES-256.
+              <strong className="text-ink">Encryption at rest:</strong> our hosted database and document storage providers encrypt stored
+              data (AES-256).
             </>,
             <>
-              <strong className="text-ink">Access control:</strong> role-based access control (RBAC), multi-factor authentication, and
-              tamper-evident audit logs on all administrative access.
+              <strong className="text-ink">Access control:</strong> role-based access control, so each user sees only the data their role
+              allows; financial institutions are approved before they can access the platform, and they only see the records of
+              businesses that applied to them. Passwords are stored as one-way hashes.
             </>,
           ]}
         />
@@ -208,6 +210,7 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPolicyPage() {
+  usePageMeta({ title: 'Privacy Policy', description: 'How Elevata and Voltale Ltd collect, use and protect personal and business data.', path: '/privacy' });
   return (
     <LegalLayout
       badge={{ icon: ShieldCheck, label: 'Rwandan Data Protection Law N° 058/2021' }}

@@ -9,6 +9,7 @@ import {
   type LegalSection,
 } from '../assets/components/Layout/LegalLayout';
 import { SANDBOX } from '../lib/sandbox';
+import { usePageMeta } from '../lib/seo';
 
 const sections: LegalSection[] = [
   {
@@ -196,6 +197,7 @@ const sections: LegalSection[] = [
 ];
 
 export default function TermsPage() {
+  usePageMeta({ title: 'Terms and Conditions', description: 'The terms for using Elevata, a Voltale Ltd platform tested under the BNR Regulatory Sandbox.', path: '/terms' });
   return (
     <LegalLayout
       badge={{ icon: Scale, label: 'Legally binding agreement' }}
