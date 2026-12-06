@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, BarChart3, Check, CheckCircle2, Compass, Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, BarChart3, Check, CheckCircle2, Compass, Eye, EyeOff, Landmark, Bot } from 'lucide-react';
 import logo from '../../images/elevata.png';
 import { cn } from '../../../lib/utils';
 import { Input, Select } from '../ui';
@@ -27,7 +27,7 @@ const DEFAULT_PANEL: AuthPanelContent = {
   highlights: [
     { icon: BarChart3, text: 'Sales, expenses and reports set up for your business' },
     { icon: Landmark, text: 'Matched financing offers from trusted institutions' },
-    { icon: Sparkles, text: 'AI advisors and training built for Rwandan SMEs' },
+    { icon: Bot, text: 'AI advisors and training built for Rwandan SMEs' },
   ],
 };
 

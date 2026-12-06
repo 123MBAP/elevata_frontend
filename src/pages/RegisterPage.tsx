@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass, ArrowLeft, ArrowRight, Briefcase, ShieldCheck, CheckCircle, Check, MapPin,
-  NotebookPen, Sparkles, FileCheck2, GraduationCap, Megaphone, Inbox, BadgeCheck, BarChart3, Clock, Lock,
+  NotebookPen, Target, FileCheck2, GraduationCap, Megaphone, Inbox, BadgeCheck, BarChart3, Clock, Lock,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useCategories } from '../lib/categoryTemplate';
@@ -24,7 +24,7 @@ const ROLE_PANELS: Record<'SME' | 'FINANCIAL_INSTITUTION', AuthPanelContent> = {
     text: 'Record your daily business activity and Elevata suggests the loan opportunities you are most likely to qualify for.',
     highlights: [
       { icon: NotebookPen, text: 'Record sales, expenses and stock in one place' },
-      { icon: Sparkles, text: 'Get loan opportunities suggested for your business' },
+      { icon: Target, text: 'Get loan opportunities suggested for your business' },
       { icon: FileCheck2, text: 'Apply online and track every repayment' },
       { icon: GraduationCap, text: 'AI advisors and training built for Rwandan SMEs' },
     ],

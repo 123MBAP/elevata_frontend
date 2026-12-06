@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronDown, Clock, FileCheck2, GraduationCap,
-  Inbox, Landmark, Mail, Megaphone, Menu, NotebookPen, Phone, ShieldCheck, Sparkles, Store, TrendingUp, X,
+  Inbox, Landmark, Mail, Megaphone, Menu, NotebookPen, Phone, ScanSearch, ShieldCheck, Store, Target, TrendingUp, X,
 } from 'lucide-react';
 import logo from '../assets/images/elevata.png';
 import momoLogo from '../assets/images/Mobile_money.png';
@@ -25,7 +25,7 @@ const NAV = [
 const SME_STEPS = [
   { icon: Store, title: 'Create your account', text: 'Register your business profile in a few minutes.' },
   { icon: NotebookPen, title: 'Record daily activities', text: 'Log sales, expenses and stock as they happen.' },
-  { icon: Sparkles, title: 'Get suggested opportunities', text: 'The engine matches you with loans you are likely to qualify for.' },
+  { icon: Target, title: 'Get suggested opportunities', text: 'The engine matches you with loans you are likely to qualify for.' },
   { icon: FileCheck2, title: 'Apply and repay', text: 'Apply online, then report repayments for the lender to confirm.' },
 ];
 
@@ -39,7 +39,7 @@ const FI_STEPS = [
 const FEATURES = [
   { icon: NotebookPen, title: 'Simple bookkeeping', text: 'Sales, expenses and stock recorded in one place, built around your sector.' },
   { icon: BarChart3, title: 'Clear reports', text: 'See revenue, costs and performance over time without a spreadsheet.' },
-  { icon: Sparkles, title: 'Opportunity matching', text: 'Loan opportunities ranked against your real business activity.' },
+  { icon: Target, title: 'Opportunity matching', text: 'Loan opportunities ranked against your real business activity.' },
   { icon: FileCheck2, title: 'Applications and repayments', text: 'Apply, follow decisions and keep every repayment on record.' },
   { icon: Bot, title: 'AI business advisors', text: 'Ask questions about your business, technology and growth plans.' },
   { icon: GraduationCap, title: 'Training', text: 'Join trainings published by financial institutions and partners.' },
@@ -126,7 +126,7 @@ function ProductPreview() {
 
       <div className="relative -mt-6 ml-8 border border-brand-line bg-white p-4 shadow-card sm:ml-16">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-brand">
-          <Sparkles className="size-3.5" /> Suggested for you
+          <Target className="size-3.5" /> Suggested for you
         </p>
         <p className="mt-1 font-heading text-sm font-semibold text-ink">Working capital loan</p>
         <div className="mt-2 flex items-center justify-between text-xs text-body">
@@ -234,7 +234,7 @@ export default function Home() {
             <ol className="mt-10 grid gap-6 md:grid-cols-3">
               {[
                 { icon: NotebookPen, title: 'You record', text: 'SMEs log sales, expenses and stock every day.' },
-                { icon: Sparkles, title: 'The engine analyses', text: 'It reads activity, sector and profile against what lenders offer.' },
+                { icon: ScanSearch, title: 'The engine analyses', text: 'It reads activity, sector and profile against what lenders offer.' },
                 { icon: Landmark, title: 'You get matched', text: 'The best-fitting opportunities are suggested, ready to apply.' },
               ].map(({ icon: Icon, title, text }, i) => (
                 <motion.li key={title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.08 }} className="border border-white/10 bg-white/5 p-6">
