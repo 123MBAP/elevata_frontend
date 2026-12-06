@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { matchesOpportunitySectors, businessSectorLabel } from '../lib/categoryTemplate';
 import { Link } from 'react-router-dom';
 import { useApp, Opportunity } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
@@ -76,7 +77,7 @@ import {
   CartesianGrid,
   Tooltip
 } from 'recharts';
-import { Button, StatusBadge } from '../assets/components/ui';
+import { StatusBadge } from '../assets/components/ui';
 import { colors } from '../lib/tokens';
 
 type OpportunityType = 'loan' | 'grant' | 'fintech' | 'insurance' | 'training' | 'guarantee' | 'savings' | 'other';
@@ -290,7 +291,7 @@ export default function OpportunityPublisher() {
       let missing: string[] = [];
 
       // Check Sector match
-      const sectorMatch = (selectedOpp.sectors || []).includes(sme.sector);
+      const sectorMatch = matchesOpportunitySectors(selectedOpp.sectors, sme);
       if (sectorMatch) score += 20;
       else missing.push('Sector Mismatch');
 
@@ -372,7 +373,7 @@ export default function OpportunityPublisher() {
       let score = 30;
       let missing: string[] = [];
 
-      const sectorMatch = (viewingOpportunity.sectors || []).includes(sme.sector);
+      const sectorMatch = matchesOpportunitySectors(viewingOpportunity.sectors, sme);
       if (sectorMatch) score += 20;
       else missing.push('Sector Mismatch');
 
@@ -754,7 +755,7 @@ export default function OpportunityPublisher() {
                     <div className="font-semibold">{sme.name}</div>
                     <div className="text-xs text-slate-500">{sme.ownerName} · {sme.email}</div>
                   </td>
-                  <td>{sme.sector}</td>
+                  <td>{businessSectorLabel(sme)}</td>
                   <td className="text-right font-mono font-semibold">{sme.healthScore + 2}%</td>
                   <td>
                     <div className="flex items-center gap-2">
@@ -1005,29 +1006,27 @@ export default function OpportunityPublisher() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveOpportunity}
-            className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-modal"
+            className="square-cells flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal"
           >
-            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-5">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                  <Edit3 className="h-5 w-5" />
-                </span>
+            <div className="cell-title shrink-0">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Edit3 className="h-5 w-5 shrink-0" />
                 <div className="min-w-0">
-                  <h2 className="truncate text-lg font-semibold text-ink">Edit opportunity</h2>
-                  <p className="truncate text-sm text-slate-500">{editingOpportunity.title}</p>
+                  <h2 className="truncate">Edit opportunity</h2>
+                  <p className="truncate">{editingOpportunity.title}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingOpportunity(null)}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-surface hover:text-ink"
+                className="cell-btn cell-btn-light cell-btn-sm"
                 aria-label="Close edit opportunity dialog"
               >
-                <X className="h-5 w-5" />
+                <X />
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto bg-surface px-6 py-6">
+            <div className="flex-1 space-y-4 overflow-y-auto bg-surface p-4">
               <div className="ebm-form" data-title="Program">
                 <div>
                   <label className="accounting-label">
@@ -1072,13 +1071,13 @@ export default function OpportunityPublisher() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-white px-6 py-4">
-              <Button variant="secondary" type="button" onClick={() => setEditingOpportunity(null)}>
+            <div className="flex shrink-0 justify-end border-t border-slate-400 bg-white">
+              <button type="button" onClick={() => setEditingOpportunity(null)} className="cell-btn cell-btn-white border-l border-slate-300">
                 Cancel
-              </Button>
-              <Button type="submit" loading={isSavingOpportunity} leftIcon={<Check />}>
-                Save changes
-              </Button>
+              </button>
+              <button type="submit" disabled={isSavingOpportunity} className="cell-btn cell-btn-success disabled:opacity-60">
+                {isSavingOpportunity ? <Loader2 className="animate-spin" /> : <Check />} Save changes
+              </button>
             </div>
           </form>
         </div>
@@ -1086,615 +1085,404 @@ export default function OpportunityPublisher() {
 
       {/* DETAILED PUBLISHED OPPORTUNITY VIEW MODAL (INSPECT PUBLISHED OPPORTUNITIES) */}
       {/* ========================================================================= */}
-      {viewingOpportunity && (
-        <div className="fixed inset-0 z-[80] flex items-start justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-300 rounded-2xl shadow-2xl max-w-4xl w-full my-4 sm:my-8 animate-in zoom-in-95 duration-150">
-            
-            {/* Modal Header */}
-            <div className="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/70 flex items-start justify-between gap-4">
-              <div className="space-y-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-body ring-1 ring-line">
-                    {viewingOpportunity.category}
-                  </span>
-                  <StatusBadge status={viewingOpportunity.status || 'Active'} size="sm" />
-                  {viewingOpportunity.createdAt && (
-                    <span className="text-xs text-slate-400 font-mono">
-                      Published: {viewingOpportunity.createdAt.split('T')[0]}
-                    </span>
-                  )}
+      {viewingOpportunity && (() => {
+        const meta = (viewingOpportunity.metadata as any) || {};
+        const bannerImage = meta.bannerImage || meta.imageUrl;
+        const videoUrl = viewingOpportunity.videoUrl || meta.videoUrl;
+        const guideDoc = viewingOpportunity.guideDocument || meta.guideDocument;
+        const hasGuide = Boolean(videoUrl || guideDoc);
+
+        const appMethodRaw = meta.applicationMethod;
+        const appMethod = typeof appMethodRaw === 'object' && appMethodRaw !== null
+          ? (appMethodRaw.type || 'elevata')
+          : (typeof appMethodRaw === 'string' && appMethodRaw ? appMethodRaw : 'elevata');
+        const appInstructions = (typeof appMethodRaw === 'object' && appMethodRaw?.instructions) || meta.applicationInstructions;
+        const appExternalUrl = (typeof appMethodRaw === 'object' && appMethodRaw?.externalUrl) || meta.externalApplicationUrl;
+
+        const publisher = viewingOpportunity.publisher;
+        const highlyQualifiedCount = viewingOppMatchedSmes.filter((s) => s.status === 'Highly Qualified').length;
+
+        const tabs = [
+          { id: 'overview', label: 'Overview', icon: Info },
+          { id: 'terms', label: 'Financial terms', icon: Coins },
+          { id: 'eligibility', label: 'Criteria', icon: ShieldCheck },
+          { id: 'docs', label: `Documents (${(viewingOpportunity.requiredDocs || []).length})`, icon: FileText },
+          { id: 'contact', label: hasGuide ? 'How to apply · guide' : 'How to apply', icon: Building2 },
+          { id: 'matches', label: `Matches & apps (${highlyQualifiedCount})`, icon: Users },
+        ] as const;
+
+        return (
+          <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-xs animate-in fade-in duration-150 sm:p-6">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={viewingOpportunity.title}
+              className="square-cells my-4 w-full max-w-4xl border border-brand-strong bg-white shadow-modal animate-in zoom-in-95 duration-150 sm:my-8"
+            >
+              {/* Title bar */}
+              <div className="cell-title !items-start !py-3">
+                <div className="min-w-0">
+                  <h2 className="!text-lg !font-bold">{viewingOpportunity.title}</h2>
+                  <p className="flex flex-wrap items-center gap-x-2">
+                    <span className="inline-flex items-center gap-1"><Building2 className="h-3.5 w-3.5" /> {viewingOpportunity.institution}</span>
+                    {publisher?.representativeName && <span>· Lead: {publisher.representativeName}</span>}
+                    {publisher?.operatingScope && <span>· Scope: {publisher.operatingScope}</span>}
+                  </p>
                 </div>
-
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 font-heading">
-                  {viewingOpportunity.title}
-                </h2>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 font-medium">
-                  <span className="flex items-center gap-1 text-slate-700">
-                    <Building2 className="w-3.5 h-3.5 text-brand" />
-                    <span>{viewingOpportunity.institution}</span>
-                  </span>
-                  {viewingOpportunity.publisher?.representativeName && (
-                    <span>· Lead: {viewingOpportunity.publisher.representativeName}</span>
-                  )}
-                  {viewingOpportunity.publisher?.operatingScope && (
-                    <span>· Scope: {viewingOpportunity.publisher.operatingScope}</span>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setViewingOpportunity(null)}
-                className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-ink"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Quick Stats Metric Strips */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 p-4 bg-white border-b border-slate-100 text-xs">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <span className="text-xs font-bold text-slate-400 uppercase block">Max Financing</span>
-                <span className="text-sm font-bold text-slate-900 font-mono block mt-0.5">
-                  {viewingOpportunity.maxFunding || 'Not Specified'}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <span className="text-xs font-bold text-slate-400 uppercase block">Closing Deadline</span>
-                <span className="text-sm font-bold text-slate-900 font-mono block mt-0.5">
-                  {viewingOpportunity.deadline || 'Open Enrollment'}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <span className="text-xs font-bold text-slate-400 uppercase block">Applications</span>
-                <span className="text-sm font-bold text-emerald-700 font-mono block mt-0.5">
-                  {viewingOpportunity.applicationsCount || viewingOppApplications.length || 0} Submitted
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <span className="text-xs font-bold text-slate-400 uppercase block">Min Readiness</span>
-                <span className="text-sm font-bold text-brand font-mono block mt-0.5">
-                  {viewingOpportunity.minReadinessScore || 60}% Score
-                </span>
-              </div>
-            </div>
-
-            {/* Modal Folder Navigation Tabs */}
-            <div className="flex items-center overflow-x-auto border-b border-slate-200 px-5 sm:px-6 bg-slate-50/50 space-x-2 text-xs">
-              {[
-                { id: 'overview', label: 'Program Overview', icon: <Info className="w-3.5 h-3.5" /> },
-                { id: 'terms', label: 'Financial & Terms', icon: <Coins className="w-3.5 h-3.5" /> },
-                { id: 'eligibility', label: 'Underwriting Criteria', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
-                { id: 'docs', label: `Required Documents (${(viewingOpportunity.requiredDocs || []).length})`, icon: <FileText className="w-3.5 h-3.5" /> },
-                {
-                  id: 'contact',
-                  label: `How to Apply & Contact${(viewingOpportunity.videoUrl || (viewingOpportunity.metadata as any)?.videoUrl || viewingOpportunity.guideDocument || (viewingOpportunity.metadata as any)?.guideDocument) ? ' (Guide Attached)' : ''}`,
-                  icon: <Building2 className="w-3.5 h-3.5" />
-                },
-                { id: 'matches', label: `Matched SMEs & Apps (${viewingOppMatchedSmes.filter(s => s.status === 'Highly Qualified').length})`, icon: <Users className="w-3.5 h-3.5" /> }
-              ].map(tab => (
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setViewModalTab(tab.id as any)}
-                  className={`py-3 px-3 font-semibold border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                    viewModalTab === tab.id
-                      ? 'border-brand text-brand font-bold bg-white'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
+                  onClick={() => setViewingOpportunity(null)}
+                  className="cell-btn cell-btn-light cell-btn-sm shrink-0"
+                  aria-label="Close modal"
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
+                  <X />
                 </button>
-              ))}
-            </div>
+              </div>
 
-            {/* Modal Full Scrollable Body */}
-            <div className="p-5 sm:p-6 space-y-5 text-slate-700 text-xs flex-1">
-              
-              {/* TAB 1: OVERVIEW & DESCRIPTION */}
-              {viewModalTab === 'overview' && (
-                <div className="space-y-5">
-                  {((viewingOpportunity.metadata as any)?.bannerImage || (viewingOpportunity.metadata as any)?.imageUrl) && (
-                    <div className="w-full h-44 sm:h-56 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-900 shadow-sm">
-                      <img
-                        src={(viewingOpportunity.metadata as any)?.bannerImage || (viewingOpportunity.metadata as any)?.imageUrl}
-                        alt={viewingOpportunity.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
+              {/* Category / status strip */}
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-400 bg-[#eaf5fb] px-4 py-2">
+                <span className="cell-chip"><Tag /> {viewingOpportunity.category}</span>
+                <StatusBadge status={viewingOpportunity.status || 'Active'} size="sm" />
+                {viewingOpportunity.createdAt && (
+                  <span className="ml-auto font-mono text-xs text-slate-600">
+                    Published {viewingOpportunity.createdAt.split('T')[0]}
+                  </span>
+                )}
+              </div>
 
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-brand" />
-                      <span>Detailed Opportunity Description</span>
-                    </h3>
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 leading-relaxed">
-                      {viewingOpportunity.description ? (
-                        <FormattedText text={viewingOpportunity.description} />
-                      ) : (
-                        <p className="text-slate-400 italic">No detailed description provided.</p>
-                      )}
-                    </div>
+              {/* Key figures */}
+              <div className="cell-stats cell-stats-compact border-b border-slate-400">
+                {[
+                  { label: 'Max financing', value: viewingOpportunity.maxFunding || 'Not specified', icon: DollarSign },
+                  { label: 'Closing date', value: viewingOpportunity.deadline || 'Open enrollment', icon: Calendar },
+                  { label: 'Applications', value: `${viewingOpportunity.applicationsCount || viewingOppApplications.length || 0} submitted`, icon: Users },
+                  { label: 'Min readiness', value: `${viewingOpportunity.minReadinessScore || 60}%`, icon: Target },
+                ].map((s) => (
+                  <div key={s.label}>
+                    <div className="stat-head"><s.icon className="h-4 w-4" /> {s.label}</div>
+                    <div className="stat-value">{s.value}</div>
                   </div>
+                ))}
+              </div>
 
-                  {viewingOpportunity.benefits && (
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-emerald-600" />
-                        <span>Key Program Benefits & Incentives</span>
-                      </h3>
-                      <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/70 text-slate-800 leading-relaxed">
-                        <FormattedText text={viewingOpportunity.benefits} />
+              {/* Tabs */}
+              <div className="cell-tabs" role="tablist">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={viewModalTab === tab.id}
+                    onClick={() => setViewModalTab(tab.id)}
+                  >
+                    <tab.icon /> {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Body */}
+              <div className="space-y-4 bg-surface p-4 text-sm text-ink">
+
+                {/* TAB 1: OVERVIEW */}
+                {viewModalTab === 'overview' && (
+                  <>
+                    {bannerImage && (
+                      <div className="cell-panel h-44 overflow-hidden bg-slate-900 sm:h-56">
+                        <img src={bannerImage} alt={viewingOpportunity.title} className="h-full w-full object-cover" />
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                      Targeted Business Sectors
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {(viewingOpportunity.sectors || []).length > 0 ? (
-                        viewingOpportunity.sectors.map((s, idx) => (
-                          <span
-                            key={idx}
-                            className="px-3 py-1 bg-white border border-slate-200 rounded-full font-semibold text-slate-700 text-xs shadow-sm"
-                          >
-                            {s}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-semibold">
-                          Open to All Industry Sectors
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    <section className="cell-panel">
+                      <div className="cell-subtitle"><span className="flex items-center gap-1.5"><FileText /> Description</span></div>
+                      <div className="cell-body">
+                        {viewingOpportunity.description ? (
+                          <FormattedText text={viewingOpportunity.description} />
+                        ) : (
+                          <p className="italic text-slate-500">No detailed description provided.</p>
+                        )}
+                      </div>
+                    </section>
 
-                  {/* Guide Accessories notification strip if present */}
-                  {Boolean(
-                    viewingOpportunity.videoUrl ||
-                    (viewingOpportunity.metadata as any)?.videoUrl ||
-                    viewingOpportunity.guideDocument ||
-                    (viewingOpportunity.metadata as any)?.guideDocument
-                  ) && (
-                    <div className="p-3.5 rounded-xl bg-gradient-to-r from-sky-50 via-brand-soft/40 to-slate-50 border border-sky-200/80 flex items-center justify-between gap-3 shadow-sm">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-brand/10 text-brand flex items-center justify-center font-bold shrink-0 border border-brand/20">
-                          <Sparkles className="w-4 h-4 text-brand" />
+                    {viewingOpportunity.benefits && (
+                      <section className="cell-panel">
+                        <div className="cell-subtitle"><span className="flex items-center gap-1.5"><Sparkles /> Benefits &amp; incentives</span></div>
+                        <div className="cell-body">
+                          <FormattedText text={viewingOpportunity.benefits} />
                         </div>
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-800 text-xs">Official Guide Accessories Attached</p>
-                          <p className="text-xs text-slate-500">Video walkthrough and preparation documentation available in the dedicated tab.</p>
-                        </div>
+                      </section>
+                    )}
+
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Targeted sectors</div>
+                      <div className="cell-body flex flex-wrap gap-2">
+                        {(viewingOpportunity.sectors || []).length > 0 ? (
+                          viewingOpportunity.sectors.map((s) => <span key={s} className="cell-chip">{s}</span>)
+                        ) : (
+                          <span className="cell-chip">Open to all sectors</span>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setViewModalTab('guide')}
-                        className="px-3 py-1.5 text-xs font-bold text-white bg-brand hover:bg-brand-hover rounded-lg transition-colors cursor-pointer shrink-0 shadow-sm flex items-center gap-1"
-                      >
-                        <span>View Guide Tab</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                    </section>
 
-              {/* TAB 2: FINANCIAL & TERMS */}
-              {viewModalTab === 'terms' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
-                        Financing Envelope
-                      </h4>
-                      <div className="flex justify-between items-center py-1">
-                        <span className="text-slate-500">Maximum Funding:</span>
-                        <span className="font-bold text-slate-900 font-mono text-sm">{viewingOpportunity.maxFunding}</span>
-                      </div>
-                      {typeof viewingOpportunity.loanRate === 'number' && (
-                        <div className="flex justify-between items-center py-1">
-                          <span className="text-slate-500">Annual Interest Rate:</span>
-                          <span className="font-bold text-emerald-700 font-mono">{viewingOpportunity.loanRate}% p.a.</span>
-                        </div>
-                      )}
-                      {typeof viewingOpportunity.grantCoFundingPct === 'number' && (
-                        <div className="flex justify-between items-center py-1">
-                          <span className="text-slate-500">Co-funding Required:</span>
-                          <span className="font-bold text-amber-700 font-mono">{viewingOpportunity.grantCoFundingPct}%</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between items-center py-1">
-                        <span className="text-slate-500">Disbursement Category:</span>
-                        <span className="font-semibold text-slate-800">{viewingOpportunity.category}</span>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
-                        Tenor & Collateral Structuring
-                      </h4>
-                      <div className="flex justify-between items-center py-1">
-                        <span className="text-slate-500">Financing Tenor / Term:</span>
-                        <span className="font-bold text-slate-900 font-mono">
-                          {viewingOpportunity.loanTerm ? `${viewingOpportunity.loanTerm} Months` : 'Flexible Term'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center py-1">
-                        <span className="text-slate-500">Grace Period:</span>
-                        <span className="font-bold text-slate-900 font-mono">
-                          {viewingOpportunity.loanGrace ? `${viewingOpportunity.loanGrace} Months` : 'Standard Grace Period'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-start py-1">
-                        <span className="text-slate-500">Collateral Required:</span>
-                        <span className={`font-bold text-right ${viewingOpportunity.collateralRequired ? 'text-amber-700' : 'text-emerald-700'}`}>
-                          {viewingOpportunity.collateralRequired ? 'Required' : 'No Collateral Required'}
-                        </span>
-                      </div>
-                      {viewingOpportunity.collateralRequired && ((viewingOpportunity.metadata as any)?.collateralDescription || viewingOpportunity.collateralType) && (
-                        <div className="bg-white p-2.5 rounded-lg border border-slate-200 text-xs text-slate-700 mt-1">
-                          <span className="text-xs font-bold text-slate-400 uppercase block mb-0.5">Collateral Terms:</span>
-                          <p className="leading-relaxed">{(viewingOpportunity.metadata as any)?.collateralDescription || viewingOpportunity.collateralType}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 3: UNDERWRITING CRITERIA */}
-              {viewModalTab === 'eligibility' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">Min Annual Revenue</span>
-                      <span className="text-sm font-bold text-slate-900 font-mono block mt-1">
-                        {formatRWF(viewingOpportunity.minRevenue || 0)}
-                      </span>
-                      <span className="text-xs text-slate-400 mt-0.5 block">or {formatRWF(Math.round((viewingOpportunity.minRevenue || 0) / 12))} / month</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">Min Business Health Score</span>
-                      <span className="text-sm font-bold text-emerald-700 font-mono block mt-1">
-                        {viewingOpportunity.minHealthScore || 50} / 100
-                      </span>
-                      <span className="text-xs text-slate-400 mt-0.5 block">Financial consistency metric</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">Min Loan Readiness Score</span>
-                      <span className="text-sm font-bold text-brand font-mono block mt-1">
-                        {viewingOpportunity.minReadinessScore || 60}% Readiness
-                      </span>
-                      <span className="text-xs text-slate-400 mt-0.5 block">Audit & documentation score</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">Business Age Minimum</span>
-                      <span className="text-sm font-bold text-slate-900 font-mono block mt-1">
-                        {viewingOpportunity.minAge ? `${viewingOpportunity.minAge} Months Operating` : 'Open to Startups'}
-                      </span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">RDB Legal Registration</span>
-                      <span className={`text-sm font-bold block mt-1 ${viewingOpportunity.registrationRequired ? 'text-slate-900' : 'text-slate-500'}`}>
-                        {viewingOpportunity.registrationRequired ? 'Mandatory RDB Certificate' : 'Optional / Informal OK'}
-                      </span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-xs font-bold text-slate-400 uppercase block">RRA Tax Compliance</span>
-                      <span className={`text-sm font-bold block mt-1 ${viewingOpportunity.taxCompliance ? 'text-slate-900' : 'text-slate-500'}`}>
-                        {viewingOpportunity.taxCompliance ? 'Tax Clearance Required' : 'Not Required'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: REQUIRED DOCUMENTS */}
-              {viewModalTab === 'docs' && (
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-brand" />
-                    <span>Mandatory Verification Documents</span>
-                  </h3>
-
-                  {(viewingOpportunity.requiredDocs || []).length === 0 ? (
-                    <div className="p-6 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
-                      <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                      <p className="font-semibold text-xs text-slate-600">No specific documents specified</p>
-                      <p className="text-xs mt-0.5">SMEs can apply directly with their standard Elevata business profile.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {viewingOpportunity.requiredDocs.map((doc, idx) => (
-                        <div
-                          key={idx}
-                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 hover:bg-slate-100/70 transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-sky-50 text-info flex items-center justify-center font-bold shrink-0 border border-sky-200">
-                              {getDocIcon(doc)}
-                            </div>
-                            <div className="min-w-0">
-                              <span className="font-semibold text-slate-900 text-xs block truncate">{doc}</span>
-                              <span className="text-xs text-slate-400">Mandatory Verification File</span>
-                            </div>
+                    {hasGuide && (
+                      <section className="cell-panel flex flex-col items-stretch sm:flex-row">
+                        <div className="flex flex-1 items-center gap-2.5 px-4 py-3">
+                          <Sparkles className="h-4 w-4 shrink-0 text-brand" />
+                          <div>
+                            <p className="font-semibold">Guide material attached</p>
+                            <p className="text-xs text-slate-600">A video walkthrough or preparation document is available.</p>
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono font-bold text-xs border border-emerald-200 shrink-0">
-                            Required
-                          </span>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                        <button type="button" onClick={() => setViewModalTab('contact')} className="cell-btn cell-btn-primary">
+                          Open guide <ChevronRight />
+                        </button>
+                      </section>
+                    )}
+                  </>
+                )}
 
-              {/* TAB 5: HOW TO APPLY & CONTACT (INCLUDING GUIDE ACCESSORIES) */}
-              {viewModalTab === 'contact' && (
-                <div className="space-y-5 animate-in fade-in duration-150">
-                  {/* Official Guidance Video & Document (if attached) */}
-                  {(() => {
-                    const videoUrl = viewingOpportunity.videoUrl || (viewingOpportunity.metadata as any)?.videoUrl;
-                    const guideDoc = viewingOpportunity.guideDocument || (viewingOpportunity.metadata as any)?.guideDocument;
+                {/* TAB 2: FINANCIAL TERMS */}
+                {viewModalTab === 'terms' && (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Financing envelope</div>
+                      <dl className="cell-kv">
+                        <div><dt>Maximum funding</dt><dd className="font-mono">{viewingOpportunity.maxFunding}</dd></div>
+                        {typeof viewingOpportunity.loanRate === 'number' && (
+                          <div><dt>Annual interest</dt><dd className="font-mono text-success">{viewingOpportunity.loanRate}% p.a.</dd></div>
+                        )}
+                        {typeof viewingOpportunity.grantCoFundingPct === 'number' && (
+                          <div><dt>Co-funding required</dt><dd className="font-mono text-warning">{viewingOpportunity.grantCoFundingPct}%</dd></div>
+                        )}
+                        <div><dt>Category</dt><dd>{viewingOpportunity.category}</dd></div>
+                      </dl>
+                    </section>
 
-                    if (!videoUrl && !guideDoc) return null;
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Tenor &amp; collateral</div>
+                      <dl className="cell-kv">
+                        <div><dt>Term</dt><dd className="font-mono">{viewingOpportunity.loanTerm ? `${viewingOpportunity.loanTerm} months` : 'Flexible'}</dd></div>
+                        <div><dt>Grace period</dt><dd className="font-mono">{viewingOpportunity.loanGrace ? `${viewingOpportunity.loanGrace} months` : 'Standard'}</dd></div>
+                        <div>
+                          <dt>Collateral</dt>
+                          <dd className={viewingOpportunity.collateralRequired ? 'text-warning' : 'text-success'}>
+                            {viewingOpportunity.collateralRequired ? 'Required' : 'Not required'}
+                          </dd>
+                        </div>
+                        {viewingOpportunity.collateralRequired && (meta.collateralDescription || viewingOpportunity.collateralType) && (
+                          <div><dt>Collateral terms</dt><dd className="!font-normal">{meta.collateralDescription || viewingOpportunity.collateralType}</dd></div>
+                        )}
+                      </dl>
+                    </section>
+                  </div>
+                )}
 
-                    return (
-                      <div className="space-y-4">
-                        {/* Header Banner */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 via-brand-soft/40 to-white border border-sky-200/80 shadow-sm">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center font-bold border border-brand/20 shrink-0">
-                                <Sparkles className="w-5 h-5 text-brand" />
-                              </div>
-                              <div>
-                                <h3 className="text-sm font-bold text-slate-900">
-                                  Official Applicant Guidance &amp; Explainer Resources
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                  Preparation materials provided by {viewingOpportunity.institution || 'the issuing institution'}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                              {guideDoc && (
-                                <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-white text-emerald-700 border border-emerald-200 shadow-sm flex items-center gap-1.5">
-                                  <FileText className="w-3.5 h-3.5 text-emerald-600" /> Guide Document
+                {/* TAB 3: CRITERIA */}
+                {viewModalTab === 'eligibility' && (
+                  <section className="cell-panel overflow-x-auto">
+                    <table className="cell-table">
+                      <thead>
+                        <tr><th>Criterion</th><th>Requirement</th><th>Note</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="font-semibold">Minimum annual revenue</td>
+                          <td className="font-mono font-semibold">{formatRWF(viewingOpportunity.minRevenue || 0)}</td>
+                          <td className="text-slate-600">≈ {formatRWF(Math.round((viewingOpportunity.minRevenue || 0) / 12))} / month</td>
+                        </tr>
+                        <tr>
+                          <td className="font-semibold">Business health score</td>
+                          <td className="font-mono font-semibold text-success">{viewingOpportunity.minHealthScore || 50} / 100</td>
+                          <td className="text-slate-600">Financial consistency</td>
+                        </tr>
+                        <tr>
+                          <td className="font-semibold">Loan readiness score</td>
+                          <td className="font-mono font-semibold text-brand">{viewingOpportunity.minReadinessScore || 60}%</td>
+                          <td className="text-slate-600">Audit &amp; documentation</td>
+                        </tr>
+                        <tr>
+                          <td className="font-semibold">Business age</td>
+                          <td className="font-mono font-semibold">{viewingOpportunity.minAge ? `${viewingOpportunity.minAge} months` : 'Startups welcome'}</td>
+                          <td className="text-slate-600">Time operating</td>
+                        </tr>
+                        <tr>
+                          <td className="font-semibold">RDB registration</td>
+                          <td className="font-semibold">{viewingOpportunity.registrationRequired ? 'Required' : 'Optional'}</td>
+                          <td className="text-slate-600">{viewingOpportunity.registrationRequired ? 'RDB certificate' : 'Informal businesses OK'}</td>
+                        </tr>
+                        <tr>
+                          <td className="font-semibold">RRA tax compliance</td>
+                          <td className="font-semibold">{viewingOpportunity.taxCompliance ? 'Required' : 'Not required'}</td>
+                          <td className="text-slate-600">{viewingOpportunity.taxCompliance ? 'Tax clearance certificate' : '—'}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </section>
+                )}
+
+                {/* TAB 4: REQUIRED DOCUMENTS */}
+                {viewModalTab === 'docs' && (
+                  <section className="cell-panel overflow-x-auto">
+                    <table className="cell-table">
+                      <thead>
+                        <tr><th className="w-12 text-right">#</th><th>Document</th><th>Status</th></tr>
+                      </thead>
+                      <tbody>
+                        {(viewingOpportunity.requiredDocs || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={3} className="py-8 text-center text-slate-500">
+                              No specific documents. SMEs apply with their standard Elevata business profile.
+                            </td>
+                          </tr>
+                        ) : (
+                          viewingOpportunity.requiredDocs.map((doc, idx) => (
+                            <tr key={doc + idx}>
+                              <td className="text-right font-mono text-slate-500">{idx + 1}</td>
+                              <td>
+                                <span className="flex items-center gap-2 font-semibold">
+                                  <span className="text-brand">{getDocIcon(doc)}</span> {doc}
                                 </span>
-                              )}
-                              {videoUrl && (
-                                <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-white text-brand-strong border border-brand-line shadow-sm flex items-center gap-1.5">
-                                  <Video className="w-3.5 h-3.5 text-brand" /> Video Explainer
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Interactive Video Preview Player */}
-                        {videoUrl && (
-                          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-sm">
-                            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                              <Video className="w-4 h-4 text-brand" />
-                              <span>Program Video Walkthrough</span>
-                            </span>
-                            <VideoPreviewPlayer
-                              url={videoUrl}
-                              title={`${viewingOpportunity.title} - Video Walkthrough`}
-                            />
-                          </div>
-                        )}
-
-                        {/* Guide Document Card */}
-                        {guideDoc && (
-                          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-sm">
-                            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                              <FileText className="w-4 h-4 text-brand" />
-                              <span>Downloadable Guidelines &amp; Documentation</span>
-                            </span>
-                            <GuideDocumentCard
-                              document={guideDoc}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Application Method & Delivery Channel Box */}
-                  {(() => {
-                    const appMethodRaw = (viewingOpportunity.metadata as any)?.applicationMethod;
-                    const appMethod = typeof appMethodRaw === 'object' && appMethodRaw !== null
-                      ? (appMethodRaw.type || 'elevata')
-                      : (typeof appMethodRaw === 'string' && appMethodRaw ? appMethodRaw : 'elevata');
-                    
-                    const appInstructions = (typeof appMethodRaw === 'object' && appMethodRaw?.instructions)
-                      || (viewingOpportunity.metadata as any)?.applicationInstructions;
-                    
-                    const appExternalUrl = (typeof appMethodRaw === 'object' && appMethodRaw?.externalUrl)
-                      || (viewingOpportunity.metadata as any)?.externalApplicationUrl;
-
-                    return (
-                      <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                            <Send className="w-4 h-4 text-brand" />
-                            <span>Application Delivery Channel</span>
-                          </span>
-                          <span className="px-3 py-1 rounded text-xs font-mono font-bold bg-white text-slate-800 border border-slate-200 shadow-sm">
-                            {String(appMethod || 'elevata').toUpperCase()}
-                          </span>
-                        </div>
-
-                        {Boolean(appInstructions) && (
-                          <div className="p-3.5 bg-white rounded-xl border border-sky-100 text-slate-700 leading-relaxed text-xs">
-                            <span className="text-xs font-bold text-slate-400 uppercase block mb-1">Publisher Instructions:</span>
-                            <FormattedText text={appInstructions} />
-                          </div>
-                        )}
-
-                        {Boolean(appExternalUrl) && (
-                          <div className="p-3.5 bg-white rounded-xl border border-sky-100 flex items-center justify-between gap-3 flex-wrap">
-                            <div className="min-w-0">
-                              <span className="text-xs font-bold text-slate-400 uppercase block">Official Application Portal:</span>
-                              <span className="text-xs font-mono text-slate-800 truncate block">{appExternalUrl}</span>
-                            </div>
-                            <a
-                              href={appExternalUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-3.5 py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shrink-0 shadow-sm"
-                            >
-                              <span>Open External Link</span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Financial Institution & Desk Profile */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block border-b border-slate-200 pb-2">
-                      Publishing Institution &amp; Officer Desk
-                    </span>
-
-                    <div className="space-y-1">
-                      <p className="text-sm font-bold text-slate-900">{viewingOpportunity.publisher?.institutionName || viewingOpportunity.institution}</p>
-                      {viewingOpportunity.publisher?.representativeName && (
-                        <p className="text-xs text-slate-600">Lead Officer / Desk: <strong className="text-slate-800">{viewingOpportunity.publisher.representativeName}</strong></p>
-                      )}
-                      {viewingOpportunity.publisher?.operatingScope && (
-                        <p className="text-xs text-slate-500">Operating Scope: {viewingOpportunity.publisher.operatingScope}</p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/80">
-                      {viewingOpportunity.publisher?.phone && (
-                        <a
-                          href={`tel:${viewingOpportunity.publisher.phone}`}
-                          className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm"
-                        >
-                          <Phone className="h-3.5 w-3.5 text-brand" />
-                          <span>{viewingOpportunity.publisher.phone}</span>
-                        </a>
-                      )}
-                      {viewingOpportunity.publisher?.email && (
-                        <a
-                          href={`mailto:${viewingOpportunity.publisher.email}`}
-                          className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm"
-                        >
-                          <Mail className="h-3.5 w-3.5 text-brand" />
-                          <span>Email Officer</span>
-                        </a>
-                      )}
-                      {viewingOpportunity.publisher?.website && (
-                        <a
-                          href={viewingOpportunity.publisher.website}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm"
-                        >
-                          <Globe className="h-3.5 w-3.5 text-brand" />
-                          <span>Web Portal</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 5: MATCHED SMES & APPLICATIONS */}
-              {viewModalTab === 'matches' && (
-                <div className="space-y-5">
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
-                      <span>Received Applications for this Program ({viewingOppApplications.length})</span>
-                    </h3>
-
-                    {viewingOppApplications.length === 0 ? (
-                      <p className="text-slate-400 text-xs italic bg-slate-50 p-4 rounded-xl border border-slate-200">
-                        No applications submitted for this opportunity yet. Matched businesses will appear here upon submission.
-                      </p>
-                    ) : (
-                      <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
-                        <table className="w-full text-xs text-left border-collapse">
-                          <thead>
-                            <tr className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 text-xs uppercase">
-                              <th className="py-2.5 px-3">Applicant Name</th>
-                              <th className="py-2.5 px-3">Sector</th>
-                              <th className="py-2.5 px-3">Readiness</th>
-                              <th className="py-2.5 px-3">Requested Amount</th>
-                              <th className="py-2.5 px-3">Status</th>
+                              </td>
+                              <td><StatusBadge label="Required" tone="success" size="sm" icon={null} /></td>
                             </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </section>
+                )}
+
+                {/* TAB 5: HOW TO APPLY, GUIDE & CONTACT */}
+                {viewModalTab === 'contact' && (
+                  <>
+                    {videoUrl && (
+                      <section className="cell-panel">
+                        <div className="cell-subtitle"><span className="flex items-center gap-1.5"><Video /> Video walkthrough</span></div>
+                        <VideoPreviewPlayer url={videoUrl} title={`${viewingOpportunity.title} - Video Walkthrough`} />
+                      </section>
+                    )}
+
+                    {guideDoc && (
+                      <section className="cell-panel">
+                        <div className="cell-subtitle"><span className="flex items-center gap-1.5"><FileText /> Guide document</span></div>
+                        <GuideDocumentCard document={guideDoc} className="!border-0" />
+                      </section>
+                    )}
+
+                    <section className="cell-panel">
+                      <div className="cell-subtitle"><span className="flex items-center gap-1.5"><Send /> How to apply</span></div>
+                      <dl className="cell-kv">
+                        <div><dt>Channel</dt><dd className="font-mono">{String(appMethod || 'elevata').toUpperCase()}</dd></div>
+                        {Boolean(appInstructions) && (
+                          <div><dt>Instructions</dt><dd className="!font-normal"><FormattedText text={appInstructions} /></dd></div>
+                        )}
+                        {Boolean(appExternalUrl) && (
+                          <div>
+                            <dt>Application portal</dt>
+                            <dd className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="truncate font-mono text-xs">{appExternalUrl}</span>
+                              <a href={appExternalUrl} target="_blank" rel="noreferrer" className="cell-btn cell-btn-primary cell-btn-sm">
+                                Open <ExternalLink />
+                              </a>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </section>
+
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Publishing institution</div>
+                      <dl className="cell-kv">
+                        <div><dt>Institution</dt><dd>{publisher?.institutionName || viewingOpportunity.institution}</dd></div>
+                        {publisher?.representativeName && <div><dt>Lead officer</dt><dd>{publisher.representativeName}</dd></div>}
+                        {publisher?.operatingScope && <div><dt>Operating scope</dt><dd>{publisher.operatingScope}</dd></div>}
+                      </dl>
+                      {(publisher?.phone || publisher?.email || publisher?.website) && (
+                        <div className="flex flex-wrap border-t border-slate-300">
+                          {publisher?.phone && (
+                            <a href={`tel:${publisher.phone}`} className="cell-btn cell-btn-white border-r border-slate-300">
+                              <Phone /> {publisher.phone}
+                            </a>
+                          )}
+                          {publisher?.email && (
+                            <a href={`mailto:${publisher.email}`} className="cell-btn cell-btn-white border-r border-slate-300">
+                              <Mail /> Email officer
+                            </a>
+                          )}
+                          {publisher?.website && (
+                            <a href={publisher.website} target="_blank" rel="noreferrer" className="cell-btn cell-btn-white border-r border-slate-300">
+                              <Globe /> Website
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  </>
+                )}
+
+                {/* TAB 6: MATCHED SMES & APPLICATIONS */}
+                {viewModalTab === 'matches' && (
+                  <>
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Applications received ({viewingOppApplications.length})</div>
+                      <div className="overflow-x-auto">
+                        <table className="cell-table">
+                          <thead>
+                            <tr><th>Applicant</th><th>Sector</th><th className="text-right">Readiness</th><th className="text-right">Requested</th><th>Status</th></tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {viewingOppApplications.map(app => (
-                              <tr key={app.id} className="hover:bg-slate-50/70">
-                                <td className="py-2.5 px-3 font-semibold text-slate-900">{app.smeName}</td>
-                                <td className="py-2.5 px-3 text-slate-600">{app.smeSector}</td>
-                                <td className="py-2.5 px-3 font-mono font-bold text-brand">{app.smeReadiness}%</td>
-                                <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                                  {app.requestedAmount ? formatRWF(app.requestedAmount) : 'Standard'}
+                          <tbody>
+                            {viewingOppApplications.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="py-8 text-center text-slate-500">
+                                  No applications yet. Matched businesses appear here once they apply.
                                 </td>
-                                <td className="py-2.5 px-3">
-                                  <span className="px-2 py-0.5 rounded text-xs font-bold bg-sky-50 text-info border border-sky-200">
-                                    {app.status}
-                                  </span>
+                              </tr>
+                            ) : (
+                              viewingOppApplications.map((app) => (
+                                <tr key={app.id}>
+                                  <td className="font-semibold">{app.smeName}</td>
+                                  <td>{app.smeSector}</td>
+                                  <td className="text-right font-mono font-semibold text-brand">{app.smeReadiness}%</td>
+                                  <td className="text-right font-mono font-semibold">{app.requestedAmount ? formatRWF(app.requestedAmount) : 'Standard'}</td>
+                                  <td><StatusBadge status={app.status} size="sm" /></td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+
+                    <section className="cell-panel">
+                      <div className="cell-subtitle">Top matching SMEs ({highlyQualifiedCount} highly qualified)</div>
+                      <div className="overflow-x-auto">
+                        <table className="cell-table">
+                          <thead>
+                            <tr><th>Business</th><th>Sector</th><th className="text-right">Health</th><th className="text-right">Fit</th></tr>
+                          </thead>
+                          <tbody>
+                            {viewingOppMatchedSmes.length === 0 && (
+                              <tr><td colSpan={4} className="py-8 text-center text-slate-500">No businesses to match yet.</td></tr>
+                            )}
+                            {viewingOppMatchedSmes.slice(0, 6).map((sme) => (
+                              <tr key={sme.id}>
+                                <td className="font-semibold">{sme.name}</td>
+                                <td>{businessSectorLabel(sme)}</td>
+                                <td className="text-right font-mono">{sme.healthScore}%</td>
+                                <td className={`text-right font-mono font-semibold ${sme.status === 'Highly Qualified' ? 'text-success' : sme.status === 'Needs Minor Improvements' ? 'text-warning' : 'text-danger'}`}>
+                                  {sme.matchPercent}%
                                 </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                    )}
-                  </div>
+                    </section>
+                  </>
+                )}
+              </div>
 
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                      Top Qualified SMEs Matching This Opportunity ({viewingOppMatchedSmes.filter(s => s.status === 'Highly Qualified').length} businesses)
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {viewingOppMatchedSmes.slice(0, 6).map(sme => (
-                        <div
-                          key={sme.id}
-                          className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-semibold text-slate-900 text-xs block truncate">{sme.name}</span>
-                            <span className="text-xs text-slate-500">{sme.sector} · Health {sme.healthScore}%</span>
-                          </div>
-                          <span className={`px-2 py-0.5 rounded text-xs font-bold shrink-0 border ${
-                            sme.status === 'Highly Qualified'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}>
-                            {sme.matchPercent}% Fit
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer Actions */}
-            <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2 self-start sm:self-auto">
+              {/* Footer actions */}
+              <div className="flex flex-col border-t border-slate-400 sm:flex-row sm:justify-between">
                 <button
                   type="button"
                   onClick={() => {
@@ -1702,25 +1490,31 @@ export default function OpportunityPublisher() {
                     setViewingOpportunity(null);
                     handleCreateTrainingForOpp(opp);
                   }}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-body shadow-sm transition hover:border-slate-300 hover:text-ink"
+                  className="cell-btn cell-btn-warning"
                 >
-                  <GraduationCap className="w-4 h-4 text-brand" />
-                  <span>Schedule Masterclass</span>
+                  <GraduationCap /> Schedule training
                 </button>
-
+                <div className="flex">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const opp = viewingOpportunity;
+                      setViewingOpportunity(null);
+                      handleOpenEditOpportunity(opp);
+                    }}
+                    className="cell-btn cell-btn-white flex-1 border-l border-slate-300"
+                  >
+                    <Edit3 /> Edit
+                  </button>
+                  <button type="button" onClick={() => setViewingOpportunity(null)} className="cell-btn cell-btn-dark flex-1">
+                    Close
+                  </button>
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setViewingOpportunity(null)}
-                className="inline-flex h-10 items-center self-end rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover sm:self-auto"
-              >
-                Close View
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* SELECT OPPORTUNITY TYPE POPUP MODAL */}
       <SelectOpportunityTypeModal

@@ -1,4 +1,5 @@
 ﻿import { useState, useMemo, useEffect } from 'react';
+import { matchesOpportunitySectors, businessSectorLabel } from '../lib/categoryTemplate';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp, Training, Opportunity, Application } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -252,10 +253,10 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
       const missing: string[] = [];
 
       // Sector Match
-      const sectorMatch = opp.sectors.includes(activeSme.sector);
+      const sectorMatch = matchesOpportunitySectors(opp.sectors, activeSme);
       if (sectorMatch) {
         score += 30;
-        reasons.push(`Sector matches "${activeSme.sector}"`);
+        reasons.push(`Sector matches "${businessSectorLabel(activeSme)}"`);
       } else {
         missing.push(`Targeted sectors are ${opp.sectors.join(', ')}`);
       }
@@ -1730,7 +1731,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           Credit Facility
                         </span>
                       )}
-                      {selectedOpp.sectors.includes('Agriculture') && (
+                      {selectedOpp.sectors.some((s) => s.toLowerCase().startsWith('agriculture')) && (
                         <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2.5 py-0.5 rounded uppercase flex items-center gap-1">
                           <Sprout className="w-3 h-3 text-emerald-600" />
                           Agrisolutions
@@ -1921,8 +1922,8 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                           {
                             name: 'Target Sector',
                             req: selectedOpp.sectors.join(', '),
-                            val: activeSme.sector,
-                            met: selectedOpp.sectors.includes(activeSme.sector)
+                            val: businessSectorLabel(activeSme),
+                            met: matchesOpportunitySectors(selectedOpp.sectors, activeSme)
                           },
                           {
                             name: 'Min Monthly Turnover',

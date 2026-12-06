@@ -27,6 +27,8 @@ import BankerTrainingManager from './pages/BankerTrainingManager';
 import BankerRepaymentsLedger from './pages/BankerRepaymentsLedger';
 import SmeApplications from './pages/SmeApplications';
 import SmeRepayments from './pages/SmeRepayments';
+import TermsPage from './pages/TermsPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 
 function App() {
   return (
@@ -38,6 +40,10 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+            {/* Public legal pages */}
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
 
             {/* Protected application layout */}
             <Route element={<PrivateRoute />}>

@@ -990,7 +990,7 @@ export default function VirtualTrainingDeliveryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden bg-[#090d16] font-sans text-white">
+    <div className="delivery-cells fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden bg-[#090d16] font-sans text-white">
       {/* Top Navigation Bar */}
       <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#1e293b] bg-[#0f172a] px-3 py-2 select-none sm:px-6">
         <div className="flex items-center gap-3">

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { X, GraduationCap, Check } from 'lucide-react';
-import { Button } from './ui/button';
 import { Training, useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -102,37 +101,30 @@ export default function ScheduleTrainingModal({
     <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
       <form
         onSubmit={handleSubmit}
-        className="my-8 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-modal"
+        className="square-cells my-8 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden border border-brand-strong bg-white shadow-modal"
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-5">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-              <GraduationCap className="h-5 w-5" />
-            </span>
+        {/* Title bar */}
+        <div className="cell-title shrink-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <GraduationCap className="h-5 w-5 shrink-0" />
             <div className="min-w-0">
-              <h3 className="truncate text-lg font-semibold text-ink">
+              <h3 className="truncate">
                 {isEditing ? 'Edit training session' : 'Schedule a training session'}
               </h3>
-              <p className="truncate text-sm text-slate-500">
+              <p className="truncate">
                 {initialData?.opportunityTitle
                   ? `Linked to ${initialData.opportunityTitle}`
                   : 'Help SMEs close the gaps that stop them qualifying'}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-surface hover:text-ink"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose} className="cell-btn cell-btn-light cell-btn-sm" aria-label="Close">
+            <X />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto bg-surface px-6 py-6">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-surface p-4">
           <div className="ebm-form" data-title="Session">
             <div>
               <label className="accounting-label">
@@ -217,13 +209,13 @@ export default function ScheduleTrainingModal({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-white px-6 py-4">
-          <Button variant="secondary" type="button" onClick={onClose}>
+        <div className="flex shrink-0 justify-end border-t border-slate-400 bg-white">
+          <button type="button" onClick={onClose} className="cell-btn cell-btn-white border-l border-slate-300">
             Cancel
-          </Button>
-          <Button type="submit" leftIcon={<Check />}>
-            {isEditing ? 'Save changes' : 'Schedule session'}
-          </Button>
+          </button>
+          <button type="submit" className="cell-btn cell-btn-success">
+            <Check /> {isEditing ? 'Save changes' : 'Schedule session'}
+          </button>
         </div>
       </form>
     </div>

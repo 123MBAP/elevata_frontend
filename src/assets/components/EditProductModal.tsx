@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Edit3 } from 'lucide-react';
 import ProductFormModal from './ProductFormModal';
 import { ProductItem, MeasurementUnit } from '../../lib/mockData';
-import { UNIT_OPTIONS, CATEGORY_OPTIONS } from './CreateProductModal';
+import { UNIT_OPTIONS, CATEGORY_OPTIONS, DEFAULT_CATEGORY } from './CreateProductModal';
 
 interface EditProductModalProps {
   isOpen: boolean;
@@ -19,7 +19,7 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit }:
   const [costPrice, setCostPrice] = useState<number | ''>('');
   const [stockQuantity, setStockQuantity] = useState<number | ''>('');
   const [reorderLevel, setReorderLevel] = useState<number | ''>(10);
-  const [category, setCategory] = useState('General Merchandise');
+  const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +32,7 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit }:
       setCostPrice(product.costPrice ?? '');
       setStockQuantity(product.stockQuantity ?? '');
       setReorderLevel(product.reorderLevel ?? 10);
-      setCategory(product.category || 'General Merchandise');
+      setCategory(product.category || DEFAULT_CATEGORY);
       setError(null);
     }
   }, [product]);
@@ -49,7 +49,7 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit }:
       return;
     }
 
-    if (unitPrice === '' || Number(unitPrice) < 0) {
+    if (unitPrice !== '' && Number(unitPrice) < 0) {
       setError('Please provide a valid price per unit.');
       return;
     }
@@ -65,7 +65,7 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit }:
         name: name.trim(),
         description: description.trim() || undefined,
         unit,
-        unitPrice: Number(unitPrice),
+        unitPrice: Number(unitPrice) || 0,
         costPrice: costPrice !== '' ? Number(costPrice) : undefined,
         stockQuantity: Number(stockQuantity),
         reorderLevel: reorderLevel !== '' ? Number(reorderLevel) : 5,

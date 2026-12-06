@@ -262,7 +262,7 @@ export default function FormattedText({
           [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_ul]:space-y-1
           [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2 [&_ol]:space-y-1
           [&_li]:leading-relaxed [&_li]:text-slate-700
-          [&_blockquote]:border-l-3 [&_blockquote]:border-brand [&_blockquote]:bg-sky-50/80 [&_blockquote]:p-3 [&_blockquote]:my-2.5 [&_blockquote]:rounded-r-lg [&_blockquote]:text-info-hover [&_blockquote]:italic [&_blockquote]:shadow-sm
+          [&_blockquote]:border-l-3 [&_blockquote]:border-brand [&_blockquote]:bg-sky-50/80 [&_blockquote]:p-3 [&_blockquote]:my-2.5 [&_blockquote]:text-info-hover [&_blockquote]:italic
           [&_strong]:font-bold [&_strong]:text-slate-900
           [&_em]:italic [&_em]:text-slate-800
           [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:bg-slate-100 [&_code]:text-slate-800 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs
@@ -339,7 +339,7 @@ export default function FormattedText({
                 return (
                   <blockquote
                     key={lIdx}
-                    className="border-l-3 border-brand pl-3 py-2 my-1 text-info-hover italic bg-sky-50/70 rounded-r-md leading-relaxed shadow-sm"
+                    className="border-l-3 border-brand pl-3 py-2 my-1 text-info-hover italic bg-sky-50/70 leading-relaxed"
                   >
                     {parseInlineStyles(quoteContent)}
                   </blockquote>

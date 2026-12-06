@@ -89,7 +89,8 @@ export default function BusinessProfilePage() {
   const isFI = user?.role === 'FINANCIAL_INSTITUTION';
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('general');
-  const [isEditing, setIsEditing] = useState(true);
+  // Read-only until the user clicks Edit; Save or Cancel returns to read mode.
+  const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showAttentionBanner, setShowAttentionBanner] = useState(true);
   const [showLedgerView, setShowLedgerView] = useState(true);
@@ -108,6 +109,7 @@ export default function BusinessProfilePage() {
     email: '',
     phone: '',
     businessType: '',
+    businessSubType: '',
     province: '',
     district: '',
     sector: '',
@@ -206,6 +208,7 @@ export default function BusinessProfilePage() {
               email: user?.email || '',
               phone: user?.phone || '',
               businessType: b.businessType || '',
+              businessSubType: b.businessSubType || '',
               province: b.province || '',
               district: b.district || '',
               sector: b.sector || '',
@@ -250,7 +253,10 @@ export default function BusinessProfilePage() {
   }, [user, isFI, isAdmin]);
 
   // Category template for the selected business type (updates as soon as the category changes).
-  const { template } = useBusinessTemplate(isAdmin || isFI ? null : smeForm.businessType || null);
+  const { template } = useBusinessTemplate(
+    isAdmin || isFI ? null : smeForm.businessType || null,
+    isAdmin || isFI ? null : smeForm.businessSubType || null
+  );
   const equipmentCategories = template.equipmentCategories.length ? template.equipmentCategories : EQUIPMENT_CATEGORIES;
   const setSectorDetail = (key: string, value: string) =>
     setSmeForm((prev) => ({ ...prev, sectorDetails: { ...prev.sectorDetails, [key]: value } }));
@@ -266,9 +272,10 @@ export default function BusinessProfilePage() {
         products,
         applications,
         equipment: smeForm.equipments,
-        openingCash: Number(smeForm.openingBalance || 0)
+        openingCash: Number(smeForm.openingBalance || 0),
+        tracksStock: template.tracksStock
       }),
-    [activeSme, products, applications, smeForm.equipments, smeForm.openingBalance]
+    [activeSme, products, applications, smeForm.equipments, smeForm.openingBalance, template.tracksStock]
   );
   const totalAssets = balanceSheet.summary.totalAssets;
   const totalLiabilities = balanceSheet.summary.totalLiabilities;
@@ -325,6 +332,7 @@ export default function BusinessProfilePage() {
     } else if (initialSmeData) {
       setSmeForm(initialSmeData);
     }
+    setIsEditing(false);
     showToast('Changes discarded.');
   };
 
@@ -340,6 +348,7 @@ export default function BusinessProfilePage() {
           body: JSON.stringify(fiForm)
         });
         setInitialFiData({ ...fiForm });
+        setIsEditing(false);
         showToast('Financial Institution profile updated successfully!');
       } else {
         await apiRequest('/business/profile', {
@@ -348,6 +357,7 @@ export default function BusinessProfilePage() {
             businessName: smeForm.businessName,
             ownerName: smeForm.ownerName,
             businessType: smeForm.businessType,
+            businessSubType: smeForm.businessSubType || null,
             phone: smeForm.phone,
             province: smeForm.province,
             district: smeForm.district,
@@ -388,12 +398,16 @@ export default function BusinessProfilePage() {
             }
           })
         });
-        if (initialSmeData && initialSmeData.businessType !== smeForm.businessType) {
+        if (
+          initialSmeData &&
+          (initialSmeData.businessType !== smeForm.businessType || initialSmeData.businessSubType !== smeForm.businessSubType)
+        ) {
           invalidateCategoryCache();
           // Other pages read the category from the dashboard data; refresh it so they adapt right away.
           refreshBusinessData().catch(() => undefined);
         }
         setInitialSmeData({ ...smeForm });
+        setIsEditing(false);
         showToast('Business Profile & Financial Ledger saved successfully!');
       }
     } catch (error: unknown) {
@@ -403,6 +417,28 @@ export default function BusinessProfilePage() {
       setSaving(false);
     }
   };
+
+  const renderEditActions = (saveLabel: string, submitsForm = false) =>
+    isEditing ? (
+      <>
+        <button
+          key="save"
+          type={submitsForm ? 'submit' : 'button'}
+          onClick={submitsForm ? undefined : () => handleSaveProfile()}
+          disabled={saving}
+          className="cell-btn cell-btn-success disabled:opacity-60"
+        >
+          <Check /> {saving ? 'Saving…' : saveLabel}
+        </button>
+        <button key="cancel" type="button" onClick={handleCancelEdit} disabled={saving} className="cell-btn cell-btn-dark">
+          <X /> Cancel
+        </button>
+      </>
+    ) : (
+      <button key="edit" type="button" onClick={() => setIsEditing(true)} className="cell-btn cell-btn-primary">
+        <Edit3 /> Edit profile
+      </button>
+    );
 
   // Tabs Configuration for Folder Bar
   const tabsConfig = [
@@ -796,20 +832,13 @@ export default function BusinessProfilePage() {
                   Official registration credentials, underwriting scope, and regulatory license parameters.
                 </p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={handleSaveProfile}
-                  disabled={saving}
-                  className="accounting-btn-primary"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>{saving ? 'Saving...' : 'Save Institution Profile'}</span>
-                </button>
+              <div className="flex items-center gap-px self-start sm:self-auto">
+                {renderEditActions('Save institution profile')}
               </div>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="pt-4 space-y-4">
+            <form onSubmit={handleSaveProfile} className={`pt-4 space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
+              <fieldset disabled={!isEditing} className="profile-fieldset space-y-4">
               <div className="ebm-form" data-title="Institution">
                 <div>
                   <label className="accounting-label">
@@ -928,23 +957,10 @@ export default function BusinessProfilePage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-line">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="accounting-btn-primary"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>{saving ? 'Saving...' : 'Save Profile'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancelEdit}
-                  className="accounting-btn-secondary"
-                >
-                  <X className="w-4 h-4" />
-                  <span>Discard</span>
-                </button>
+              </fieldset>
+
+              <div className="flex items-center justify-end gap-px pt-4 border-t border-line">
+                {renderEditActions('Save profile', true)}
               </div>
             </form>
           </div>
@@ -1012,22 +1028,15 @@ export default function BusinessProfilePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2">
+                  <div className="flex flex-wrap [&>*]:flex-1 [&>*]:border-l [&>*]:border-white/40">
                     <button
                       type="button"
                       onClick={() => setShowLedgerView(!showLedgerView)}
-                      className="cell-btn cell-btn-dark border-l border-white/40"
+                      className="cell-btn cell-btn-dark"
                     >
                       <FileText /> {showLedgerView ? 'Hide audit' : 'Audit ledger'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSaveProfile()}
-                      disabled={saving}
-                      className="cell-btn cell-btn-success border-l border-white/40 disabled:opacity-60"
-                    >
-                      <Check /> {saving ? 'Saving…' : 'Save profile'}
-                    </button>
+                    {renderEditActions('Save profile')}
                   </div>
                 </div>
 
@@ -1054,8 +1063,20 @@ export default function BusinessProfilePage() {
                   })}
                 </div>
               </div>
+              <div
+                role="status"
+                className={`-mt-3 mb-3 flex items-center gap-2 border px-3 py-2 text-sm font-medium ${
+                  isEditing ? 'border-warning-line bg-warning-soft text-warning-ink' : 'border-slate-300 bg-slate-50 text-slate-700'
+                }`}
+              >
+                <Edit3 className="h-4 w-4 shrink-0" />
+                {isEditing
+                  ? 'Editing. Changes apply to every tab; Save or Cancel when you are done.'
+                  : 'Viewing your profile. Click Edit profile to make changes.'}
+              </div>
+
               {/* Top 3 Solid Cyan Select Dropdowns (Matching BusinessActivities Layout) */}
-              <div className="pt-3 pb-2">
+              <div className={`pt-3 pb-2 ${isEditing ? '' : 'profile-readonly'}`}>
                 <div className="ebm-form mb-4" data-title="Profile">
                   <div>
                     <label className="accounting-label">Profile Intelligence Section</label>
@@ -1076,7 +1097,8 @@ export default function BusinessProfilePage() {
                     <label className="accounting-label">Business Sector / Classification</label>
                     <select
                       value={smeForm.businessType}
-                      onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value })}
+                      onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value, businessSubType: '' })}
+                      disabled={!isEditing}
                       className="accounting-select w-full"
                     >
                       <option value="">-- Select Registered Sector --</option>
@@ -1120,7 +1142,8 @@ export default function BusinessProfilePage() {
               {/* TAB 1: GENERAL & LOCATION FORM */}
               {/* ===================================================================== */}
               {activeTab === 'general' && (
-                <form onSubmit={handleSaveProfile} className="space-y-4">
+                <form onSubmit={handleSaveProfile} className={`space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
+                  <fieldset disabled={!isEditing} className="profile-fieldset space-y-4">
                   <div className="ebm-form" data-title="Identity, contact & location">
                     {/* Column 1: Identity */}
                     <div className="space-y-3">
@@ -1156,7 +1179,7 @@ export default function BusinessProfilePage() {
                         <label className="accounting-label">Primary Sector Category</label>
                         <select
                           value={smeForm.businessType}
-                          onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value })}
+                          onChange={(e) => setSmeForm({ ...smeForm, businessType: e.target.value, businessSubType: '' })}
                           className="accounting-select w-full"
                         >
                           <option value="">-- Choose Industry Sector --</option>
@@ -1169,9 +1192,28 @@ export default function BusinessProfilePage() {
                             <option value={smeForm.businessType}>{smeForm.businessType} (no longer offered)</option>
                           )}
                         </select>
+                        {template.subTypes.length > 0 && (
+                          <>
+                            <label className="accounting-label mt-2">What exactly does the business do?</label>
+                            <select
+                              value={smeForm.businessSubType}
+                              onChange={(e) => setSmeForm({ ...smeForm, businessSubType: e.target.value })}
+                              className="accounting-select w-full"
+                            >
+                              <option value="">Something else / not listed</option>
+                              {template.subTypes.map((st) => (
+                                <option key={st.key} value={st.key}>
+                                  {st.label}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                         <p className="mt-1 text-xs text-slate-500">
+                          {template.revenueModelLabel && <span className="font-semibold text-slate-700">{template.revenueModelLabel}. </span>}
                           {template.description}
-                          {initialSmeData && smeForm.businessType !== initialSmeData.businessType &&
+                          {initialSmeData &&
+                            (smeForm.businessType !== initialSmeData.businessType || smeForm.businessSubType !== initialSmeData.businessSubType) &&
                             ' Saving changes the wording, journals, expense categories and report highlights across your workspace.'}
                         </p>
                       </div>
@@ -1326,6 +1368,8 @@ export default function BusinessProfilePage() {
                     </div>
                   )}
 
+                  </fieldset>
+
                   {/* Bottom Actions Bar */}
                   <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1333,23 +1377,8 @@ export default function BusinessProfilePage() {
                       <span className="text-sm font-bold text-slate-800">{smeForm.businessName || 'New Enterprise Profile'}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="accounting-btn-primary"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{saving ? 'Saving...' : 'Save General Info'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        className="accounting-btn-secondary"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reset</span>
-                      </button>
+                    <div className="flex items-center gap-px self-end sm:self-auto">
+                      {renderEditActions('Save general info', true)}
                     </div>
                   </div>
                 </form>
@@ -1359,7 +1388,7 @@ export default function BusinessProfilePage() {
               {/* TAB 2: MACHINERY & EQUIPMENT LEDGER FORM */}
               {/* ===================================================================== */}
               {activeTab === 'equipment' && (
-                <div className="space-y-4">
+                <div className={`space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
                   <div className="flex items-center justify-between">
                     <div>
                       <label className="accounting-label font-bold text-slate-800">
@@ -1370,6 +1399,7 @@ export default function BusinessProfilePage() {
                       </p>
                     </div>
 
+                    {isEditing && (
                     <button
                       type="button"
                       onClick={handleAddEquipment}
@@ -1378,6 +1408,7 @@ export default function BusinessProfilePage() {
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Equipment Line</span>
                     </button>
+                    )}
                   </div>
 
                   {/* Accounting Ledger Grid for Machinery */}
@@ -1421,7 +1452,7 @@ export default function BusinessProfilePage() {
                             <tr className={isOpen ? 'bg-info-soft/60' : 'hover:bg-slate-50/70'}>
                               <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="text"
                                   value={eq.name}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'name', e.target.value)}
@@ -1430,7 +1461,7 @@ export default function BusinessProfilePage() {
                                 />
                               </td>
                               <td className="py-2 px-2">
-                                <select
+                                <select disabled={!isEditing}
                                   value={eq.category}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'category', e.target.value)}
                                   className="accounting-select w-full !h-8 !min-h-8 text-xs"
@@ -1446,7 +1477,7 @@ export default function BusinessProfilePage() {
                                 </select>
                               </td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="text"
                                   value={eq.description || ''}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'description', e.target.value)}
@@ -1455,7 +1486,7 @@ export default function BusinessProfilePage() {
                                 />
                               </td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="text"
                                   value={eq.utilisation || ''}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'utilisation', e.target.value)}
@@ -1465,7 +1496,7 @@ export default function BusinessProfilePage() {
                                 />
                               </td>
                               <td className="py-2 px-2">
-                                <select
+                                <select disabled={!isEditing}
                                   value={eq.condition}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'condition', e.target.value)}
                                   className="accounting-select w-full !h-8 !min-h-8 text-xs font-medium"
@@ -1478,7 +1509,7 @@ export default function BusinessProfilePage() {
                                 </select>
                               </td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="date"
                                   value={eq.acquiredOn || ''}
                                   max={toLocalInputDate()}
@@ -1488,7 +1519,7 @@ export default function BusinessProfilePage() {
                                 />
                               </td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="number"
                                   min="1"
                                   max="50"
@@ -1500,7 +1531,7 @@ export default function BusinessProfilePage() {
                                 />
                               </td>
                               <td className="py-2 px-2">
-                                <input
+                                <input disabled={!isEditing}
                                   type="number"
                                   value={eq.value || ''}
                                   onChange={(e) => handleEquipmentChange(eq.id, 'value', Number(e.target.value) || 0)}
@@ -1537,6 +1568,7 @@ export default function BusinessProfilePage() {
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveEquipment(eq.id)}
+                                  disabled={!isEditing}
                                   className="p-1 text-slate-400 hover:text-rose-600 rounded transition cursor-pointer"
                                   title="Delete equipment row"
                                 >
@@ -1619,24 +1651,8 @@ export default function BusinessProfilePage() {
                       <span className="text-lg font-bold font-mono text-success">{formatRWF(equipmentBookValue)}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button
-                        type="button"
-                        onClick={() => handleSaveProfile()}
-                        disabled={saving}
-                        className="accounting-btn-primary"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{saving ? 'Saving...' : 'Save Equipment Ledger'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        className="accounting-btn-secondary"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reset</span>
-                      </button>
+                    <div className="flex items-center gap-px self-end sm:self-auto">
+                      {renderEditActions('Save equipment')}
                     </div>
                   </div>
                 </div>
@@ -1646,7 +1662,8 @@ export default function BusinessProfilePage() {
               {/* TAB 3: BALANCE SHEET & CAPITAL STRUCTURE */}
               {/* ===================================================================== */}
               {activeTab === 'balance' && (
-                <form onSubmit={handleSaveProfile} className="space-y-4">
+                <form onSubmit={handleSaveProfile} className={`space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
+                  <fieldset disabled={!isEditing} className="profile-fieldset space-y-4">
                   {/* How it is built */}
                   <div className="flex items-start gap-3 border border-brand-line border-l-4 border-l-brand bg-brand-soft px-4 py-3 text-sm text-brand-strong">
                     <Coins className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1830,6 +1847,8 @@ export default function BusinessProfilePage() {
                     </div>
                   </div>
 
+                  </fieldset>
+
                   {/* Bottom Actions Bar */}
                   <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1837,15 +1856,8 @@ export default function BusinessProfilePage() {
                       <span className={`text-lg font-bold font-mono ${ownerCapital < 0 ? 'text-danger' : 'text-emerald-700'}`}>{formatRWF(ownerCapital)}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button type="submit" disabled={saving} className="cell-btn cell-btn-success disabled:opacity-60">
-                        <Check />
-                        <span>{saving ? 'Saving...' : 'Save opening cash & snapshot'}</span>
-                      </button>
-                      <button type="button" onClick={handleCancelEdit} className="cell-btn cell-btn-dark">
-                        <X />
-                        <span>Reset</span>
-                      </button>
+                    <div className="flex items-center gap-px self-end sm:self-auto">
+                      {renderEditActions('Save opening cash', true)}
                     </div>
                   </div>
                 </form>
@@ -1855,7 +1867,8 @@ export default function BusinessProfilePage() {
               {/* TAB 4: WORKFORCE & PAYROLL FORM */}
               {/* ===================================================================== */}
               {activeTab === 'workforce' && (
-                <form onSubmit={handleSaveProfile} className="space-y-4">
+                <form onSubmit={handleSaveProfile} className={`space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
+                  <fieldset disabled={!isEditing} className="profile-fieldset space-y-4">
                   <div className="ebm-form" data-title="Workforce">
                     <div>
                       <label className="accounting-label">
@@ -1919,6 +1932,8 @@ export default function BusinessProfilePage() {
                     />
                   </div>
 
+                  </fieldset>
+
                   {/* Bottom Actions Bar */}
                   <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1926,23 +1941,8 @@ export default function BusinessProfilePage() {
                       <span className="text-lg font-bold font-mono text-amber-700">{formatRWF(Number(smeForm.monthlyPayroll || 0))}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="accounting-btn-primary"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{saving ? 'Saving...' : 'Save Workforce Ledger'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        className="accounting-btn-secondary"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reset</span>
-                      </button>
+                    <div className="flex items-center gap-px self-end sm:self-auto">
+                      {renderEditActions('Save workforce', true)}
                     </div>
                   </div>
                 </form>
@@ -1952,7 +1952,8 @@ export default function BusinessProfilePage() {
               {/* TAB 5: STRATEGY & AI CATEGORIZATION FORM */}
               {/* ===================================================================== */}
               {activeTab === 'strategy' && (
-                <form onSubmit={handleSaveProfile} className="space-y-4">
+                <form onSubmit={handleSaveProfile} className={`space-y-4 ${isEditing ? '' : 'profile-readonly'}`}>
+                  <fieldset disabled={!isEditing} className="profile-fieldset space-y-4">
                   <div className="ebm-form" data-title="Strategy">
                     <div>
                       <label className="accounting-label">
@@ -2019,6 +2020,8 @@ export default function BusinessProfilePage() {
                     </div>
                   </div>
 
+                  </fieldset>
+
                   {/* Bottom Actions Bar */}
                   <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -2026,23 +2029,8 @@ export default function BusinessProfilePage() {
                       <span className="text-sm font-bold text-brand-strong">{smeForm.businessStage}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="accounting-btn-primary"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{saving ? 'Saving...' : 'Save Strategy & Categorization'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        className="accounting-btn-secondary"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reset</span>
-                      </button>
+                    <div className="flex items-center gap-px self-end sm:self-auto">
+                      {renderEditActions('Save strategy', true)}
                     </div>
                   </div>
                 </form>

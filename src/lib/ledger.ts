@@ -16,6 +16,7 @@ import {
   type PnlClass
 } from './ledgerClassification';
 import { creditPurchaseBalances, creditSaleBalances, type CreditState } from './receivables';
+import { saleHeadline } from './saleModels';
 
 export type RowType = 'Sale' | 'Purchase' | 'Cash In' | 'Cash Out' | 'Expense' | 'Activity';
 
@@ -45,6 +46,18 @@ export type LedgerRow = {
   note?: string;
 };
 
+/**
+ * Cost of sales carried by a row: the cost of goods on a sale (stock businesses),
+ * or the whole purchase for businesses that do not keep stock (materials and
+ * supplies used to deliver a service are a cost as soon as they are bought).
+ */
+export const costOfSales = (row: Pick<LedgerRow, 'cogs' | 'pnl' | 'amount'>) => row.cogs + (row.pnl === 'cogs' ? row.amount : 0);
+
+export interface LedgerOptions {
+  /** False for service businesses: purchases are expensed when bought instead of becoming stock. Default true. */
+  tracksStock?: boolean;
+}
+
 export const safeDate = (value: string | undefined) => {
   const date = value ? new Date(value) : new Date();
   return Number.isNaN(date.getTime()) ? new Date() : date;
@@ -71,7 +84,8 @@ export const buildCostLookup = (products: ProductItem[] | undefined, sme: SmePro
 };
 
 /** Every money movement, classified, newest first. */
-export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRow[] => {
+export const buildLedger = (sme: SmeProfile, products?: ProductItem[], options: LedgerOptions = {}): LedgerRow[] => {
+  const noStock = options.tracksStock === false;
   const costLookup = buildCostLookup(products, sme);
   const credit = creditSaleBalances(sme);
   const bills = creditPurchaseBalances(sme);
@@ -84,7 +98,9 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
     const items = sale.items?.length
       ? sale.items
       : [{ productName: sale.product, quantity: sale.quantity, unitPrice: sale.price, unit: sale.unit || 'pcs', total: sale.total }];
-    items.forEach((item) => {
+    if (!noStock) items.forEach((item) => {
+      // Labour on a job card has no stock cost, so it is never "missing" one.
+      if ((item as { details?: { lineType?: string } | null }).details?.lineType === 'labour') return;
       const unitCost = costLookup((item as { productId?: string }).productId, item.productName);
       if (unitCost > 0) cogs += unitCost * Number(item.quantity || 0);
       else missing += 1;
@@ -93,7 +109,7 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
       key: `sale-${sale.id}`,
       date: safeDate(sale.date),
       type: 'Sale',
-      description: sale.product || 'Sale',
+      description: saleHeadline(sale),
       counterparty: sale.customer,
       category: sale.status || 'Completed',
       invoiceRef: sale.invoiceNumber,
@@ -128,14 +144,15 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
       type: 'Purchase',
       description: first ? `${first.productName}${purchase.items!.length > 1 ? ` (+${purchase.items!.length - 1} items)` : ''}` : 'Stock purchase',
       counterparty: purchase.supplier,
-      category: 'Stock / inventory',
+      category: noStock ? 'Materials & supplies' : 'Stock / inventory',
       invoiceRef: purchase.invoiceRef,
       paymentMethod: purchase.paymentMethod || 'Cash',
       status: purchase.status || 'Completed',
       amount: Number(purchase.totalAmount) || 0,
       direction: cancelled ? 'none' : 'out',
       // Stock bought becomes inventory; it is expensed (as COGS) only when sold.
-      pnl: 'none',
+      // Without stock, materials and supplies are a cost of services right away.
+      pnl: cancelled ? 'none' : noStock ? 'cogs' : 'none',
       cashFlow: 'operating',
       cashMoved: !cancelled && isSettled(purchase.status, purchase.paymentMethod),
       cogs: 0,
@@ -148,6 +165,8 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[]): LedgerRo
           ? `Credit purchase — ${bills.get(String(purchase.id))!.outstanding.toLocaleString()} FRW still owed`
           : !isSettled(purchase.status, purchase.paymentMethod)
           ? 'Not paid yet — owed to supplier'
+          : noStock
+          ? 'Cost of services (materials & supplies)'
           : 'Added to stock; cost counted when sold'
     });
   });

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
+  X,
   FileText,
   Check,
   AlertCircle,
@@ -93,21 +94,6 @@ const RWANDA_GEOGRAPHY: {
   }
 ];
 
-// Curated default business sectors
-const DEFAULT_SECTORS = [
-  'Agriculture & Agribusiness',
-  'Retail Shop & Commerce',
-  'Wholesale & FMCG Distribution',
-  'Manufacturing & Light Industry',
-  'ICT & Technology Services',
-  'Transport & Logistics',
-  'Healthcare & Pharmaceuticals',
-  'Construction & Real Estate',
-  'Tourism, Food & Hospitality',
-  'Professional & Business Services',
-  'Clean Energy & Environment',
-  'Education & Vocational Training'
-];
 
 // Standard document checklist items
 interface StandardDocItem {
@@ -449,11 +435,8 @@ export default function PublishOpportunityForm({
 
   const [showTermsSection, setShowTermsSection] = useState(false);
   const [additionalTerms, setAdditionalTerms] = useState('');
-  const [selectedSectors, setSelectedSectors] = useState<string[]>([
-    'Agriculture & Agribusiness',
-    'Retail Shop & Commerce',
-    'Manufacturing & Light Industry'
-  ]);
+  // Eligible sectors are the same business categories SMEs pick at registration
+  const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
   const [sectorSearchQuery, setSectorSearchQuery] = useState('');
   const [selectedLocations, setSelectedLocations] = useState<string[]>([
     'Kigali City',
@@ -959,11 +942,20 @@ export default function PublishOpportunityForm({
   };
 
   // Helper for sector filtering
+  const sectorOptions = useMemo(
+    () => Array.from(new Set(availableCategories.map((c) => c.businessType.trim()).filter(Boolean))),
+    [availableCategories]
+  );
+  // Sectors saved on an older opportunity that are no longer registration categories
+  const legacySectors = useMemo(
+    () => selectedSectors.filter((s) => s !== 'All Sectors' && !sectorOptions.includes(s)),
+    [selectedSectors, sectorOptions]
+  );
   const filteredSectorsList = useMemo(() => {
-    if (!sectorSearchQuery.trim()) return DEFAULT_SECTORS;
+    if (!sectorSearchQuery.trim()) return sectorOptions;
     const q = sectorSearchQuery.toLowerCase();
-    return DEFAULT_SECTORS.filter((s) => s.toLowerCase().includes(q));
-  }, [sectorSearchQuery]);
+    return sectorOptions.filter((s) => s.toLowerCase().includes(q));
+  }, [sectorSearchQuery, sectorOptions]);
 
   // Helper for Rwanda location hierarchy toggling
   const handleToggleProvince = (provinceName: string, districts: string[]) => {
@@ -1009,7 +1001,7 @@ export default function PublishOpportunityForm({
   return (
     <div className="pub-form min-h-screen bg-surface pb-24 text-ink">
       {/* Top bar — full brand colour */}
-      <header className="bg-gradient-to-r from-brand-strong via-brand to-brand px-4 py-5 text-white shadow-md sm:px-8">
+      <header className="bg-[#186f9f] px-4 py-4 text-white sm:px-8">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -1021,7 +1013,7 @@ export default function PublishOpportunityForm({
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 sm:flex">
+            <span className="hidden size-10 shrink-0 items-center justify-center bg-white/15 text-white sm:flex">
               {wizardTabs[activeTab - 1].icon}
             </span>
             <div className="min-w-0">
@@ -1029,7 +1021,7 @@ export default function PublishOpportunityForm({
                 <h1 className="truncate text-xl font-bold !text-white">
                   {isEditMode ? 'Edit opportunity' : 'Publish opportunity'}
                 </h1>
-                <span className="hidden rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-white ring-1 ring-white/30 sm:inline-flex">
+                <span className="hidden border border-white/40 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white sm:inline-flex">
                   {oppCategory || 'Loan'}
                 </span>
               </div>
@@ -1049,7 +1041,7 @@ export default function PublishOpportunityForm({
             <button
               type="button"
               onClick={onChangeType}
-              className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/90 transition hover:bg-white/15 hover:text-white"
+              className="cell-btn cell-btn-light"
             >
               <RefreshCw className="h-4 w-4" />
               <span className="hidden sm:inline">Change type</span>
@@ -1057,7 +1049,7 @@ export default function PublishOpportunityForm({
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-brand-strong shadow-sm transition hover:bg-brand-soft"
+              className="cell-btn cell-btn-white"
             >
               <Save className="h-4 w-4" />
               <span className="hidden sm:inline">Save draft</span>
@@ -1069,29 +1061,29 @@ export default function PublishOpportunityForm({
       {/* Main */}
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-8">
         {/* Step bar */}
-        <div className="no-scrollbar mb-6 overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-card">
+        <div className="no-scrollbar mb-6 overflow-x-auto border border-slate-400 bg-white">
           <ol className="flex min-w-max items-stretch">
             {wizardTabs.map((tab) => {
               const isActive = tab.id === activeTab;
               const isDone = tab.id < activeTab;
               return (
-                <li key={tab.id} className="flex-1">
+                <li key={tab.id} className="flex-1 border-r border-slate-300 last:border-r-0">
                   <button
                     type="button"
                     onClick={() => handleTabClick(tab.id)}
                     className={`relative flex w-full items-center gap-2.5 whitespace-nowrap px-4 py-3.5 text-sm transition-colors ${
-                      isActive ? 'bg-brand-soft font-bold text-brand-strong' : isDone ? 'font-semibold text-success-ink hover:bg-success-soft/60' : 'font-semibold text-slate-600 hover:bg-surface hover:text-ink'
+                      isActive ? 'bg-[#2998d6] font-bold text-white' : isDone ? 'bg-success-soft font-semibold text-success-ink hover:bg-success-soft/70' : 'bg-[#eaf5fb] font-semibold text-slate-700 hover:bg-[#d9ecf8] hover:text-ink'
                     }`}
                   >
                     <span
                       className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        isActive ? 'bg-brand text-white shadow-sm ring-4 ring-brand/20' : isDone ? 'bg-success text-white' : 'bg-slate-200 text-slate-700'
+                        isActive ? 'bg-white text-[#186f9f]' : isDone ? 'bg-success text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300'
                       }`}
                     >
                       {isDone ? <Check className="h-3.5 w-3.5" /> : tab.id}
                     </span>
                     {tab.label.replace(/^\d+\.\s*/, '')}
-                    {isActive && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-brand" />}
+                    
                   </button>
                 </li>
               );
@@ -1523,7 +1515,7 @@ export default function PublishOpportunityForm({
                       Eligible Business Sectors <span className="text-danger">*</span>
                     </label>
                     <span className="text-xs text-slate-500">
-                      SMEs in matching sectors will be highlighted and notified.
+                      The business categories SMEs choose when they register. Businesses in these categories are matched.
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
@@ -1534,7 +1526,7 @@ export default function PublishOpportunityForm({
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedSectors([...DEFAULT_SECTORS]);
+                        setSelectedSectors([...sectorOptions]);
                         clearError('sectors');
                       }}
                       className="text-xs font-medium text-brand hover:underline"
@@ -1559,12 +1551,38 @@ export default function PublishOpportunityForm({
                     type="text"
                     value={sectorSearchQuery}
                     onChange={(e) => setSectorSearchQuery(e.target.value)}
-                    placeholder="Search sectors (e.g. Agriculture, Retail, Tech)..."
+                    placeholder="Search categories (e.g. Agriculture, Energy, Retail)..."
                     className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand outline-none"
                   />
                 </div>
 
+                {legacySectors.length > 0 && (
+                  <div className="mb-2.5 border border-warning-line bg-warning-soft p-2.5 text-xs text-warning-ink">
+                    <p className="font-semibold">
+                      These saved sectors are not registration categories, so no business will match them. Remove them and pick categories below.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {legacySectors.map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setSelectedSectors((prev) => prev.filter((s) => s !== sec))}
+                          className="inline-flex items-center gap-1 border border-warning-line bg-white px-2 py-0.5 font-semibold hover:bg-warning-soft"
+                          title="Remove this sector"
+                        >
+                          {sec} <X className="h-3 w-3" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Sector Pills Grid */}
+                {sectorOptions.length === 0 && (
+                  <p className="border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                    Loading business categories… If this stays empty, check that the server is running and reload.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 p-2 bg-slate-50/50 border border-slate-200 rounded-md">
                   {filteredSectorsList.map((sec) => {
                     const isSelected = selectedSectors.includes(sec);

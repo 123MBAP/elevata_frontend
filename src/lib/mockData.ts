@@ -54,6 +54,8 @@ export interface SaleItemSnapshot {
   quantity: number;
   unitPrice: number;
   total: number;
+  /** e.g. { lineType: 'labour' } on a job card. */
+  details?: { lineType?: 'labour' | 'part' | 'other' } | null;
 }
 
 export interface Sale {
@@ -71,6 +73,8 @@ export interface Sale {
   customerContact?: string;
   invoiceNumber?: string;
   paymentMethod?: string;
+  /** Revenue-model details (project & stage, rental period, job card…); see lib/saleModels.ts. */
+  details?: import('./saleModels').SaleDetails | null;
 }
 
 export interface Expense {
@@ -101,6 +105,9 @@ export interface PurchaseTransaction {
   status: 'Completed' | 'Pending' | 'Partial';
   items?: PurchaseItemSnapshot[];
   notes?: string;
+  /** Linked client project / milestone (Projects). */
+  projectId?: string;
+  milestoneId?: string;
 }
 
 export interface CashInTransaction {
@@ -126,6 +133,9 @@ export interface CashOutTransaction {
   notes?: string;
   status?: string;
   metadata?: Record<string, any>;
+  /** Linked client project / milestone (Projects). */
+  projectId?: string;
+  milestoneId?: string;
 }
 
 export interface OtherActivity {
@@ -146,6 +156,8 @@ export interface SmeProfile {
   sector: 'Retail' | 'Agriculture' | 'Logistics' | 'Technology';
   /** Exact business category name (drives the category template). */
   businessType?: string;
+  /** Sub-type key within the sector group, e.g. "car_rental" (narrows the template). */
+  businessSubType?: string | null;
   /** Self-declared operational profile (staff, balance sheet, sectorDetails...). */
   operational?: Record<string, unknown>;
   ownerName: string;

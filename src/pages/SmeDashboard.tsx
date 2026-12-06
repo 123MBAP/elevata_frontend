@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
-import { formatRWF, MonthlyFinancial, InventoryItem, LoanDetails } from '../lib/mockData';
+import { formatRWF } from '../lib/mockData';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import {
   ResponsiveContainer,
@@ -64,26 +64,21 @@ const formatCompactRWF = (value: number): string => {
   return `${Math.round(value)} FRW`;
 };
 
-const DEFAULT_MONTHLY_DATA: MonthlyFinancial[] = [
-  { month: 'Oct', revenue: 3850000, expenses: 2600000, inflow: 4100000, outflow: 2500000 },
-  { month: 'Nov', revenue: 4200000, expenses: 2850000, inflow: 4350000, outflow: 2800000 },
-  { month: 'Dec', revenue: 5400000, expenses: 3400000, inflow: 5600000, outflow: 3300000 },
-  { month: 'Jan', revenue: 4100000, expenses: 2750000, inflow: 4050000, outflow: 2900000 },
-  { month: 'Feb', revenue: 4650000, expenses: 2900000, inflow: 4800000, outflow: 2750000 },
-  { month: 'Mar', revenue: 5200000, expenses: 3100000, inflow: 5350000, outflow: 3050000 }
-];
-
 export default function SmeDashboard() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAskingCopilot, setIsAskingCopilot] = useState(false);
 
+  const { activeSme, products, opportunities, refreshBusinessData } = useApp();
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
+    try {
+      await refreshBusinessData();
+    } finally {
       setIsRefreshing(false);
-    }, 700);
+    }
   };
 
   const handleAskCopilot = () => {
@@ -101,17 +96,12 @@ export default function SmeDashboard() {
     }
   }, [user, navigate]);
 
-  const { activeSme, scenarios, products, opportunities } = useApp();
   const [activeTab, setActiveTab] = useState<SmeDashboardTab>('executive');
   const [inventorySearch, setInventorySearch] = useState('');
 
-  // Fallback calculations for monthly data
-  const monthlyData = useMemo(() => {
-    if (activeSme.monthlyData && activeSme.monthlyData.length > 0) {
-      return activeSme.monthlyData;
-    }
-    return DEFAULT_MONTHLY_DATA;
-  }, [activeSme.monthlyData]);
+  // Monthly figures come from the business's own ledger (sales, purchases, cash in/out).
+  const monthlyData = activeSme.monthlyData || [];
+  const hasMonthlyData = monthlyData.length > 0;
 
   // Inventory items
   const inventoryList = useMemo(() => {
@@ -121,9 +111,8 @@ export default function SmeDashboard() {
         name: p.name,
         stockLevel: p.stockQuantity,
         unit: p.unit || 'pcs',
-        status: p.status || 'In Stock',
-        daysRemaining: Math.round(p.stockQuantity * 2),
-        reorderPoint: p.reorderLevel || 5,
+        status: p.status || (p.stockQuantity <= 0 ? 'Out of Stock' : p.stockQuantity <= (p.reorderLevel || 0) ? 'Low Stock' : 'In Stock'),
+        reorderPoint: p.reorderLevel || 0,
         unitPrice: p.unitPrice,
         costPrice: p.costPrice || p.unitPrice,
         category: p.category || 'General'
@@ -142,7 +131,7 @@ export default function SmeDashboard() {
   }, [inventoryList, inventorySearch]);
 
   const totalInventoryValue = useMemo(() => {
-    return inventoryList.reduce((sum, item) => sum + (Number(item.unitPrice || 0) * Number(item.stockLevel || 0)), 0);
+    return inventoryList.reduce((sum, item) => sum + (Number(item.costPrice || item.unitPrice || 0) * Number(item.stockLevel || 0)), 0);
   }, [inventoryList]);
 
   const lowStockCount = useMemo(() => {
@@ -187,7 +176,7 @@ export default function SmeDashboard() {
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Business dashboard</h1>
             <p className="truncate text-sm text-white/80">
-              {activeSme.name} · {activeSme.sector || 'Commercial enterprise'}
+              {activeSme.name}{activeSme.businessType ? ` · ${activeSme.businessType}` : ''}
             </p>
           </div>
         </div>
@@ -219,7 +208,7 @@ export default function SmeDashboard() {
       <section className="cell-panel">
         <div className="cell-title">
           <h2>This month</h2>
-          <small>{currentMonth.month || ''} · compared with the previous month</small>
+          <small>{hasMonthlyData ? `${currentMonth.month} · compared with the previous month` : 'No transactions recorded yet'}</small>
         </div>
         <div className="cell-stats">
           <div>
@@ -272,6 +261,14 @@ export default function SmeDashboard() {
           <h2 className="flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Monthly performance (FRW)</h2>
           <small>Revenue · expenses · cash in</small>
         </div>
+        {!hasMonthlyData ? (
+          <div className="flex h-72 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-slate-500">
+            <p>No monthly figures yet. Record sales, purchases and expenses in Business Activities and they will appear here.</p>
+            <button type="button" onClick={() => navigate('/activities?tab=sales')} className="cell-btn cell-btn-primary cell-btn-sm">
+              <ShoppingBag /> Record a sale
+            </button>
+          </div>
+        ) : (
         <div className="h-72 w-full p-4">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={monthlyData} barGap={4}>
@@ -291,6 +288,7 @@ export default function SmeDashboard() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        )}
       </section>
 
       {/* ===== Stock + risk ===== */}
@@ -384,11 +382,13 @@ export default function SmeDashboard() {
                   </div>
                 );
               })
-            ) : (
+            ) : hasMonthlyData ? (
               <div className="flex items-center gap-2 border-l-4 border-l-success bg-success-soft px-4 py-3 text-sm font-medium text-success-ink">
                 <CheckCircle className="h-4 w-4 shrink-0" />
-                All business indicators look healthy.
+                No warnings from your recorded figures.
               </div>
+            ) : (
+              <p className="px-4 py-3 text-sm text-slate-500">Warnings appear once you record transactions.</p>
             )}
           </div>
           <button

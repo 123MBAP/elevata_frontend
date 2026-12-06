@@ -10,10 +10,18 @@ import {
   type BusinessCategory,
   type CategoryTemplate,
   type JournalKey,
-  type KpiFormula
+  type KpiFormula,
+  type RevenueModel
 } from '../lib/categoryTemplate';
 
-type Defaults = { base: CategoryTemplate; byType: Record<string, Partial<CategoryTemplate>> };
+type Defaults = {
+  base: CategoryTemplate;
+  byType: Record<string, Partial<CategoryTemplate>>;
+  revenueModels?: Record<RevenueModel, { label: string; description: string }>;
+};
+
+/** Keys derived by the server when resolving a template; never stored as admin config. */
+const DERIVED_KEYS = new Set(['description', 'icon', 'version', 'revenueModelLabel', 'subType', 'subTypes']);
 
 const JOURNAL_KEYS: JournalKey[] = ['sales', 'purchases', 'cash_in', 'cash_out', 'other'];
 const TERM_KEYS: (keyof CategoryTemplate['terms'])[] = ['customer', 'customers', 'supplier', 'product', 'products', 'sale', 'sales', 'purchase', 'purchases'];
@@ -25,7 +33,9 @@ const KPI_FORMULAS: { value: KpiFormula; label: string }[] = [
   { value: 'receivables_ratio', label: 'Unpaid sales ÷ revenue %' },
   { value: 'average_sale', label: 'Average sale' },
   { value: 'revenue_per_employee', label: 'Revenue per employee' },
-  { value: 'revenue_per_unit', label: 'Revenue per profile field (set field)' }
+  { value: 'revenue_per_unit', label: 'Revenue per profile field (set field)' },
+  { value: 'revenue_per_asset', label: 'Revenue per registered asset (field = fallback count)' },
+  { value: 'asset_utilisation', label: 'Assets in use, % of days' }
 ];
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -116,7 +126,7 @@ const buildTemplate = (e: EditorState): { template?: CategoryTemplate; error?: s
 const diffFromDefault = (edited: CategoryTemplate, base: CategoryTemplate) => {
   const out: Record<string, unknown> = {};
   (Object.keys(edited) as (keyof CategoryTemplate)[]).forEach((key) => {
-    if (key === 'description' || key === 'icon' || key === 'version') return;
+    if (DERIVED_KEYS.has(key)) return;
     if (JSON.stringify(edited[key]) !== JSON.stringify(base[key])) out[key] = edited[key];
   });
   return out;
@@ -183,6 +193,9 @@ export default function AdminCategoriesPage() {
       return;
     }
     const config = diffFromDefault(built.template, defaultFor(name));
+    // Sub-types are not edited on this screen; keep any custom list already stored.
+    const storedSubTypes = categories.find((c) => c.id && c.id === editor.id)?.config?.subTypes;
+    if (storedSubTypes) config.subTypes = storedSubTypes;
     const body = {
       businessType: name,
       description: editor.description.trim(),
@@ -429,6 +442,38 @@ export default function AdminCategoriesPage() {
                   <label className="accounting-label">Short description</label>
                   <input value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} placeholder="Who this category is for" />
                 </div>
+                <div>
+                  <label className="accounting-label">How the business earns money</label>
+                  <select
+                    value={editor.template.revenueModel}
+                    onChange={(e) => setTemplate({ revenueModel: e.target.value as RevenueModel })}
+                  >
+                    {Object.entries(defaults?.revenueModels || { [editor.template.revenueModel]: { label: editor.template.revenueModelLabel || editor.template.revenueModel } }).map(
+                      ([key, m]) => (
+                        <option key={key} value={key}>
+                          {m.label}
+                        </option>
+                      )
+                    )}
+                  </select>
+                  <p className="px-1 pt-1 text-xs text-slate-500">
+                    {defaults?.revenueModels?.[editor.template.revenueModel]?.description}
+                    {' '}Applied under this category&rsquo;s own settings when saved; sub-types can use a different model.
+                  </p>
+                </div>
+                {editor.template.subTypes?.length > 0 && (
+                  <div>
+                    <label className="accounting-label">Sub-types offered ({editor.template.subTypes.length})</label>
+                    <ul className="flex flex-wrap gap-1.5 px-1 py-1.5">
+                      {editor.template.subTypes.map((st) => (
+                        <li key={st.key} className="border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700" title={st.revenueModelLabel}>
+                          {st.label}
+                          {st.revenueModel !== editor.template.revenueModel && <span className="text-slate-400"> · {st.revenueModelLabel}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div>
                   <label className="accounting-label">What the business sells</label>
                   <select value={editor.template.sells} onChange={(e) => setTemplate({ sells: e.target.value as CategoryTemplate['sells'] })}>
