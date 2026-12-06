@@ -26,7 +26,7 @@ const ROLE_PANELS: Record<'SME' | 'FINANCIAL_INSTITUTION', AuthPanelContent> = {
       { icon: NotebookPen, text: 'Record sales, expenses and stock in one place' },
       { icon: Target, text: 'Get loan opportunities suggested for your business' },
       { icon: FileCheck2, text: 'Apply online and track every repayment' },
-      { icon: GraduationCap, text: 'AI advisors and training built for Rwandan SMEs' },
+      { icon: GraduationCap, text: 'Attend virtual financial training sessions' },
     ],
   },
   FINANCIAL_INSTITUTION: {
