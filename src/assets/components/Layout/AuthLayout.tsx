@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertCircle, BarChart3, Check, Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
+import { AlertCircle, BarChart3, Check, CheckCircle2,Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
 import logo from '../../images/elevata.png';
 import { cn } from '../../../lib/utils';
 import { Input, Select } from '../ui';
@@ -119,19 +119,24 @@ export const AuthSelect = React.forwardRef<HTMLSelectElement, React.SelectHTMLAt
 AuthSelect.displayName = 'AuthSelect';
 
 /** Error / notice banner used on the auth pages. */
-export function AuthAlert({ title, children }: { title: string; children: React.ReactNode }) {
+export function AuthAlert({ title, children, tone = 'danger' }: { title: string; children: React.ReactNode; tone?: 'danger' | 'success' }) {
+  const success = tone === 'success';
+  const Icon = success ? CheckCircle2 : AlertCircle;
   return (
     <motion.div
-      role="alert"
+      role={success ? 'status' : 'alert'}
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      className="mb-5 flex items-start gap-2.5 border border-danger-line bg-danger-soft px-3.5 py-3"
+      className={cn(
+        'mb-5 flex items-start gap-2.5 border px-3.5 py-3',
+        success ? 'border-success-line bg-success-soft' : 'border-danger-line bg-danger-soft'
+      )}
     >
-      <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+      <Icon className={cn('mt-0.5 size-4 shrink-0', success ? 'text-success' : 'text-danger')} aria-hidden />
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-danger-ink">{title}</p>
-        <p className="mt-0.5 text-sm text-danger">{children}</p>
+        <p className={cn('text-sm font-semibold', success ? 'text-success-ink' : 'text-danger-ink')}>{title}</p>
+        <p className={cn('mt-0.5 text-sm', success ? 'text-success-ink' : 'text-danger')}>{children}</p>
       </div>
     </motion.div>
   );
