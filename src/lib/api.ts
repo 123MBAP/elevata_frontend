@@ -1,10 +1,11 @@
-const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
-const productionApiUrl = 'https://elevata-backend.onrender.com/api';
-const developmentApiUrl = 'http://localhost:5000/api';
-const selectedApiUrl = import.meta.env.PROD && configuredApiUrl?.includes('localhost')
-  ? productionApiUrl
-  : (configuredApiUrl || (import.meta.env.PROD ? productionApiUrl : developmentApiUrl));
-const BASE_URL = selectedApiUrl.endsWith('/api') ? selectedApiUrl : `${selectedApiUrl}/api`;
+// Production calls the API on the site's own domain (`/api/...`); vercel.json proxies it to
+// the backend, so the backend host never appears in the bundle, console or network tab.
+// Development talks to the local backend (or VITE_API_URL).
+function developmentApiUrl() {
+  const url = (import.meta.env.VITE_API_URL?.trim() || 'http://localhost:5000/api').replace(/\/+$/, '');
+  return url.endsWith('/api') ? url : `${url}/api`;
+}
+const BASE_URL = import.meta.env.PROD ? '/api' : developmentApiUrl();
 
 let refreshPromise: Promise<string> | null = null;
 

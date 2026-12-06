@@ -26,6 +26,14 @@ export const PrivateRoute: React.FC = () => {
   }
 
   const isRestrictedPath = location.pathname === '/pilot-restricted';
+
+  // Institution accounts can only use the platform once an admin approves them
+  // (the API refuses their requests until then).
+  const isPendingInstitution = user?.role === 'FINANCIAL_INSTITUTION' && !user?.is_approved;
+  if (isPendingInstitution) {
+    return isRestrictedPath ? <Outlet /> : <Navigate to="/pilot-restricted" replace />;
+  }
+
   if (isRestrictedPath) {
     if (user?.role === 'ADMIN') {
       return <Navigate to="/admin/users" replace />;
