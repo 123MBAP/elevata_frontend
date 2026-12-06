@@ -33,6 +33,7 @@ const STATUS_MAP: Record<string, { tone: Tone; icon: IconType; label?: string }>
   unpaid: { tone: "danger", icon: AlertTriangle, label: "Not repaid" },
   overdue: { tone: "danger", icon: AlertTriangle },
   pending: { tone: "warning", icon: Clock },
+  "pending approval": { tone: "warning", icon: Clock, label: "Waiting for approval" },
   // Generic
   active: { tone: "success", icon: CheckCircle },
   closed: { tone: "neutral", icon: Circle },

@@ -17,13 +17,24 @@ import {
   ShieldCheck,
   TrendingDown,
   Info,
-  ClipboardCheck
+  ClipboardCheck,
+  Hourglass,
+  XCircle
 } from 'lucide-react';
 import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { Button } from '../assets/components/ui/button';
 import { StatusBadge } from '../assets/components/ui';
 import { getLoanTerms as sharedLoanTerms } from '../lib/balanceSheet';
+import {
+  REPAYMENT_METHODS,
+  RWANDA_BANKS,
+  isMobileMethod,
+  isBankMethod,
+  pendingPayments,
+  pendingTotal,
+  paymentStatusOf
+} from '../lib/repayments';
 
 // Keeps the old 5M fallback for loans with no amount on record.
 const getLoanTerms = (app: Application) => {
@@ -41,29 +52,25 @@ export default function SmeRepayments() {
   // Modals state
   const [statementApp, setStatementApp] = useState<Application | null>(null);
   const [payingApp, setPayingApp] = useState<Application | null>(null);
+  // Confirmation shown after a payment is submitted (it waits for the lender's approval).
   const [receiptData, setReceiptData] = useState<{
     app: Application;
     amount: number;
     method: string;
     ref: string;
+    payerName: string;
     timestamp: string;
-    newBalance: number;
   } | null>(null);
 
-  // Form states for repayment modal
+  // Repayment details form (money is paid outside Elevata; the borrower reports it here)
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<string>('MTN Mobile Money');
-  const [phoneNumber, setPhoneNumber] = useState<string>('0788123456');
-  const [paymentNotes, setPaymentNotes] = useState<string>('');
-  // Bank transfer fields
+  const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [bankName, setBankName] = useState<string>('');
-  const [accountName, setAccountName] = useState<string>('');
-  const [accountNumber, setAccountNumber] = useState<string>('');
-  // Card fields
-  const [cardName, setCardName] = useState<string>('');
-  const [cardNumber, setCardNumber] = useState<string>('');
-  const [cardExpiry, setCardExpiry] = useState<string>('');
-  const [cardCvv, setCardCvv] = useState<string>('');
+  const [payerName, setPayerName] = useState<string>('');
+  const [transactionRef, setTransactionRef] = useState<string>('');
+  const [paymentNotes, setPaymentNotes] = useState<string>('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Disbursed / Active Credit facilities for this SME
@@ -142,72 +149,61 @@ export default function SmeRepayments() {
     };
   }, [disbursedLoans]);
 
-  // Open Repayment Modal with sensible defaults
+  // Open the repayment form with sensible defaults
   const handleOpenPayment = (app: Application) => {
+    const remaining = app.remainingBalance !== undefined ? app.remainingBalance : (app.totalPayable || 0);
+    const available = Math.max(0, remaining - pendingTotal(app));
+    const installment = app.monthlyInstallment || available;
     setPayingApp(app);
-    const remaining = app.remainingBalance !== undefined ? app.remainingBalance : (app.totalPayable || 5000000);
-    const installment = app.monthlyInstallment || 450000;
-    const initialAmount = Math.min(installment, remaining);
-    setPaymentAmount(initialAmount.toString());
-    setPhoneNumber(app.contactPhone || '0788123456');
-    setPaymentNotes(`Installment repayment for ${app.opportunityTitle}`);
+    setPaymentAmount(String(Math.min(installment, available)));
+    setPaymentMethod('MTN Mobile Money');
+    setPhoneNumber((app.contactPhone || '').replace(/\D/g, '').slice(-10));
+    setBankName('');
+    setPayerName(activeSme?.ownerName || activeSme?.name || '');
+    setTransactionRef('');
+    setPaymentNotes('');
+    setFormError(null);
   };
 
-  // Submit Repayment
+  // Submit the payment details for the lender to confirm
   const handleSubmitRepayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payingApp) return;
 
-    const amountNum = parseFloat(paymentAmount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      alert('Please enter a valid repayment amount');
-      return;
-    }
+    const amountNum = Math.round(Number(paymentAmount));
+    const remaining = payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 0);
+    const available = Math.max(0, remaining - pendingTotal(payingApp));
+    if (!amountNum || amountNum <= 0) return setFormError('Enter the amount you paid.');
+    if (amountNum > available) return setFormError(`The amount is more than the balance still to pay (${formatRWF(available)}).`);
+    if (payerName.trim().length < 2) return setFormError('Enter the name of the person or business that paid.');
+    if (isMobileMethod(paymentMethod) && !/^07\d{8}$/.test(phoneNumber)) return setFormError('Enter the 10-digit mobile money number the payment was sent from.');
+    if (isBankMethod(paymentMethod) && !bankName) return setFormError('Choose the bank the payment was made from.');
+    if (transactionRef.trim().length < 4) return setFormError('Enter the transaction reference from your payment message or slip.');
 
+    setFormError(null);
     setIsSubmitting(true);
     try {
-      const currentRemaining = payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 5000000);
-      const newBalance = Math.max(0, currentRemaining - amountNum);
-      const generatedRef = `ELEV-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-
-      // Build the payer identifier and narration for the chosen channel.
-      // Full card number and CVV are never stored — only the last 4 digits.
-      let payerAccount = phoneNumber;
-      let notes = paymentNotes || 'Mobile money repayment';
-      if (paymentMethod === 'Bank Transfer (RTGS / Internal)') {
-        payerAccount = accountNumber;
-        notes = `${paymentNotes || 'Bank transfer repayment'} · ${bankName} · ${accountName}`;
-      } else if (paymentMethod === 'Debit / Credit Card') {
-        payerAccount = `**** ${cardNumber.replace(/\D/g, '').slice(-4)}`;
-        notes = `${paymentNotes || 'Card repayment'} · ${cardName}`;
-      }
-
       await makeApplicationPayment(payingApp.id, {
         amount: amountNum,
         paymentMethod,
-        phoneNumber: payerAccount,
-        notes,
-        reference: generatedRef
+        phoneNumber: phoneNumber || undefined,
+        bankName: isBankMethod(paymentMethod) ? bankName : undefined,
+        payerName: payerName.trim(),
+        reference: transactionRef.trim(),
+        notes: paymentNotes.trim() || undefined
       });
 
-      setCardNumber('');
-      setCardExpiry('');
-      setCardCvv('');
-
-      // Show receipt modal
       setReceiptData({
         app: payingApp,
         amount: amountNum,
         method: paymentMethod,
-        ref: generatedRef,
-        timestamp: new Date().toISOString(),
-        newBalance
+        ref: transactionRef.trim(),
+        payerName: payerName.trim(),
+        timestamp: new Date().toISOString()
       });
-
       setPayingApp(null);
-    } catch (err: any) {
-      console.error('Failed to submit repayment:', err);
-      alert(err.message || 'Payment submission failed. Please try again.');
+    } catch (err) {
+      setFormError(err instanceof Error && err.message ? err.message : 'Could not submit the payment. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -221,7 +217,7 @@ export default function SmeRepayments() {
           <Coins className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">My loan repayments</h1>
-            <p className="text-sm text-white/80">See what you owe, pay an installment and download statements.</p>
+            <p className="text-sm text-white/80">See what you owe, report a payment you made and download statements.</p>
           </div>
         </div>
         <div className="grid grid-cols-2 bg-brand-strong">
@@ -279,7 +275,7 @@ export default function SmeRepayments() {
       <section className="cell-panel">
         <div className="cell-title">
           <h2>My loans ({disbursedLoans.length})</h2>
-          <small>Pay · statement per row</small>
+          <small>Report payment · statement per row</small>
         </div>
 
         <div className="grid grid-cols-3 border-b border-slate-400">
@@ -391,6 +387,12 @@ export default function SmeRepayments() {
                       ) : (
                         <StatusBadge status="unpaid" size="sm" />
                       )}
+                      {pendingPayments(app).length > 0 && (
+                        <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-warning-ink">
+                          <Hourglass className="h-3 w-3" />
+                          {formatRWF(pendingTotal(app))} waiting for approval
+                        </div>
+                      )}
                     </td>
                     <td className="text-center">
                       <div className="inline-flex">
@@ -400,7 +402,7 @@ export default function SmeRepayments() {
                             onClick={() => handleOpenPayment(app)}
                             className="cell-btn cell-btn-sm bg-success text-white hover:bg-success-hover"
                           >
-                            <CreditCard /> Pay
+                            <CreditCard /> Report payment
                           </button>
                         )}
                         <button type="button" onClick={() => setStatementApp(app)} className="cell-btn cell-btn-primary cell-btn-sm">
@@ -421,29 +423,22 @@ export default function SmeRepayments() {
       {/* ========================================================================= */}
       <AnimatePresence>
         {payingApp && (() => {
-          const remaining = payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 5000000);
-          const installment = payingApp.monthlyInstallment || 450000;
-          const amountNum = parseFloat(paymentAmount) || 0;
-          const balanceAfter = Math.max(0, remaining - amountNum);
-          const exceedsBalance = amountNum > remaining;
-          const isMtn = paymentMethod === 'MTN Mobile Money';
-          const isAirtel = paymentMethod === 'Airtel Money';
-          const isBank = paymentMethod === 'Bank Transfer (RTGS / Internal)';
-          const isCard = paymentMethod === 'Debit / Credit Card';
+          const remaining = payingApp.remainingBalance !== undefined ? payingApp.remainingBalance : (payingApp.totalPayable || 0);
+          const waiting = pendingTotal(payingApp);
+          const available = Math.max(0, remaining - waiting);
+          const installment = payingApp.monthlyInstallment || available;
+          const amountNum = Math.round(Number(paymentAmount)) || 0;
+          const balanceAfter = Math.max(0, available - amountNum);
+          const exceedsBalance = amountNum > available;
+          const isMobile = isMobileMethod(paymentMethod);
+          const isBank = isBankMethod(paymentMethod);
           const inputCls = 'w-full h-12 px-4 rounded-xl border-2 border-slate-200 bg-white text-base text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition';
           const labelCls = 'text-sm font-medium text-slate-700';
 
           const presets = [
-            { label: 'This month', hint: '1 installment', value: Math.min(installment, remaining) },
-            { label: 'Two months', hint: '2 installments', value: Math.min(installment * 2, remaining) },
-            { label: 'Pay it all', hint: 'Clear the loan', value: remaining, highlight: true }
-          ];
-
-          const methods = [
-            { id: 'MTN Mobile Money', label: 'MTN MoMo', sub: 'Instant', icon: Smartphone, tone: 'bg-amber-100 text-amber-600' },
-            { id: 'Airtel Money', label: 'Airtel Money', sub: 'Instant', icon: Smartphone, tone: 'bg-rose-100 text-rose-600' },
-            { id: 'Bank Transfer (RTGS / Internal)', label: 'Bank transfer', sub: 'Same day', icon: Building2, tone: 'bg-sky-100 text-sky-600' },
-            { id: 'Debit / Credit Card', label: 'Bank card', sub: 'Visa / Mastercard', icon: CreditCard, tone: 'bg-emerald-100 text-emerald-600' }
+            { label: 'This month', hint: '1 installment', value: Math.min(installment, available) },
+            { label: 'Two months', hint: '2 installments', value: Math.min(installment * 2, available) },
+            { label: 'Everything', hint: 'Clear the loan', value: available, highlight: true }
           ];
 
           return (
@@ -455,18 +450,16 @@ export default function SmeRepayments() {
                 transition={{ type: 'spring', damping: 26, stiffness: 300 }}
                 className="w-full max-w-xl rounded-3xl bg-white shadow-2xl overflow-hidden max-h-[94vh] flex flex-col"
               >
-                {/* Modal Header */}
+                {/* Header */}
                 <div className="p-5 border-b border-slate-200 bg-header text-white flex justify-between items-center shrink-0">
                   <div className="flex items-center gap-2.5">
                     <span className="p-2 rounded-xl bg-white/10 text-emerald-400">
                       <Coins className="w-5 h-5" />
                     </span>
                     <div>
-                      <h3 className="text-sm font-bold uppercase tracking-wider">
-                        Make Loan Repayment
-                      </h3>
+                      <h3 className="text-sm font-bold uppercase tracking-wider">Report a repayment</h3>
                       <p className="text-xs text-slate-300">
-                        {payingApp.opportunityTitle} · Ref #{payingApp.id.slice(0, 8)}
+                        {payingApp.opportunityTitle} · {payingApp.institution || 'Lender'}
                       </p>
                     </div>
                   </div>
@@ -474,31 +467,37 @@ export default function SmeRepayments() {
                     type="button"
                     onClick={() => setPayingApp(null)}
                     className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
+                    aria-label="Close"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                {/* Form */}
-                <form onSubmit={handleSubmitRepayment} className="flex flex-col min-h-0 flex-1">
-                  <div className="px-7 py-7 space-y-8 overflow-y-auto">
-                    {/* Financial Overview Card */}
-                    <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <form onSubmit={handleSubmitRepayment} noValidate className="flex flex-col min-h-0 flex-1">
+                  <div className="px-7 py-7 space-y-7 overflow-y-auto">
+                    {/* How it works */}
+                    <div className="flex items-start gap-3 rounded-xl border border-info-line bg-info-soft p-4 text-sm text-info-ink">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                      <p>
+                        Pay your lender the usual way (mobile money, bank transfer or branch deposit), then enter the details
+                        from your payment message or slip. <strong>{payingApp.institution || 'Your lender'}</strong> confirms it
+                        received the money before your balance changes.
+                      </p>
+                    </div>
+
+                    {/* Balance */}
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                       <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                          Remaining Balance
-                        </span>
-                        <span className="text-sm font-bold text-slate-900 font-mono">
-                          {formatRWF(remaining)}
-                        </span>
+                        <span className="block font-bold uppercase tracking-wider text-slate-400">Balance</span>
+                        <span className="font-mono text-sm font-bold text-slate-900">{formatRWF(remaining)}</span>
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                          Monthly Installment
-                        </span>
-                        <span className="text-sm font-bold text-brand-hover font-mono">
-                          {formatRWF(installment)}
-                        </span>
+                        <span className="block font-bold uppercase tracking-wider text-slate-400">Waiting approval</span>
+                        <span className="font-mono text-sm font-bold text-warning-ink">{formatRWF(waiting)}</span>
+                      </div>
+                      <div>
+                        <span className="block font-bold uppercase tracking-wider text-slate-400">Monthly due</span>
+                        <span className="font-mono text-sm font-bold text-brand-hover">{formatRWF(installment)}</span>
                       </div>
                     </div>
 
@@ -506,20 +505,20 @@ export default function SmeRepayments() {
                     <section className="space-y-4">
                       <div className="flex items-center gap-3">
                         <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-sm font-bold flex items-center justify-center">1</span>
-                        <h4 className="text-base font-semibold text-slate-900">How much do you want to pay?</h4>
+                        <h4 className="text-base font-semibold text-slate-900">How much did you pay?</h4>
                       </div>
 
                       <div className="rounded-2xl border-2 border-slate-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-100 transition px-5 py-4 flex items-center gap-3">
                         <span className="text-lg font-semibold text-slate-400">RWF</span>
                         <input
                           type="number"
-                          min="1000"
+                          min="1"
                           inputMode="numeric"
                           value={paymentAmount}
                           onChange={(e) => setPaymentAmount(e.target.value)}
                           className="flex-1 min-w-0 bg-transparent text-3xl font-bold font-mono text-slate-900 focus:outline-none"
                           placeholder="0"
-                          required
+                          aria-label="Amount paid in RWF"
                         />
                       </div>
 
@@ -552,7 +551,8 @@ export default function SmeRepayments() {
                       {exceedsBalance && (
                         <p className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 rounded-xl px-4 py-3">
                           <Info className="w-4 h-4 mt-0.5 shrink-0" />
-                          This is more than your remaining balance of {formatRWF(remaining)}.
+                          This is more than the {formatRWF(available)} still to pay
+                          {waiting > 0 ? ' after the payments waiting for approval' : ''}.
                         </p>
                       )}
                     </section>
@@ -561,13 +561,18 @@ export default function SmeRepayments() {
                     <section className="space-y-4">
                       <div className="flex items-center gap-3">
                         <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-sm font-bold flex items-center justify-center">2</span>
-                        <h4 className="text-base font-semibold text-slate-900">Choose how to pay</h4>
+                        <h4 className="text-base font-semibold text-slate-900">How did you pay?</h4>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
-                        {methods.map((m) => {
+                        {REPAYMENT_METHODS.map((m) => {
                           const isSelected = paymentMethod === m.id;
-                          const Icon = m.icon;
+                          const Icon = m.kind === 'mobile' ? Smartphone : Building2;
+                          const tone = m.id === 'MTN Mobile Money'
+                            ? 'bg-amber-100 text-amber-600'
+                            : m.id === 'Airtel Money'
+                              ? 'bg-rose-100 text-rose-600'
+                              : 'bg-sky-100 text-sky-600';
                           return (
                             <button
                               key={m.id}
@@ -579,177 +584,124 @@ export default function SmeRepayments() {
                                   : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                               }`}
                             >
-                              <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${m.tone}`}>
+                              <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${tone}`}>
                                 <Icon className="w-5 h-5" />
                               </span>
-                              <span className="min-w-0">
-                                <span className="text-sm font-semibold text-slate-900 block">{m.label}</span>
-                                <span className="text-xs text-slate-500 block">{m.sub}</span>
-                              </span>
-                              {isSelected && (
-                                <CheckCircle className="w-5 h-5 text-emerald-600 absolute top-3 right-3" />
-                              )}
+                              <span className="text-sm font-semibold text-slate-900">{m.label}</span>
+                              {isSelected && <CheckCircle className="w-5 h-5 text-emerald-600 absolute top-3 right-3" />}
                             </button>
                           );
                         })}
                       </div>
+                    </section>
 
-                      {/* Method-specific fields */}
-                      <motion.div
-                        key={paymentMethod}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4"
-                      >
-                        {(isMtn || isAirtel) && (
+                    {/* Step 3 — Details */}
+                    <section className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-sm font-bold flex items-center justify-center">3</span>
+                        <h4 className="text-base font-semibold text-slate-900">Payment details</h4>
+                      </div>
+
+                      <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+                        <label className="block space-y-1.5">
+                          <span className={labelCls}>Name of the payer</span>
+                          <input
+                            type="text"
+                            value={payerName}
+                            onChange={(e) => setPayerName(e.target.value)}
+                            placeholder="Person or business that sent the money"
+                            maxLength={120}
+                            className={inputCls}
+                          />
+                        </label>
+
+                        {isMobile && (
                           <label className="block space-y-1.5">
                             <span className={labelCls}>
-                              {isMtn ? 'MTN MoMo number' : 'Airtel Money number'}
+                              {paymentMethod === 'MTN Mobile Money' ? 'MTN MoMo number used' : 'Airtel Money number used'}
                             </span>
                             <input
                               type="tel"
                               inputMode="numeric"
                               value={phoneNumber}
                               onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                              placeholder={isMtn ? '078 123 4567' : '073 123 4567'}
-                              pattern={isMtn ? '07[89][0-9]{7}' : '07[23][0-9]{7}'}
-                              title={isMtn ? 'Enter a 10-digit MTN number starting with 078 or 079' : 'Enter a 10-digit Airtel number starting with 072 or 073'}
+                              placeholder={paymentMethod === 'MTN Mobile Money' ? '078 123 4567' : '073 123 4567'}
                               className={`${inputCls} font-mono`}
-                              required
                             />
-                            <span className="text-xs text-slate-500 block">
-                              You will get a prompt on this phone to approve the payment with your PIN.
-                            </span>
                           </label>
                         )}
 
                         {isBank && (
-                          <>
-                            <label className="block space-y-1.5">
-                              <span className={labelCls}>Bank name</span>
-                              <select
-                                value={bankName}
-                                onChange={(e) => setBankName(e.target.value)}
-                                className={inputCls}
-                                required
-                              >
-                                <option value="" disabled>Select your bank</option>
-                                {['Bank of Kigali', 'I&M Bank Rwanda', 'Equity Bank Rwanda', 'Access Bank Rwanda', 'Ecobank Rwanda', 'BPR Bank Rwanda', 'KCB Bank Rwanda', 'NCBA Bank Rwanda', 'GT Bank Rwanda', 'Other'].map((b) => (
-                                  <option key={b} value={b}>{b}</option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="block space-y-1.5">
-                              <span className={labelCls}>Account holder name</span>
-                              <input
-                                type="text"
-                                value={accountName}
-                                onChange={(e) => setAccountName(e.target.value)}
-                                placeholder="Name on the bank account"
-                                className={inputCls}
-                                required
-                              />
-                            </label>
-                            <label className="block space-y-1.5">
-                              <span className={labelCls}>Account number</span>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={accountNumber}
-                                onChange={(e) => setAccountNumber(e.target.value.replace(/[^\d-]/g, ''))}
-                                placeholder="Enter your account number"
-                                minLength={6}
-                                className={`${inputCls} font-mono`}
-                                required
-                              />
-                            </label>
-                          </>
+                          <label className="block space-y-1.5">
+                            <span className={labelCls}>Bank paid from</span>
+                            <select value={bankName} onChange={(e) => setBankName(e.target.value)} className={inputCls}>
+                              <option value="" disabled>Select the bank</option>
+                              {RWANDA_BANKS.map((b) => (
+                                <option key={b} value={b}>{b}</option>
+                              ))}
+                            </select>
+                          </label>
                         )}
 
-                        {isCard && (
-                          <>
-                            <label className="block space-y-1.5">
-                              <span className={labelCls}>Name on card</span>
-                              <input
-                                type="text"
-                                autoComplete="cc-name"
-                                value={cardName}
-                                onChange={(e) => setCardName(e.target.value)}
-                                placeholder="As printed on the card"
-                                className={inputCls}
-                                required
-                              />
-                            </label>
-                            <label className="block space-y-1.5">
-                              <span className={labelCls}>Card number</span>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="cc-number"
-                                value={cardNumber}
-                                onChange={(e) => {
-                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-                                  setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
-                                }}
-                                placeholder="1234 5678 9012 3456"
-                                pattern="(\d{4} ){3}\d{4}"
-                                title="Enter the 16-digit card number"
-                                className={`${inputCls} font-mono tracking-wider`}
-                                required
-                              />
-                            </label>
-                            <div className="grid grid-cols-2 gap-4">
-                              <label className="block space-y-1.5">
-                                <span className={labelCls}>Expiry date</span>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  autoComplete="cc-exp"
-                                  value={cardExpiry}
-                                  onChange={(e) => {
-                                    const d = e.target.value.replace(/\D/g, '').slice(0, 4);
-                                    setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
-                                  }}
-                                  placeholder="MM/YY"
-                                  pattern="(0[1-9]|1[0-2])/\d{2}"
-                                  title="Use MM/YY"
-                                  className={`${inputCls} font-mono`}
-                                  required
-                                />
-                              </label>
-                              <label className="block space-y-1.5">
-                                <span className={labelCls}>CVV</span>
-                                <input
-                                  type="password"
-                                  inputMode="numeric"
-                                  autoComplete="cc-csc"
-                                  value={cardCvv}
-                                  onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                  placeholder="3 digits"
-                                  pattern="\d{3,4}"
-                                  title="3 or 4 digits on the back of the card"
-                                  className={`${inputCls} font-mono`}
-                                  required
-                                />
-                              </label>
-                            </div>
-                          </>
+                        {isBank && (
+                          <label className="block space-y-1.5">
+                            <span className={labelCls}>Phone number <span className="font-normal text-slate-400">(optional)</span></span>
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              value={phoneNumber}
+                              onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                              placeholder="So the lender can reach you about this payment"
+                              className={`${inputCls} font-mono`}
+                            />
+                          </label>
                         )}
-                      </motion.div>
+
+                        <label className="block space-y-1.5">
+                          <span className={labelCls}>Transaction reference</span>
+                          <input
+                            type="text"
+                            value={transactionRef}
+                            onChange={(e) => setTransactionRef(e.target.value.slice(0, 80))}
+                            placeholder={isMobile ? 'e.g. the Transaction ID in your MoMo SMS' : 'e.g. the reference on your bank slip'}
+                            className={`${inputCls} font-mono`}
+                          />
+                          <span className="text-xs text-slate-500 block">
+                            The lender uses this to find the payment in its records.
+                          </span>
+                        </label>
+
+                        <label className="block space-y-1.5">
+                          <span className={labelCls}>Note for the lender <span className="font-normal text-slate-400">(optional)</span></span>
+                          <input
+                            type="text"
+                            value={paymentNotes}
+                            onChange={(e) => setPaymentNotes(e.target.value.slice(0, 300))}
+                            placeholder="e.g. March installment"
+                            className={inputCls}
+                          />
+                        </label>
+                      </div>
                     </section>
                   </div>
 
                   {/* Summary & action */}
                   <div className="px-7 py-5 border-t border-slate-100 bg-slate-50/80 space-y-4 shrink-0">
+                    {formError && (
+                      <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        {formError}
+                      </p>
+                    )}
                     <div className="flex items-end justify-between gap-4">
                       <div>
-                        <span className="text-sm text-slate-500 block">You are paying</span>
+                        <span className="text-sm text-slate-500 block">You paid</span>
                         <span className="text-2xl font-bold font-mono text-slate-900">{formatRWF(amountNum)}</span>
                       </div>
                       <div className="text-right">
-                        <span className="text-sm text-slate-500 block">Balance after</span>
+                        <span className="text-sm text-slate-500 block">Balance once confirmed</span>
                         <span className={`text-base font-semibold font-mono ${balanceAfter === 0 ? 'text-emerald-600' : 'text-slate-700'}`}>
-                          {balanceAfter === 0 ? 'Fully repaid 🎉' : formatRWF(balanceAfter)}
+                          {balanceAfter === 0 ? 'Fully repaid' : formatRWF(balanceAfter)}
                         </span>
                       </div>
                     </div>
@@ -760,10 +712,10 @@ export default function SmeRepayments() {
                       className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold shadow-lg shadow-emerald-600/25 border-none flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                       {isSubmitting ? (
-                        'Processing payment…'
+                        'Submitting…'
                       ) : (
                         <>
-                          Pay {formatRWF(amountNum)}
+                          Submit for confirmation
                           <ArrowRight className="w-5 h-5" />
                         </>
                       )}
@@ -772,7 +724,7 @@ export default function SmeRepayments() {
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs text-slate-500">
                         <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                        Secure, encrypted payment
+                        Your lender confirms receipt before the balance changes
                       </span>
                       <button
                         type="button"
@@ -914,7 +866,9 @@ export default function SmeRepayments() {
                       <span className="text-sm font-bold font-mono text-emerald-700 block mt-0.5">
                         {formatRWF(totalPaid)}
                       </span>
-                      <span className="text-xs text-emerald-600">{payments.length} Payments recorded</span>
+                      <span className="text-xs text-emerald-600">
+                        {payments.filter((p) => paymentStatusOf(p) === 'Completed').length} confirmed payments
+                      </span>
                     </div>
 
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
@@ -966,31 +920,49 @@ export default function SmeRepayments() {
                               <th className="p-2.5">Date &amp; Time</th>
                               <th className="p-2.5">Channel / Method</th>
                               <th className="p-2.5">Reference ID</th>
+                              <th className="p-2.5">Status</th>
                               <th className="p-2.5 text-right">Amount Paid</th>
-                              <th className="p-2.5 text-right">Remaining Principal</th>
+                              <th className="p-2.5 text-right">Balance after</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 font-mono">
                             {(() => {
+                              // Payments are stored newest first; walk oldest → newest so the
+                              // balance only drops on payments the lender confirmed.
                               let runningBalance = totalPayable;
+                              const balances = new Map<string, number>();
+                              [...payments].reverse().forEach((p, idx) => {
+                                if (paymentStatusOf(p) === 'Completed') runningBalance = Math.max(0, runningBalance - p.amount);
+                                balances.set(p.id || String(idx), runningBalance);
+                              });
                               return payments.map((p, idx) => {
-                                runningBalance = Math.max(0, runningBalance - p.amount);
+                                const status = paymentStatusOf(p);
+                                const confirmed = status === 'Completed';
                                 return (
-                                  <tr key={p.id || idx} className="hover:bg-slate-50">
+                                  <tr key={p.id || idx} className="hover:bg-slate-50 align-top">
                                     <td className="p-2.5 text-slate-700">
                                       {p.paidAt ? new Date(p.paidAt).toLocaleString() : 'Recent'}
                                     </td>
                                     <td className="p-2.5 text-slate-900 font-sans font-semibold">
                                       {p.method}
+                                      {(p.bankName || p.phoneNumber) && (
+                                        <div className="font-mono text-xs font-normal text-slate-500">{p.bankName || p.phoneNumber}</div>
+                                      )}
                                     </td>
                                     <td className="p-2.5 text-slate-500">
                                       {p.reference || `REF-${idx + 1}`}
                                     </td>
-                                    <td className="p-2.5 text-right font-bold text-emerald-600">
-                                      +{formatRWF(p.amount)}
+                                    <td className="p-2.5 font-sans">
+                                      <StatusBadge status={status} size="sm" />
+                                      {status === 'Rejected' && p.reviewNote && (
+                                        <div className="mt-1 max-w-[220px] text-xs text-danger-ink">{p.reviewNote}</div>
+                                      )}
+                                    </td>
+                                    <td className={`p-2.5 text-right font-bold ${confirmed ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                      {confirmed ? '+' : ''}{formatRWF(p.amount)}
                                     </td>
                                     <td className="p-2.5 text-right font-bold text-slate-900">
-                                      {formatRWF(runningBalance)}
+                                      {confirmed ? formatRWF(balances.get(p.id || String(idx)) ?? 0) : '—'}
                                     </td>
                                   </tr>
                                 );
@@ -1035,21 +1007,26 @@ export default function SmeRepayments() {
               className="square-cells w-full max-w-md space-y-5 overflow-hidden border border-success border-t-4 bg-white p-6 shadow-modal"
             >
               <div className="text-center space-y-2">
-                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
-                  <CheckCircle className="w-7 h-7" />
+                <div className="w-12 h-12 rounded-full bg-warning-soft text-warning flex items-center justify-center mx-auto shadow-sm">
+                  <Hourglass className="w-6 h-6" />
                 </div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Repayment Authorized Successfully
+                  Payment submitted — waiting for approval
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Your loan payment has been recorded and committed to the bank clearing ledger.
+                  {receiptData.app.institution || 'Your lender'} will check that it received this payment. Your balance
+                  updates as soon as it is confirmed.
                 </p>
               </div>
 
               {/* Receipt Summary Card */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 font-mono text-xs">
                 <div className="flex justify-between items-center border-b border-slate-200 pb-2">
-                  <span className="text-slate-500 font-sans">Payment Ref:</span>
+                  <span className="text-slate-500 font-sans">Status:</span>
+                  <StatusBadge status="Pending Approval" size="sm" />
+                </div>
+                <div className="flex justify-between items-center border-b border-slate-200 pb-2">
+                  <span className="text-slate-500 font-sans">Transaction ref:</span>
                   <span className="font-bold text-slate-900">{receiptData.ref}</span>
                 </div>
                 <div className="flex justify-between items-center border-b border-slate-200 pb-2">
@@ -1063,15 +1040,13 @@ export default function SmeRepayments() {
                   <span className="font-sans font-bold text-slate-900">{receiptData.method}</span>
                 </div>
                 <div className="flex justify-between items-center border-b border-slate-200 pb-2">
-                  <span className="text-slate-500 font-sans">Amount Paid:</span>
-                  <span className="text-emerald-600 font-bold text-sm">
-                    {formatRWF(receiptData.amount)}
-                  </span>
+                  <span className="text-slate-500 font-sans">Paid by:</span>
+                  <span className="font-sans font-bold text-slate-900">{receiptData.payerName}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-sans">New Balance:</span>
-                  <span className="text-slate-900 font-bold">
-                    {formatRWF(receiptData.newBalance)}
+                  <span className="text-slate-500 font-sans">Amount:</span>
+                  <span className="text-slate-900 font-bold text-sm">
+                    {formatRWF(receiptData.amount)}
                   </span>
                 </div>
               </div>
@@ -1083,7 +1058,7 @@ export default function SmeRepayments() {
                   className="flex-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs h-9"
                 >
                   <Printer className="w-3.5 h-3.5 mr-1.5" />
-                  Print Receipt
+                  Print
                 </Button>
                 <Button
                   type="button"
