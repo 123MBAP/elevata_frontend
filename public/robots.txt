@@ -1,10 +1,8 @@
 User-agent: *
 Allow: /
-# Signed-in areas and the API: nothing for search engines there.
+# The API has nothing for search engines.
 Disallow: /api/
-Disallow: /banker
-Disallow: /admin/
-Disallow: /pilot-restricted
-Disallow: /forgot-password
+# Admin and signed-in pages are not blocked here on purpose: they send
+# "X-Robots-Tag: noindex", which Google can only see if it may crawl them.
 
 Sitemap: https://elevata.voltaleltd.com/sitemap.xml

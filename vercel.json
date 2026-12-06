@@ -1,4 +1,14 @@
 {
+  "headers": [
+    {
+      "source": "/(admin|banker|pilot-restricted|forgot-password|profile|opportunity-hub|my-applications|applications|repayments|my-repayments|trainings|training-manager|activities|business-activities|sales|expenses|reports|advisor|tech-advisor|business-advisor|ai-bot)(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

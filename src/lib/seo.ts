@@ -23,6 +23,13 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, conte
   el.setAttribute('content', content);
 }
 
+/** Keep a signed-in screen out of search results (the server also sends X-Robots-Tag). */
+export function useNoIndex() {
+  useEffect(() => {
+    setMeta('meta[name="robots"]', 'name', 'robots', 'noindex, nofollow');
+  }, []);
+}
+
 /**
  * Per-page <title>, description, canonical and robots for search engines and link previews.
  * Google renders the app, so these are what it indexes for each public page.
