@@ -228,10 +228,14 @@ export default function Home() {
         </section>
 
         {/* Engine */}
-        <section id="engine" aria-labelledby="engine-title" className="scroll-mt-20 bg-ink text-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 id="engine-title" className="font-heading text-2xl font-semibold tracking-tight !text-white sm:text-3xl">The Elevata matching engine</h2>
-            <p className="mt-3 max-w-2xl text-slate-300">Watch how it works: lenders publish, MSMEs record, and the engine connects the right business with the right loan.</p>
+        <section id="engine" aria-labelledby="engine-title" className="scroll-mt-20 border-b border-line bg-white py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionHeading
+              id="engine-title"
+              eyebrow="The Elevata engine"
+              title="See the matching engine at work"
+              text="Lenders publish, MSMEs record, and the engine connects the right business with the right loan."
+            />
             <EngineAnimation />
           </div>
         </section>
