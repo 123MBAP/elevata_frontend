@@ -58,7 +58,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
         className="mx-auto w-full max-w-xl lg:max-w-none"
       >
         {/* Phones / tablets: logo above the card */}
-        <Link to="/" className="mb-5 flex items-center justify-center gap-2.5 lg:hidden">
+        <Link to="/home" className="mb-5 flex items-center justify-center gap-2.5 lg:hidden">
           <img src={logo} alt="" className="size-9 object-contain" />
           <span className="font-heading text-lg font-semibold tracking-tight text-ink">Elevata</span>
         </Link>
@@ -71,7 +71,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
         >
           {/* Brand panel — fills the screen height and stays put while a long form scrolls */}
           <aside className="hidden flex-col justify-center bg-brand px-10 py-10 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start xl:px-16">
-            <Link to="/" className="flex items-center gap-3">
+            <Link to="/home" className="flex items-center gap-3">
               <span className="flex size-14 items-center justify-center">
                 <img src={logo} alt="" className="size-8 object-contain" />
               </span>
@@ -113,7 +113,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
               </motion.div>
 
             <Link
-              to="/"
+              to="/home"
               className="group mt-10 inline-flex items-center gap-2 self-start border border-white/40 px-4 py-2.5 text-sm font-semibold !text-white transition-colors hover:bg-white/10"
             >
               <Compass className="size-4" />
@@ -135,7 +135,7 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
               {footer && <div className="mt-6 border-t border-line pt-5 text-center text-sm text-body">{footer}</div>}
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs text-muted">
-                <Link to="/" className="font-medium text-brand transition-colors hover:text-brand-hover lg:hidden">About Elevata</Link>
+                <Link to="/home" className="font-medium text-brand transition-colors hover:text-brand-hover lg:hidden">About Elevata</Link>
                 <span aria-hidden className="lg:hidden">•</span>
                 <Link to="/terms" className="transition-colors hover:text-body">Terms &amp; Conditions</Link>
                 <span aria-hidden>•</span>

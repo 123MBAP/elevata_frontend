@@ -144,7 +144,7 @@ export default function Home() {
     title: 'SME loans and financing opportunities in Rwanda',
     description:
       'Elevata connects Rwandan SMEs with loans that fit them. Record your daily business activity, get matched with financing opportunities, and apply online. For banks, MFIs and SACCOs: publish loan products and receive applications.',
-    path: '/',
+    path: '/home',
   });
 
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -157,7 +157,7 @@ export default function Home() {
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Elevata home">
+          <Link to="/home" className="flex items-center gap-2.5" aria-label="Elevata home">
             <img src={logo} alt="" className="size-8 object-contain" />
             <span className="font-heading text-xl font-semibold tracking-tight text-ink">Elevata</span>
           </Link>

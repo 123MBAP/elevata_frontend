@@ -42,7 +42,7 @@ export function LegalLayout({ badge, title, description, meta, sections, printLa
             >
               <ArrowLeft className="size-5" />
             </button>
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link to="/home" className="flex items-center gap-2.5">
               <img src={logo} alt="" className="size-8 object-contain" />
               <span className="font-heading text-lg font-semibold tracking-tight text-ink">Elevata</span>
             </Link>
