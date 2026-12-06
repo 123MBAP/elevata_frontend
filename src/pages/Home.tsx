@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronDown, Clock, FileCheck2, GraduationCap,
-  Inbox, Landmark, Mail, Megaphone, Menu, NotebookPen, Phone, ScanSearch, ShieldCheck, Store, Target, TrendingUp, X,
+  Inbox, Landmark, Mail, Megaphone, Menu, NotebookPen, Phone, ShieldCheck, Store, Target, TrendingUp, X,
 } from 'lucide-react';
 import logo from '../assets/images/elevata.png';
 import momoLogo from '../assets/images/Mobile_money.png';
@@ -11,6 +11,7 @@ import airtelLogo from '../assets/images/airtel_money.png';
 import bankLogo from '../assets/images/bank_transfer.png';
 import { SANDBOX } from '../lib/sandbox';
 import { usePageMeta } from '../lib/seo';
+import EngineAnimation from '../assets/components/landing/EngineAnimation';
 
 const CONTACT = { phone: '+250 791 689 396', phoneHref: 'tel:+250791689396', email: 'info@voltaleltd.com' };
 
@@ -227,24 +228,11 @@ export default function Home() {
         </section>
 
         {/* Engine */}
-        <section aria-labelledby="engine-title" className="bg-ink text-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <section id="engine" aria-labelledby="engine-title" className="scroll-mt-20 bg-ink text-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 id="engine-title" className="font-heading text-2xl font-semibold tracking-tight !text-white sm:text-3xl">The Elevata matching engine</h2>
-            <p className="mt-3 max-w-2xl text-slate-300">It turns everyday records into financing that fits, and gives lenders applications backed by real data.</p>
-            <ol className="mt-10 grid gap-6 md:grid-cols-3">
-              {[
-                { icon: NotebookPen, title: 'You record', text: 'SMEs log sales, expenses and stock every day.' },
-                { icon: ScanSearch, title: 'The engine analyses', text: 'It reads activity, sector and profile against what lenders offer.' },
-                { icon: Landmark, title: 'You get matched', text: 'The best-fitting opportunities are suggested, ready to apply.' },
-              ].map(({ icon: Icon, title, text }, i) => (
-                <motion.li key={title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.08 }} className="border border-white/10 bg-white/5 p-6">
-                  <span className="flex size-11 items-center justify-center bg-brand"><Icon className="size-5" /></span>
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-400">Step {i + 1}</p>
-                  <h3 className="mt-1 font-heading text-lg font-semibold !text-white">{title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-300">{text}</p>
-                </motion.li>
-              ))}
-            </ol>
+            <p className="mt-3 max-w-2xl text-slate-300">Watch how it works: lenders publish, MSMEs record, and the engine connects the right business with the right loan.</p>
+            <EngineAnimation />
           </div>
         </section>
 

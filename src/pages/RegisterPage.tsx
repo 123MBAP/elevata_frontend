@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass, ArrowLeft, ArrowRight, Briefcase, ShieldCheck, CheckCircle, Check, MapPin,
-  NotebookPen, Target, FileCheck2, GraduationCap, Megaphone, Inbox, BadgeCheck, BarChart3, Clock, Lock,
+  NotebookPen, Target, FileCheck2, GraduationCap, Megaphone, Inbox, BadgeCheck, BarChart3, Clock,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useCategories } from '../lib/categoryTemplate';
@@ -28,7 +28,6 @@ const ROLE_PANELS: Record<'SME' | 'FINANCIAL_INSTITUTION', AuthPanelContent> = {
       { icon: FileCheck2, text: 'Apply online and track every repayment' },
       { icon: GraduationCap, text: 'AI advisors and training built for Rwandan SMEs' },
     ],
-    note: { icon: Lock, text: 'We confirm your email with a 6-digit code to keep your account secure.' },
   },
   FINANCIAL_INSTITUTION: {
     key: 'FINANCIAL_INSTITUTION',
