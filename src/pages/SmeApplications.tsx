@@ -16,6 +16,7 @@ import {
   Calendar,
   Phone,
   Mail,
+  Check,
 } from 'lucide-react';
 import { useApp, Application } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
@@ -220,7 +221,7 @@ export default function SmeApplications() {
                           st.state === 'done' ? 'bg-success' : st.state === 'current' ? 'bg-warning' : st.state === 'failed' ? 'bg-danger' : 'bg-slate-300'
                         }`}
                       >
-                        {st.state === 'done' ? '✓' : st.state === 'failed' ? '✕' : i + 1}
+                        {st.state === 'done' ? <Check className="size-4 stroke-[3]" aria-hidden /> : st.state === 'failed' ? <X className="size-4 stroke-[3]" aria-hidden /> : i + 1}
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-ink">{st.label}</span>

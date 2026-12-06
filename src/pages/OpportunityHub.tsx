@@ -51,7 +51,8 @@ import {
   CreditCard,
   Receipt,
   Wallet,
-  History
+  History,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Card, CardContent } from '../assets/components/ui/card';
 import FormattedText from '../assets/components/ui/FormattedText';
@@ -1445,7 +1446,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       <div className="grid grid-cols-3 gap-2 text-center text-xs">
                         <div className="flex flex-col items-center">
                           <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs mb-1">
-                            ✓
+                            <Check className="size-3.5" aria-hidden />
                           </div>
                           <span className="font-bold text-slate-800 text-xs">1. Submitted</span>
                           <span className="text-xs text-slate-400 font-mono">{app.appliedAt}</span>
@@ -1457,7 +1458,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               ? 'bg-amber-100 text-amber-700 border border-amber-300'
                               : 'bg-emerald-500 text-white'
                           }`}>
-                            {app.status === 'Submitted' ? '⋯' : '✓'}
+                            {app.status === 'Submitted' ? <MoreHorizontal className="size-3.5" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
                           </div>
                           <span className="font-bold text-slate-800 text-xs">2. Under Review</span>
                           <span className="text-xs text-slate-400">
@@ -1473,7 +1474,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               ? 'bg-rose-500 text-white'
                               : 'bg-slate-200 text-slate-500'
                           }`}>
-                            {isApprovedOrActive ? '✓' : app.status === 'Rejected' ? '✕' : '3'}
+                            {isApprovedOrActive ? <Check className="size-3.5" aria-hidden /> : app.status === 'Rejected' ? <X className="size-3.5" aria-hidden /> : '3'}
                           </div>
                           <span className="font-bold text-slate-800 text-xs">
                             {app.status === 'Rejected' ? 'Declined' : isCompleted ? 'Completed' : '3. Decision & Terms'}
@@ -1588,7 +1589,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                               {formatRWF(remainingBal)}
                             </div>
                             <span className="text-xs font-semibold block mt-0.5 text-slate-500">
-                              {remainingBal === 0 ? '✓ Loan fully settled' : 'Principal + Interest balance'}
+                              {remainingBal === 0 ? <span className="inline-flex items-center gap-1"><Check className="size-3.5" aria-hidden />Loan fully settled</span> : 'Principal + Interest balance'}
                             </span>
                           </div>
                         </div>

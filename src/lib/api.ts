@@ -129,7 +129,7 @@ export async function apiRequest(path: string, options: RequestInit = {}): Promi
 
     return data;
   } catch (error: any) {
-    console.error(`🔴 API Client Error [${path}]:`, error.message);
+    console.error(`API Client Error [${path}]:`, error.message);
     throw error;
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
