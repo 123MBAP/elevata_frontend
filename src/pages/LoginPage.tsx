@@ -8,8 +8,10 @@ import { fetchCategories, invalidateCategoryCache, isKnownCategory, type Busines
 import CategoryPicker from '../assets/components/CategoryPicker';
 import { Button, Field } from '../assets/components/ui';
 import { AuthAlert, AuthCheckbox, AuthInput, AuthLayout, PasswordToggle } from '../assets/components/Layout/AuthLayout';
+import { usePageMeta } from '../lib/seo';
 
 export default function LoginPage() {
+  usePageMeta({ title: 'Sign in', description: 'Sign in to Elevata to manage your business records, loan applications and repayments.', path: '/login' });
   const { login } = useAuth();
   const navigate = useNavigate();
 

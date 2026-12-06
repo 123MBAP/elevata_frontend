@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertCircle, BarChart3, Check, CheckCircle2,Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, BarChart3, Check, CheckCircle2, Compass, Eye, EyeOff, Landmark, Sparkles } from 'lucide-react';
 import logo from '../../images/elevata.png';
 import { cn } from '../../../lib/utils';
 import { Input, Select } from '../ui';
@@ -111,6 +111,15 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
                   </p>
                 )}
               </motion.div>
+
+            <Link
+              to="/"
+              className="group mt-10 inline-flex items-center gap-2 self-start border border-white/40 px-4 py-2.5 text-sm font-semibold !text-white transition-colors hover:bg-white/10"
+            >
+              <Compass className="size-4" />
+              Discover how Elevata works
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
           </aside>
 
           {/* Form side */}
@@ -125,7 +134,9 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
 
               {footer && <div className="mt-6 border-t border-line pt-5 text-center text-sm text-body">{footer}</div>}
 
-              <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs text-muted">
+                <Link to="/" className="font-medium text-brand transition-colors hover:text-brand-hover lg:hidden">About Elevata</Link>
+                <span aria-hidden className="lg:hidden">•</span>
                 <Link to="/terms" className="transition-colors hover:text-body">Terms &amp; Conditions</Link>
                 <span aria-hidden>•</span>
                 <Link to="/privacy" className="transition-colors hover:text-body">Privacy Policy</Link>

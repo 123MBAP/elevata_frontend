@@ -9,6 +9,7 @@ import {
   type LegalSection,
 } from '../assets/components/Layout/LegalLayout';
 import { SANDBOX } from '../lib/sandbox';
+import { usePageMeta } from '../lib/seo';
 
 const sections: LegalSection[] = [
   {
@@ -209,6 +210,7 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPolicyPage() {
+  usePageMeta({ title: 'Privacy Policy', description: 'How Elevata and Voltale Ltd collect, use and protect personal and business data.', path: '/privacy' });
   return (
     <LegalLayout
       badge={{ icon: ShieldCheck, label: 'Rwandan Data Protection Law N° 058/2021' }}

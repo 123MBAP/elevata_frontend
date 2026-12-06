@@ -13,6 +13,7 @@ import RwandaLocationSelector from '../assets/components/RwandaLocationSelector'
 import { Button, Field } from '../assets/components/ui';
 import { AuthAlert, AuthCheckbox, AuthInput, AuthLayout, AuthSelect, PasswordToggle } from '../assets/components/Layout/AuthLayout';
 import type { AuthPanelContent } from '../assets/components/Layout/AuthLayout';
+import { usePageMeta } from '../lib/seo';
 
 /** Left-panel message for each role the user can register as. */
 const ROLE_PANELS: Record<'SME' | 'FINANCIAL_INSTITUTION', AuthPanelContent> = {
@@ -62,6 +63,7 @@ const FI_SCOPES = [
 ];
 
 export default function RegisterPage() {
+  usePageMeta({ title: 'Create your account', description: 'Register your SME or financial institution on Elevata. SMEs get matched with loans that fit; institutions publish opportunities and receive applications.', path: '/register' });
   const { register } = useAuth();
   const navigate = useNavigate();
 

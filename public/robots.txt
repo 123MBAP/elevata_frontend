@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+# Signed-in areas and the API: nothing for search engines there.
+Disallow: /api/
+Disallow: /banker
+Disallow: /admin/
+Disallow: /pilot-restricted
+Disallow: /forgot-password
 
 Sitemap: https://elevata.voltaleltd.com/sitemap.xml

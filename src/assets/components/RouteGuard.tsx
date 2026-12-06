@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Home from '../../pages/Home';
 
 /**
  * Route guard that requires users to be authenticated.
@@ -22,6 +23,9 @@ export const PrivateRoute: React.FC = () => {
   }
 
   if (!isAuthenticated) {
+    // Visitors (and search engines) see the public landing page at the site root;
+    // every other private path sends them to sign in.
+    if (location.pathname === '/') return <Home />;
     return <Navigate to="/login" replace />;
   }
 
