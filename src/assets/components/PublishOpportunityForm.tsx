@@ -45,6 +45,7 @@ import { useAuth } from '../../context/AuthContext';
 import FormattedText from './ui/FormattedText';
 import VideoPreviewPlayer from './ui/VideoPreviewPlayer';
 import GuideDocumentCard, { GuideDocumentData } from './ui/GuideDocumentCard';
+import { CREDIT_HISTORY_OPTIONS } from '../../lib/opportunityOptions';
 
 interface PublishOpportunityFormProps {
   oppType: OpportunityType;
@@ -153,6 +154,16 @@ const DEFAULT_DOCUMENTS: StandardDocItem[] = [
     description: 'Rwanda Revenue Authority tax compliance confirmation'
   }
 ];
+
+/** Asset types a loan can pay for; the publisher can tick these and add their own. */
+const DEFAULT_FINANCED_ASSETS = [
+  'Personal vehicles',
+  'Commercial vehicles',
+  'Machinery',
+  'Equipment',
+  'Real estate'
+];
+
 
 export default function PublishOpportunityForm({
   oppType,
@@ -297,6 +308,20 @@ export default function PublishOpportunityForm({
     return user?.financialInstitution?.institutionName || user?.name || 'Elevata Partner Financial Institution';
   });
   const [financingPurpose, setFinancingPurpose] = useState<string>('Working capital and inventory');
+  // Assets the loan can pay for (asset financing); publishers can add their own types.
+  const [assetOptions, setAssetOptions] = useState<string[]>(DEFAULT_FINANCED_ASSETS);
+  const [financedAssets, setFinancedAssets] = useState<string[]>([]);
+  const [newAssetName, setNewAssetName] = useState('');
+  const isLoanType = oppType === 'loan' || oppType === 'agricultural_loan';
+  const addFinancedAsset = () => {
+    const name = newAssetName.trim();
+    if (!name) return;
+    const existing = assetOptions.find((a) => a.toLowerCase() === name.toLowerCase());
+    const asset = existing || name;
+    if (!existing) setAssetOptions((prev) => [...prev, asset]);
+    setFinancedAssets((prev) => (prev.includes(asset) ? prev : [...prev, asset]));
+    setNewAssetName('');
+  };
   const [customPurpose, setCustomPurpose] = useState('');
   const [description, setDescription] = useState('');
   const editorRef = useRef<HTMLDivElement>(null);
@@ -487,6 +512,8 @@ export default function PublishOpportunityForm({
   const [turnoverAmount, setTurnoverAmount] = useState<string>('1500000');
   const [minOperatingAge, setMinOperatingAge] = useState<string>('1');
   const [otherEligibility, setOtherEligibility] = useState<string>('');
+  const [creditHistory, setCreditHistory] = useState<string>('not_checked');
+  const [creditHistoryNote, setCreditHistoryNote] = useState<string>('');
   
   // Advanced Matching Settings (collapsed by default)
   const [showAdvancedMatching, setShowAdvancedMatching] = useState(false);
@@ -550,6 +577,12 @@ export default function PublishOpportunityForm({
     })));
     setGuideDoc(initialOpportunity.guideDocument || metadata.guideDocument || null);
     setVideoUrlInput(initialOpportunity.videoUrl || metadata.videoUrl || '');
+    if (Array.isArray(metadata.financedAssets)) {
+      setFinancedAssets(metadata.financedAssets);
+      setAssetOptions((prev) => [...prev, ...metadata.financedAssets.filter((a: string) => !prev.includes(a))]);
+    }
+    if (metadata.creditHistory) setCreditHistory(metadata.creditHistory);
+    if (metadata.creditHistoryNote) setCreditHistoryNote(metadata.creditHistoryNote);
   }, [initialOpportunity, user]);
 
   // Auto-populate default description if empty
@@ -583,6 +616,12 @@ export default function PublishOpportunityForm({
         if (parsed.provider) setProvider(parsed.provider);
         if (parsed.financingPurpose) setFinancingPurpose(parsed.financingPurpose);
         if (parsed.customPurpose) setCustomPurpose(parsed.customPurpose);
+        if (Array.isArray(parsed.financedAssets)) {
+          setFinancedAssets(parsed.financedAssets);
+          setAssetOptions((prev) => [...prev, ...parsed.financedAssets.filter((a: string) => !prev.includes(a))]);
+        }
+        if (parsed.creditHistory) setCreditHistory(parsed.creditHistory);
+        if (parsed.creditHistoryNote) setCreditHistoryNote(parsed.creditHistoryNote);
         if (parsed.description) setDescription(parsed.description);
         if (parsed.selectedSectors) setSelectedSectors(parsed.selectedSectors);
         if (parsed.selectedLocations) setSelectedLocations(parsed.selectedLocations);
@@ -620,6 +659,9 @@ export default function PublishOpportunityForm({
       provider,
       financingPurpose,
       customPurpose,
+      financedAssets,
+      creditHistory,
+      creditHistoryNote,
       description,
       additionalTerms,
       selectedSectors,
@@ -887,6 +929,7 @@ export default function PublishOpportunityForm({
           } : null),
           videoUrl: videoUrlInput.trim() || null,
           financingPurpose: resolvedPurpose,
+          financedAssets: isLoanType ? financedAssets : [],
           loanStructure: interestRateStructure,
           loanRate: parsedRate,
           repaymentTermType,
@@ -909,6 +952,8 @@ export default function PublishOpportunityForm({
           minAnnualRevenue: annualRevenue,
           minOperatingAge: parseInt(minOperatingAge, 10) || 0,
           otherEligibility: otherEligibility.trim(),
+          creditHistory,
+          creditHistoryNote: creditHistory === 'not_checked' ? '' : creditHistoryNote.trim(),
           locations: selectedLocations,
           advancedMatching: {
             minReadinessScore: parseInt(minReadinessScore, 10) || 0,
@@ -1196,6 +1241,76 @@ export default function PublishOpportunityForm({
                   {errors.customPurpose && (
                     <p className="mt-1 text-xs text-danger">{errors.customPurpose}</p>
                   )}
+                </div>
+              )}
+
+              {/* Assets that can be financed (loans) */}
+              {isLoanType && (
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                    Assets That Can Be Financed <span className="text-slate-500 font-normal">(Optional)</span>
+                  </label>
+                  <div className="space-y-1">
+                    {assetOptions.map((asset) => {
+                      const isOn = financedAssets.includes(asset);
+                      const isCustom = !DEFAULT_FINANCED_ASSETS.includes(asset);
+                      return (
+                        <label
+                          key={asset}
+                          className={`flex w-full cursor-pointer select-none items-center gap-2.5 border px-3 py-2 text-xs font-medium transition ${
+                            isOn ? 'border-brand bg-sky-50/60 text-ink' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-brand"
+                            checked={isOn}
+                            onChange={() =>
+                              setFinancedAssets((prev) => (isOn ? prev.filter((a) => a !== asset) : [...prev, asset]))
+                            }
+                          />
+                          <span className="flex-1">{asset}</span>
+                          {isCustom && (
+                            <button
+                              type="button"
+                              title="Remove asset type"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setAssetOptions((prev) => prev.filter((a) => a !== asset));
+                                setFinancedAssets((prev) => prev.filter((a) => a !== asset));
+                              }}
+                              className="text-slate-400 hover:text-danger"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      type="text"
+                      value={newAssetName}
+                      onChange={(e) => setNewAssetName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addFinancedAsset();
+                        }
+                      }}
+                      placeholder="Add another asset type, e.g. Solar installations"
+                      className="h-9 flex-1 px-3 rounded-md border border-slate-300 text-xs bg-white outline-none focus:border-brand"
+                    />
+                    <button
+                      type="button"
+                      onClick={addFinancedAsset}
+                      disabled={!newAssetName.trim()}
+                      className="inline-flex h-9 items-center gap-1 rounded-md bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -2350,6 +2465,36 @@ export default function PublishOpportunityForm({
                 </div>
               </div>
 
+              {/* Credit history requirement */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Credit History Requirement</label>
+                  <select
+                    value={creditHistory}
+                    onChange={(e) => setCreditHistory(e.target.value)}
+                    className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs font-medium text-ink bg-white outline-none focus:border-brand"
+                  >
+                    {CREDIT_HISTORY_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+                {creditHistory !== 'not_checked' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1.5">
+                      Credit History Note <span className="text-slate-500 font-normal">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={creditHistoryNote}
+                      onChange={(e) => setCreditHistoryNote(e.target.value)}
+                      placeholder="e.g. Checked with the Credit Reference Bureau (CRB)"
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 text-xs text-ink bg-white outline-none focus:border-brand"
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* 4. Sectors & Locations Summary */}
               <div className="bg-slate-50 border border-slate-200 rounded-md p-4">
                 <div className="flex items-center justify-between mb-2">
@@ -3214,6 +3359,12 @@ export default function PublishOpportunityForm({
                     <span className="text-slate-500 text-xs block">Repayment Frequency:</span>
                     <span className="text-slate-800">{repaymentFrequency}</span>
                   </div>
+                  {isLoanType && financedAssets.length > 0 && (
+                    <div className="col-span-2 sm:col-span-4">
+                      <span className="text-slate-500 text-xs block">Assets That Can Be Financed:</span>
+                      <span className="text-slate-800">{financedAssets.join(', ')}</span>
+                    </div>
+                  )}
                   {collateralRequirement === 'required' && collateralDescription && (
                     <div className="col-span-2 sm:col-span-4 bg-white p-3 rounded-md border border-slate-200 mt-1">
                       <span className="text-slate-500 text-xs block font-semibold mb-0.5">Collateral Requirement Description:</span>
@@ -3236,6 +3387,13 @@ export default function PublishOpportunityForm({
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-500 text-xs block">Credit History:</span>
+                    <span className="text-slate-800 font-semibold">
+                      {CREDIT_HISTORY_OPTIONS.find((o) => o.value === creditHistory)?.label}
+                      {creditHistory !== 'not_checked' && creditHistoryNote.trim() ? ` (${creditHistoryNote.trim()})` : ''}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-slate-500 text-xs block">Turnover Threshold:</span>
                     <span className="text-slate-800 font-semibold">

@@ -47,6 +47,7 @@ import {
 import FormattedText from '../assets/components/ui/FormattedText';
 import VirtualTrainingAttendeeModal from '../assets/components/VirtualTrainingAttendeeModal';
 import { colors } from '../lib/tokens';
+import { CREDIT_HISTORY_OPTIONS } from '../lib/opportunityOptions';
 
 const getDocIcon = (docName: string, className = "w-4 h-4") => {
   const lower = docName.toLowerCase();
@@ -1424,6 +1425,31 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       </strong>
                     </div>
                   </div>
+                  {(() => {
+                    const meta = (selectedOpp.metadata || {}) as { financedAssets?: unknown; creditHistory?: string; creditHistoryNote?: string };
+                    const assets = Array.isArray(meta.financedAssets) ? (meta.financedAssets as string[]) : [];
+                    const credit = CREDIT_HISTORY_OPTIONS.find((o) => o.value === meta.creditHistory && o.value !== 'not_checked');
+                    if (assets.length === 0 && !credit) return null;
+                    return (
+                      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {assets.length > 0 && (
+                          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                            <dt className="text-xs uppercase tracking-wider font-bold text-slate-400">Assets That Can Be Financed</dt>
+                            <dd className="mt-1 text-xs font-bold text-slate-900">{assets.join(', ')}</dd>
+                          </div>
+                        )}
+                        {credit && (
+                          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                            <dt className="text-xs uppercase tracking-wider font-bold text-slate-400">Credit History</dt>
+                            <dd className="mt-1 text-xs font-bold text-slate-900">
+                              {credit.label}
+                              {meta.creditHistoryNote ? <span className="block font-normal text-slate-600">{meta.creditHistoryNote}</span> : null}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    );
+                  })()}
                 </div>
 
                 {/* Eligibility Match Table */}

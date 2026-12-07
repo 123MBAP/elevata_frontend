@@ -12,6 +12,7 @@ import bankLogo from '../assets/images/bank_transfer.png';
 import { SANDBOX } from '../lib/sandbox';
 import { usePageMeta } from '../lib/seo';
 import EngineAnimation from '../assets/components/landing/EngineAnimation';
+import PoweredBy from '../assets/components/PoweredBy';
 
 const CONTACT = { phone: '+250 791 689 396', phoneHref: 'tel:+250791689396', email: 'info@voltaleltd.com' };
 
@@ -414,7 +415,10 @@ export default function Home() {
             <a href={`mailto:${CONTACT.email}`} className="hover:text-ink">{CONTACT.email}</a>
             <a href={CONTACT.phoneHref} className="hover:text-ink">{CONTACT.phone}</a>
           </nav>
-          <p className="text-xs text-muted">© {new Date().getFullYear()} Voltale Ltd</p>
+          <div className="flex flex-col gap-1.5 md:items-end">
+            <PoweredBy />
+            <p className="text-xs text-muted">© {new Date().getFullYear()} Voltale Ltd</p>
+          </div>
         </div>
       </footer>
     </div>
