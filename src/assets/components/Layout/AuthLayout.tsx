@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, BarChart3, Check, CheckCircle2, Compass, Eye, 
 import logo from '../../images/elevata.png';
 import { cn } from '../../../lib/utils';
 import { Input, Select } from '../ui';
+import PoweredBy from '../PoweredBy';
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -140,6 +141,10 @@ export function AuthLayout({ title, description, size = 'sm', footer, panel = DE
                 <Link to="/terms" className="transition-colors hover:text-body">Terms &amp; Conditions</Link>
                 <span aria-hidden>•</span>
                 <Link to="/privacy" className="transition-colors hover:text-body">Privacy Policy</Link>
+              </div>
+
+              <div className="mt-3 flex justify-center">
+                <PoweredBy />
               </div>
             </div>
           </main>
