@@ -6,9 +6,9 @@ interface CategoryPickerProps {
   categories: BusinessCategory[];
   /** Sector group (Business.businessType). */
   value: string;
-  /** Sub-type key within the group (Business.businessSubType), or null for "something else". */
-  subType?: string | null;
-  onChange: (businessType: string, subType: string | null) => void;
+  /** Sub-type keys within the group (Business.businessSubTypes). The first one is the main one. */
+  subTypes?: string[];
+  onChange: (businessType: string, subTypes: string[]) => void;
   loading?: boolean;
   error?: string | null;
 }
@@ -21,7 +21,7 @@ const matches = (text: string | undefined | null, q: string) => Boolean(text && 
  * assets, run projects, repair jobs…), which shapes its journals and reports.
  * Styled for the auth screens (login / register).
  */
-export default function CategoryPicker({ categories, value, subType = null, onChange, loading, error }: CategoryPickerProps) {
+export default function CategoryPicker({ categories, value, subTypes: chosen = [], onChange, loading, error }: CategoryPickerProps) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
@@ -44,7 +44,7 @@ export default function CategoryPicker({ categories, value, subType = null, onCh
     if (category.businessType === selected?.businessType) return;
     // If the search named exactly one sub-type of this group, pick it too.
     const hit = q ? (category.template?.subTypes || []).filter((s) => matches(s.label, q)) : [];
-    onChange(category.businessType || '', hit.length === 1 ? hit[0].key : null);
+    onChange(category.businessType || '', hit.length === 1 ? [hit[0].key] : []);
   };
 
   if (loading) {
@@ -107,40 +107,35 @@ export default function CategoryPicker({ categories, value, subType = null, onCh
       {selected && subTypes.length > 0 && (
         <div className="space-y-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-2">
           <p className="text-xs font-semibold text-slate-700">What exactly does your business do?</p>
-          <div role="radiogroup" aria-label="Kind of business" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Kind of business" className="space-y-1">
             {subTypes.map((s) => {
-              const isOn = s.key === subType;
+              const isOn = chosen.includes(s.key);
+              const toggle = () =>
+                onChange(selected.businessType || '', isOn ? chosen.filter((k) => k !== s.key) : [...chosen, s.key]);
               return (
-                <button
+                <label
                   key={s.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={isOn}
-                  onClick={() => onChange(selected.businessType || '', s.key)}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                    isOn ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                  className={`flex w-full cursor-pointer select-none items-center gap-2.5 border px-2.5 py-2 text-sm transition ${
+                    isOn ? 'border-brand bg-sky-50/60 text-ink' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
+                  <input type="checkbox" className="peer sr-only" checked={isOn} onChange={toggle} />
+                  <span
+                    className={`flex size-4 shrink-0 items-center justify-center border transition peer-focus-visible:ring-4 peer-focus-visible:ring-brand/20 ${
+                      isOn ? 'border-brand bg-brand text-white' : 'border-slate-400 bg-white'
+                    }`}
+                  >
+                    {isOn && <Check className="size-3 stroke-[3.5]" aria-hidden />}
+                  </span>
                   {s.label}
-                </button>
+                </label>
               );
             })}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!subType}
-              onClick={() => onChange(selected.businessType || '', null)}
-              className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                !subType ? 'border-slate-500 bg-slate-100 text-slate-800' : 'border-dashed border-slate-300 bg-white text-slate-500 hover:border-slate-400'
-              }`}
-            >
-              Something else
-            </button>
           </div>
         </div>
       )}
 
-      {selected && <SetupPreview businessType={selected.businessType || ''} subType={subType} />}
+      {selected && <SetupPreview businessType={selected.businessType || ''} subType={chosen[0] || null} />}
     </div>
   );
 }

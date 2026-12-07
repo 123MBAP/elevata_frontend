@@ -25,7 +25,7 @@ export default function LoginPage() {
   // Shown after login when the business has no category, or one that is no longer offered.
   const [categoryStep, setCategoryStep] = useState<{ categories: BusinessCategory[]; current: string } | null>(null);
   const [chosenType, setChosenType] = useState('');
-  const [chosenSubType, setChosenSubType] = useState<string | null>(null);
+  const [chosenSubTypes, setChosenSubTypes] = useState<string[]>([]);
   const [savingCategory, setSavingCategory] = useState(false);
 
   const goHome = (role?: string) => {
@@ -42,7 +42,7 @@ export default function LoginPage() {
       if (categories.length && !isKnownCategory(current, categories)) {
         setCategoryStep({ categories, current });
         setChosenType('');
-        setChosenSubType(null);
+        setChosenSubTypes([]);
         return true;
       }
     } catch {
@@ -59,7 +59,7 @@ export default function LoginPage() {
     setError(null);
     setSavingCategory(true);
     try {
-      await apiRequest('/business/profile', { method: 'PUT', body: JSON.stringify({ businessType: chosenType, businessSubType: chosenSubType }) });
+      await apiRequest('/business/profile', { method: 'PUT', body: JSON.stringify({ businessType: chosenType, businessSubTypes: chosenSubTypes }) });
       invalidateCategoryCache();
       navigate('/');
     } catch (err) {
@@ -110,10 +110,10 @@ export default function LoginPage() {
           <CategoryPicker
             categories={categoryStep.categories}
             value={chosenType}
-            subType={chosenSubType}
-            onChange={(type, subType) => {
+            subTypes={chosenSubTypes}
+            onChange={(type, subTypes) => {
               setChosenType(type);
-              setChosenSubType(subType);
+              setChosenSubTypes(subTypes);
             }}
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
