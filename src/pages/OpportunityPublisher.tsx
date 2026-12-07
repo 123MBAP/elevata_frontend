@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { matchesOpportunitySectors, businessSectorLabel } from '../lib/categoryTemplate';
 import { Link } from 'react-router-dom';
 import { useApp, Opportunity } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
@@ -11,7 +10,6 @@ import {
   Layers,
   Calendar,
   Video,
-  TrendingUp,
   Search,
   ChevronRight,
   ChevronDown,
@@ -79,6 +77,8 @@ import {
 } from 'recharts';
 import { StatusBadge } from '../assets/components/ui';
 import { colors } from '../lib/tokens';
+import { CREDIT_HISTORY_OPTIONS } from '../lib/opportunityOptions';
+import MatchingInProgress from '../assets/components/MatchingInProgress';
 
 type OpportunityType = 'loan' | 'grant' | 'fintech' | 'insurance' | 'training' | 'guarantee' | 'savings' | 'other';
 
@@ -245,22 +245,6 @@ export default function OpportunityPublisher() {
   // Categories helper
   const categories = ['All', 'Loan', 'Grant', 'Savings Product', 'Investment', 'Training', 'Insurance', 'Business Advisory'];
 
-  // Action: Create Training from Gap Analysis
-  const handleCreateTrainingFromGap = (missingRequirement: string, count: number) => {
-    if (!selectedOpp) return;
-    setTrainingPrefill({
-      title: `Masterclass: Preparing ${missingRequirement} for Financing`,
-      description: `A specialized capacity building workshop scheduled for the ${count} SMEs lacking completed ${missingRequirement.toLowerCase()} files to qualify for the ${selectedOpp.title} program.`,
-      date: '2026-08-22',
-      time: '09:00 AM - 11:30 AM',
-      speaker: 'Dr. Agnes Kalibata (Director, AgroGrow)',
-      targetAudience: ['Low Readiness SMEs', ...(selectedOpp.sectors || [])],
-      opportunityId: selectedOpp.id,
-      opportunityTitle: selectedOpp.title
-    });
-    setIsTrainingModalOpen(true);
-  };
-
   // Action: Create Training for Specific Opportunity
   const handleCreateTrainingForOpp = (opp: Opportunity) => {
     setTrainingPrefill({
@@ -283,55 +267,6 @@ export default function OpportunityPublisher() {
   const totalApplications = applications.length;
   const activeTrainingsCount = trainings.length;
 
-  // Real-time matches computation for selected Opportunity
-  const matchedSMEs = useMemo(() => {
-    if (!selectedOpp) return [];
-    return smes.map(sme => {
-      let score = 30; // base score
-      let missing: string[] = [];
-
-      // Check Sector match
-      const sectorMatch = matchesOpportunitySectors(selectedOpp.sectors, sme);
-      if (sectorMatch) score += 20;
-      else missing.push('Sector Mismatch');
-
-      // Check Revenue match
-      const annualRevenue = sme.monthlyData.reduce((sum, d) => sum + d.revenue, 0) * 2;
-      const revenueMatch = annualRevenue >= (selectedOpp.minRevenue || 0);
-      if (revenueMatch) score += 20;
-      else missing.push('Insufficient Revenue');
-
-      // Check health score match
-      const healthMatch = sme.healthScore >= (selectedOpp.minHealthScore || 50);
-      if (healthMatch) score += 15;
-      else missing.push('Lower Business Health Score');
-
-      // Check readiness score
-      const readinessMatch = sme.healthScore + 2 >= (selectedOpp.minReadinessScore || 50);
-      if (readinessMatch) score += 15;
-      else missing.push('Lower Loan Readiness Score');
-
-      const finalMatchPercent = Math.min(100, score);
-      
-      let status: 'Highly Qualified' | 'Needs Minor Improvements' | 'Needs Preparation' = 'Needs Preparation';
-      if (finalMatchPercent >= 80) status = 'Highly Qualified';
-      else if (finalMatchPercent >= 60) status = 'Needs Minor Improvements';
-
-      return {
-        ...sme,
-        matchPercent: finalMatchPercent,
-        status,
-        missing,
-        revenueTrend: sme.healthTrend === 'up' ? '+8.5%' : '-2.8%'
-      };
-    }).sort((a, b) => b.matchPercent - a.matchPercent);
-  }, [smes, selectedOpp]);
-
-  // Aggregate eligible SMEs from current set
-  const totalEligibleSMEs = useMemo(() => {
-    return smes.filter(sme => sme.healthScore >= 60).length;
-  }, [smes]);
-
   // Analytics Chart calculations
   const viewsApplicationsChartData = useMemo(() => {
     return [
@@ -340,15 +275,6 @@ export default function OpportunityPublisher() {
       { name: '08/03', Views: 120, Applications: 8 },
       { name: '08/04', Views: 195, Applications: 12 },
       { name: '08/05', Views: 240, Applications: 18 }
-    ];
-  }, []);
-
-  const missingRequirementData = useMemo(() => {
-    return [
-      { name: 'Financial Statements', count: 312 },
-      { name: 'Business Plan', count: 187 },
-      { name: 'Tax Clearance', count: 142 },
-      { name: 'Minimum Revenue', count: 96 }
     ];
   }, []);
 
@@ -365,44 +291,6 @@ export default function OpportunityPublisher() {
     if (!viewingOpportunity) return [];
     return applications.filter(a => a.opportunityId === viewingOpportunity.id);
   }, [viewingOpportunity, applications]);
-
-  // Matched SMEs specifically for the viewing opportunity modal
-  const viewingOppMatchedSmes = useMemo(() => {
-    if (!viewingOpportunity) return [];
-    return smes.map(sme => {
-      let score = 30;
-      let missing: string[] = [];
-
-      const sectorMatch = matchesOpportunitySectors(viewingOpportunity.sectors, sme);
-      if (sectorMatch) score += 20;
-      else missing.push('Sector Mismatch');
-
-      const annualRevenue = sme.monthlyData.reduce((sum, d) => sum + d.revenue, 0) * 2;
-      const revenueMatch = annualRevenue >= (viewingOpportunity.minRevenue || 0);
-      if (revenueMatch) score += 20;
-      else missing.push('Insufficient Revenue');
-
-      const healthMatch = sme.healthScore >= (viewingOpportunity.minHealthScore || 50);
-      if (healthMatch) score += 15;
-      else missing.push('Lower Business Health');
-
-      const readinessMatch = sme.healthScore + 2 >= (viewingOpportunity.minReadinessScore || 50);
-      if (readinessMatch) score += 15;
-      else missing.push('Lower Readiness');
-
-      const finalMatchPercent = Math.min(100, score);
-      let status: 'Highly Qualified' | 'Needs Minor Improvements' | 'Needs Preparation' = 'Needs Preparation';
-      if (finalMatchPercent >= 80) status = 'Highly Qualified';
-      else if (finalMatchPercent >= 60) status = 'Needs Minor Improvements';
-
-      return {
-        ...sme,
-        matchPercent: finalMatchPercent,
-        status,
-        missing
-      };
-    }).sort((a, b) => b.matchPercent - a.matchPercent);
-  }, [viewingOpportunity, smes]);
 
   // Full page view rendering for Opportunity Creation Form
   if (viewMode === 'create_form') {
@@ -504,7 +392,7 @@ export default function OpportunityPublisher() {
         <div className="cell-stats">
           {[
             { label: 'Active opportunities', value: activeOppsCount, hint: 'Live on the platform', icon: Layers },
-            { label: 'Eligible SMEs', value: totalEligibleSMEs, hint: 'Qualify for a program', icon: Target },
+            { label: 'Eligible SMEs', value: '—', hint: 'Analysing SME performance', icon: Target },
             { label: 'Applications', value: totalApplications, hint: 'Across all programs', icon: Users },
             { label: 'Upcoming trainings', value: activeTrainingsCount, hint: 'Virtual sessions booked', icon: Calendar },
           ].map((s) => (
@@ -519,9 +407,9 @@ export default function OpportunityPublisher() {
         </div>
       </section>
 
-      {/* ===== Opportunities table + match engine ===== */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <section className="cell-panel xl:col-span-2">
+      {/* ===== Opportunities table ===== */}
+      <div>
+        <section className="cell-panel">
           <div className="cell-title">
             <h2>Published opportunities ({filteredOpportunities.length})</h2>
             <small>Click a row to select it</small>
@@ -639,169 +527,14 @@ export default function OpportunityPublisher() {
           </div>
         </section>
 
-        {/* Match engine */}
-        <section className="cell-panel flex flex-col">
-          <div className="cell-title">
-            <h2>Match engine</h2>
-            {selectedOpp && (
-              <button
-                type="button"
-                onClick={() => {
-                  setViewingOpportunity(selectedOpp);
-                  setViewModalTab('overview');
-                }}
-                className="flex items-center gap-1 text-sm font-semibold text-white/90 hover:text-white"
-              >
-                <Eye className="h-4 w-4" /> Inspect
-              </button>
-            )}
-          </div>
-          <dl className="cell-kv border-b border-slate-400">
-            <div><dt>Program</dt><dd>{selectedOpp?.title || 'None selected'}</dd></div>
-            <div><dt>Sectors</dt><dd>{(selectedOpp?.sectors || []).join(', ') || 'All sectors'}</dd></div>
-            <div><dt>Min revenue</dt><dd className="font-mono">{formatRWF(selectedOpp?.minRevenue || 0)}</dd></div>
-            <div><dt>Readiness threshold</dt><dd className="font-mono">{selectedOpp?.minReadinessScore || 60}%</dd></div>
-          </dl>
-
-          <table className="cell-table">
-            <thead>
-              <tr>
-                <th>Match group</th>
-                <th className="text-right">SMEs</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { label: 'Highly qualified', key: 'Highly Qualified', dot: 'bg-success' },
-                { label: 'Minor improvements', key: 'Needs Minor Improvements', dot: 'bg-warning' },
-                { label: 'Needs preparation', key: 'Needs Preparation', dot: 'bg-danger' },
-              ].map((g) => {
-                const list = matchedSMEs.filter((s) => s.status === g.key);
-                return (
-                  <tr key={g.key}>
-                    <td>
-                      <div className="flex items-center gap-2 font-semibold">
-                        <span className={`size-2.5 shrink-0 rounded-full ${g.dot}`} /> {g.label}
-                      </div>
-                      <div className="truncate text-xs text-slate-500">{list.map((s) => s.name).join(', ') || 'None in scope'}</div>
-                    </td>
-                    <td className="text-right font-mono text-lg font-semibold">{list.length}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <div className="mt-auto grid grid-cols-2 border-t border-slate-400">
-            <button
-              type="button"
-              disabled={!selectedOpp}
-              onClick={() => {
-                if (selectedOpp) {
-                  setViewingOpportunity(selectedOpp);
-                  setViewModalTab('overview');
-                }
-              }}
-              className="cell-btn cell-btn-dark !shadow-none border-r border-slate-300 disabled:opacity-50"
-            >
-              <Eye /> Specs
-            </button>
-            <button
-              type="button"
-              onClick={() => document.getElementById('eligible-table')?.scrollIntoView({ behavior: 'smooth' })}
-              className="cell-btn cell-btn-primary"
-            >
-              <Target /> Matched SMEs
-            </button>
-          </div>
-        </section>
       </div>
 
       {/* ===== Matched SMEs ===== */}
       <section id="eligible-table" className="cell-panel">
         <div className="cell-title">
           <h2>AI-matched eligible SMEs {selectedOpp ? `— ${selectedOpp.title}` : ''}</h2>
-          <button
-            type="button"
-            onClick={() => triggerToast('Invited all highly qualified SMEs to apply via automated messaging.')}
-            className="cell-btn cell-btn-success cell-btn-sm"
-          >
-            <Send /> Invite all
-          </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="cell-table">
-            <thead>
-              <tr>
-                <th>Business</th>
-                <th>Sector</th>
-                <th className="text-right">Readiness</th>
-                <th>Health</th>
-                <th>Revenue</th>
-                <th>AI fit</th>
-                <th>Gaps</th>
-                <th className="text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matchedSMEs.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-500">No matched SMEs for this selection yet.</td>
-                </tr>
-              )}
-              {matchedSMEs.map((sme) => (
-                <tr key={sme.id}>
-                  <td>
-                    <div className="font-semibold">{sme.name}</div>
-                    <div className="text-xs text-slate-500">{sme.ownerName} · {sme.email}</div>
-                  </td>
-                  <td>{businessSectorLabel(sme)}</td>
-                  <td className="text-right font-mono font-semibold">{sme.healthScore + 2}%</td>
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <span className="w-8 font-mono font-semibold">{sme.healthScore}</span>
-                      <div className="h-2 w-16 shrink-0 bg-slate-200">
-                        <div
-                          className={`h-full ${sme.healthScore >= 80 ? 'bg-success' : sme.healthScore >= 60 ? 'bg-warning' : 'bg-danger'}`}
-                          style={{ width: `${sme.healthScore}%` }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`inline-flex items-center gap-1 font-semibold ${sme.healthTrend === 'up' ? 'text-success' : 'text-slate-500'}`}>
-                      <TrendingUp className="h-3.5 w-3.5" /> {sme.revenueTrend}
-                    </span>
-                  </td>
-                  <td>
-                    <StatusBadge
-                      label={sme.status}
-                      tone={sme.status === 'Highly Qualified' ? 'success' : sme.status === 'Needs Minor Improvements' ? 'warning' : 'danger'}
-                      size="sm"
-                      icon={null}
-                    />
-                  </td>
-                  <td>
-                    {sme.missing.length === 0 ? (
-                      <span className="font-medium text-success">Meets all criteria</span>
-                    ) : (
-                      <span className="block max-w-[220px] truncate" title={sme.missing.join(', ')}>{sme.missing.join(', ')}</span>
-                    )}
-                  </td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      onClick={() => triggerToast(`Invited ${sme.name} to apply for "${selectedOpp?.title}".`)}
-                      className="cell-btn cell-btn-success cell-btn-sm"
-                    >
-                      Invite
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <MatchingInProgress />
       </section>
 
       {/* ===== Analytics ===== */}
@@ -852,29 +585,10 @@ export default function OpportunityPublisher() {
 
         <section className="cell-panel">
           <div className="cell-title"><h2>Why SMEs don't qualify</h2></div>
-          <table className="cell-table">
-            <thead>
-              <tr><th>Missing requirement</th><th className="text-right">SMEs</th><th /></tr>
-            </thead>
-            <tbody>
-              {missingRequirementData.map((item) => (
-                <tr key={item.name}>
-                  <td className="font-semibold">{item.name}</td>
-                  <td className="text-right font-mono font-semibold">{item.count}</td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleCreateTrainingFromGap(item.name, item.count)}
-                      className="cell-btn cell-btn-warning cell-btn-sm"
-                      title="Create a training for this gap"
-                    >
-                      <GraduationCap /> Train
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <MatchingInProgress
+            title="Analysing requirement gaps"
+            text="Once SME performance has been analysed, the requirements SMEs most often miss will appear here."
+          />
         </section>
       </div>
 
@@ -974,29 +688,10 @@ export default function OpportunityPublisher() {
           <p className="border-b border-slate-300 p-4 text-sm leading-relaxed text-body">
             Virtual trainings raise average SME readiness by <strong className="font-semibold text-success">+12%</strong>. Target under-qualified SMEs next.
           </p>
-          <table className="cell-table">
-            <thead>
-              <tr><th>Recommended participant</th><th className="text-right">Readiness</th></tr>
-            </thead>
-            <tbody>
-              {[
-                { name: 'Jean Bosco (Maize Agro)', score: 64, tone: 'text-warning' },
-                { name: 'David Mugisha (Logistics)', score: 45, tone: 'text-danger' },
-              ].map((p) => (
-                <tr key={p.name}>
-                  <td>{p.name}</td>
-                  <td className={`text-right font-mono font-semibold ${p.tone}`}>{p.score}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <button
-            type="button"
-            onClick={() => triggerToast('Invited recommended participants to the next workshop.')}
-            className="cell-btn cell-btn-primary mt-auto w-full border-t border-slate-400"
-          >
-            <Send /> Invite participants
-          </button>
+          <MatchingInProgress
+            title="Finding training participants"
+            text="SMEs that would benefit from your trainings will appear here once their performance has been analysed."
+          />
         </section>
       </div>
 
@@ -1100,7 +795,6 @@ export default function OpportunityPublisher() {
         const appExternalUrl = (typeof appMethodRaw === 'object' && appMethodRaw?.externalUrl) || meta.externalApplicationUrl;
 
         const publisher = viewingOpportunity.publisher;
-        const highlyQualifiedCount = viewingOppMatchedSmes.filter((s) => s.status === 'Highly Qualified').length;
 
         const tabs = [
           { id: 'overview', label: 'Overview', icon: Info },
@@ -1108,7 +802,7 @@ export default function OpportunityPublisher() {
           { id: 'eligibility', label: 'Criteria', icon: ShieldCheck },
           { id: 'docs', label: `Documents (${(viewingOpportunity.requiredDocs || []).length})`, icon: FileText },
           { id: 'contact', label: hasGuide ? 'How to apply · guide' : 'How to apply', icon: Building2 },
-          { id: 'matches', label: `Matches & apps (${highlyQualifiedCount})`, icon: Users },
+          { id: 'matches', label: 'Matches & apps', icon: Users },
         ] as const;
 
         return (
@@ -1271,6 +965,9 @@ export default function OpportunityPublisher() {
                         {viewingOpportunity.collateralRequired && (meta.collateralDescription || viewingOpportunity.collateralType) && (
                           <div><dt>Collateral terms</dt><dd className="!font-normal">{meta.collateralDescription || viewingOpportunity.collateralType}</dd></div>
                         )}
+                        {Array.isArray(meta.financedAssets) && meta.financedAssets.length > 0 && (
+                          <div><dt>Assets financed</dt><dd className="!font-normal">{meta.financedAssets.join(', ')}</dd></div>
+                        )}
                       </dl>
                     </section>
                   </div>
@@ -1309,6 +1006,13 @@ export default function OpportunityPublisher() {
                           <td className="font-semibold">{viewingOpportunity.registrationRequired ? 'Required' : 'Optional'}</td>
                           <td className="text-slate-600">{viewingOpportunity.registrationRequired ? 'RDB certificate' : 'Informal businesses OK'}</td>
                         </tr>
+                        {meta.creditHistory && meta.creditHistory !== 'not_checked' && (
+                          <tr>
+                            <td className="font-semibold">Credit history</td>
+                            <td className="font-semibold">{CREDIT_HISTORY_OPTIONS.find((o) => o.value === meta.creditHistory)?.label}</td>
+                            <td className="text-slate-600">{meta.creditHistoryNote || '—'}</td>
+                          </tr>
+                        )}
                         <tr>
                           <td className="font-semibold">RRA tax compliance</td>
                           <td className="font-semibold">{viewingOpportunity.taxCompliance ? 'Required' : 'Not required'}</td>
@@ -1453,29 +1157,8 @@ export default function OpportunityPublisher() {
                     </section>
 
                     <section className="cell-panel">
-                      <div className="cell-subtitle">Top matching SMEs ({highlyQualifiedCount} highly qualified)</div>
-                      <div className="overflow-x-auto">
-                        <table className="cell-table">
-                          <thead>
-                            <tr><th>Business</th><th>Sector</th><th className="text-right">Health</th><th className="text-right">Fit</th></tr>
-                          </thead>
-                          <tbody>
-                            {viewingOppMatchedSmes.length === 0 && (
-                              <tr><td colSpan={4} className="py-8 text-center text-slate-500">No businesses to match yet.</td></tr>
-                            )}
-                            {viewingOppMatchedSmes.slice(0, 6).map((sme) => (
-                              <tr key={sme.id}>
-                                <td className="font-semibold">{sme.name}</td>
-                                <td>{businessSectorLabel(sme)}</td>
-                                <td className="text-right font-mono">{sme.healthScore}%</td>
-                                <td className={`text-right font-mono font-semibold ${sme.status === 'Highly Qualified' ? 'text-success' : sme.status === 'Needs Minor Improvements' ? 'text-warning' : 'text-danger'}`}>
-                                  {sme.matchPercent}%
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <div className="cell-subtitle">Top matching SMEs</div>
+                      <MatchingInProgress />
                     </section>
                   </>
                 )}
