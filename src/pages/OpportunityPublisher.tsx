@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp, Opportunity } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { apiRequest } from '../lib/api';
@@ -59,7 +59,7 @@ import {
   ,Trash2,
   Megaphone
 } from 'lucide-react';
-import SelectOpportunityTypeModal, { OpportunityType as ModalOpportunityType } from '../assets/components/SelectOpportunityTypeModal';
+import type { OpportunityType as ModalOpportunityType } from '../assets/components/SelectOpportunityTypeModal';
 import PublishOpportunityForm from '../assets/components/PublishOpportunityForm';
 import ScheduleTrainingModal from '../assets/components/ScheduleTrainingModal';
 import FormattedText, { stripFormattedText } from '../assets/components/ui/FormattedText';
@@ -132,13 +132,18 @@ export default function OpportunityPublisher() {
 
   // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
 
   // Page view mode: 'dashboard' | 'create_form'
   const [viewMode, setViewMode] = useState<'dashboard' | 'create_form'>('dashboard');
-  const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+  // Only loan products can be published for now.
   const [selectedOppType, setSelectedOppType] = useState<ModalOpportunityType>('loan');
   const [selectedOppCategory, setSelectedOppCategory] = useState('Loan');
+  const startLoanForm = () => {
+    setEditingOpportunity(null);
+    setSelectedOppType('loan');
+    setSelectedOppCategory('Loan');
+    setViewMode('create_form');
+  };
 
   // Viewing Opportunity Details Modal State
   const [viewingOpportunity, setViewingOpportunity] = useState<Opportunity | null>(null);
@@ -179,6 +184,17 @@ export default function OpportunityPublisher() {
   // Selected Opportunity for detailed view/analytics
   const [selectedOppId, setSelectedOppId] = useState<string>('');
   const [editingOpportunity, setEditingOpportunity] = useState<Opportunity | null>(null);
+
+  // "Publish loan products" on the banker dashboard opens the loan form directly.
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if ((location.state as { startLoan?: boolean } | null)?.startLoan) {
+      startLoanForm();
+      navigate(location.pathname, { replace: true, state: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editDeadline, setEditDeadline] = useState('');
@@ -243,7 +259,6 @@ export default function OpportunityPublisher() {
   }, [opportunities, selectedOppId]);
 
   // Categories helper
-  const categories = ['All', 'Loan', 'Grant', 'Savings Product', 'Investment', 'Training', 'Insurance', 'Business Advisory'];
 
   // Action: Create Training for Specific Opportunity
   const handleCreateTrainingForOpp = (opp: Opportunity) => {
@@ -280,11 +295,9 @@ export default function OpportunityPublisher() {
 
   const filteredOpportunities = useMemo(() => {
     return opportunities.filter(opp => {
-      const matchSearch = opp.title.toLowerCase().includes(searchTerm.toLowerCase()) || opp.institution.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchCat = activeCategory === 'All' || opp.category === activeCategory;
-      return matchSearch && matchCat;
+      return opp.title.toLowerCase().includes(searchTerm.toLowerCase()) || opp.institution.toLowerCase().includes(searchTerm.toLowerCase());
     });
-  }, [opportunities, searchTerm, activeCategory]);
+  }, [opportunities, searchTerm]);
 
   // Active Applications for the viewing opportunity
   const viewingOppApplications = useMemo(() => {
@@ -327,21 +340,9 @@ export default function OpportunityPublisher() {
               triggerToast(error instanceof Error ? error.message : 'Unable to publish this opportunity.', 'info');
             }
           }}
-          onChangeType={() => setIsTypeModalOpen(true)}
           availableCategories={availableCategories}
           simulatedCandidates={portfolioCandidates}
           formatRWF={formatRWF}
-        />
-
-        {/* SELECT TYPE POPUP MODAL (ACCESSIBLE VIA CHANGE TYPE) */}
-        <SelectOpportunityTypeModal
-          isOpen={isTypeModalOpen}
-          onClose={() => setIsTypeModalOpen(false)}
-          onSelectType={(type, category) => {
-            setSelectedOppType(type);
-            setSelectedOppCategory(category);
-            setIsTypeModalOpen(false);
-          }}
         />
       </div>
     );
@@ -377,8 +378,8 @@ export default function OpportunityPublisher() {
           >
             <Video /> Schedule training
           </button>
-          <button type="button" onClick={() => setIsTypeModalOpen(true)} className="cell-btn cell-btn-success flex-1 border-l border-white/40">
-            <Plus /> Publish opportunity
+          <button type="button" onClick={startLoanForm} className="cell-btn cell-btn-success flex-1 border-l border-white/40">
+            <Plus /> Publish loan product
           </button>
         </div>
       </div>
@@ -420,18 +421,13 @@ export default function OpportunityPublisher() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
-                placeholder="Search by title, institution or category…"
+                placeholder="Search by title or institution…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-9 pr-3"
               />
             </div>
-            <select value={activeCategory} onChange={(e) => setActiveCategory(e.target.value)} className="w-48 px-3">
-              {categories.map((c) => (
-                <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>
-              ))}
-            </select>
-            <button type="button" onClick={() => setIsTypeModalOpen(true)} className="cell-btn cell-btn-primary">
+            <button type="button" onClick={startLoanForm} className="cell-btn cell-btn-primary">
               <Plus /> New
             </button>
           </div>
@@ -453,8 +449,8 @@ export default function OpportunityPublisher() {
                 {filteredOpportunities.length === 0 && (
                   <tr>
                     <td colSpan={7} className="py-10 text-center text-slate-500">
-                      No opportunities yet.{' '}
-                      <button type="button" onClick={() => setIsTypeModalOpen(true)} className="font-semibold text-brand hover:underline">
+                      No loan products yet.{' '}
+                      <button type="button" onClick={startLoanForm} className="font-semibold text-brand hover:underline">
                         Publish the first one
                       </button>
                     </td>
@@ -1198,18 +1194,6 @@ export default function OpportunityPublisher() {
           </div>
         );
       })()}
-
-      {/* SELECT OPPORTUNITY TYPE POPUP MODAL */}
-      <SelectOpportunityTypeModal
-        isOpen={isTypeModalOpen}
-        onClose={() => setIsTypeModalOpen(false)}
-        onSelectType={(type, category) => {
-          setSelectedOppType(type);
-          setSelectedOppCategory(category);
-          setIsTypeModalOpen(false);
-          setViewMode('create_form');
-        }}
-      />
 
       {/* SCHEDULE VIRTUAL TRAINING MASTERCLASS MODAL (SHARED REUSABLE FORM) */}
       <ScheduleTrainingModal

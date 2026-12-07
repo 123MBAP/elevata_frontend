@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Building2, CreditCard, FileSearch, Zap } from 'lucide-react';
+import { ArrowRight, Building2, CreditCard, FileSearch, Zap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import MatchingInProgress from '../assets/components/MatchingInProgress';
@@ -50,6 +50,20 @@ export default function BankOfficerDashboard() {
           <h2>Matched SMEs</h2>
         </div>
         <MatchingInProgress text="Elevata is analysing SME records and performance to find businesses that match your published loan products. Matched businesses, their risk scores and lending capacity will appear here." />
+      </section>
+
+      {/* ===== Publish prompt ===== */}
+      <section className="cell-panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm leading-relaxed text-body">
+          Publish your loan products with their terms and eligibility requirements so Elevata can match them with SMEs that qualify.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/banker/publisher', { state: { startLoan: true } })}
+          className="cell-btn cell-btn-primary shrink-0"
+        >
+          Publish loan products <ArrowRight />
+        </button>
       </section>
     </div>
   );

@@ -53,7 +53,6 @@ interface PublishOpportunityFormProps {
   onCancel: () => void;
   onPublish: (data: any) => Promise<void>;
   initialOpportunity?: Opportunity | null;
-  onChangeType: () => void;
   availableCategories: { id: string; businessType: string }[];
   simulatedCandidates: {
     name: string;
@@ -171,7 +170,6 @@ export default function PublishOpportunityForm({
   onCancel,
   onPublish,
   initialOpportunity = null,
-  onChangeType,
   availableCategories,
   formatRWF
 }: PublishOpportunityFormProps) {
@@ -1064,7 +1062,7 @@ export default function PublishOpportunityForm({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="truncate text-xl font-bold !text-white">
-                  {isEditMode ? 'Edit opportunity' : 'Publish opportunity'}
+                  {isEditMode ? 'Edit loan product' : 'Publish loan product'}
                 </h1>
                 <span className="hidden border border-white/40 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white sm:inline-flex">
                   {oppCategory || 'Loan'}
@@ -1083,14 +1081,6 @@ export default function PublishOpportunityForm({
                 Draft saved {draftSavedAt}
               </span>
             )}
-            <button
-              type="button"
-              onClick={onChangeType}
-              className="cell-btn cell-btn-light"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span className="hidden sm:inline">Change type</span>
-            </button>
             <button
               type="button"
               onClick={handleSaveDraft}
@@ -3464,7 +3454,7 @@ export default function PublishOpportunityForm({
                 ) : (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    {isEditMode ? 'Save changes' : 'Publish opportunity'}
+                    {isEditMode ? 'Save changes' : 'Publish loan product'}
                   </>
                 )}
               </button>
