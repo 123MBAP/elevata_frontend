@@ -27,8 +27,7 @@ import {
   Legend
 } from 'recharts';
 import * as XLSX from 'xlsx';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { buildFormalReport, formalDate, money, type ReportTable } from '../lib/formalReport';
 import { useApp } from '../context/AppContext';
 import { formatRWF } from '../lib/mockData';
 import { toLocalInputDate, type CashFlowClass, type PnlClass } from '../lib/ledgerClassification';
@@ -578,88 +577,191 @@ export default function ReportsWorkspace() {
   };
 
   const exportPdf = () => {
-    const doc = new jsPDF({ orientation: 'landscape' });
-    doc.setFontSize(16);
-    doc.text(`${activeSme.name} — ${activeTabLabel}`, 14, 15);
-    doc.setFontSize(9);
-    doc.text(`Period: ${from} to ${to} | Generated: ${toLocalInputDate(new Date())} | Unaudited, prepared from recorded activities`, 14, 21);
-    let startY = 26;
-    if (statementLines.length) {
-      autoTable(doc, {
-        startY,
-        head: [['Statement line', 'Amount (FRW)']],
-        body: statementLines.map((l) => [`${l.indent ? '   ' : ''}${l.label}`, l.amount.toLocaleString()]),
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [41, 152, 214] },
-        tableWidth: 140
-      });
-      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
-    }
+    const periodFrom = new Date(`${from}T00:00:00`);
+    const periodTo = new Date(`${to}T00:00:00`);
+    const periodText = `${formalDate(periodFrom)} to ${formalDate(periodTo)}`;
+    const name = activeSme.name;
+    const pctOf = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : 'not applicable');
+
+    const titles: Record<ReportTab, string> = {
+      pnl: 'Statement of Profit or Loss',
+      cashflow: 'Statement of Cash Flows',
+      sales_journal: `${activeTabLabel} Report`,
+      purchases_cogs: `${activeTabLabel} Report`,
+      assets: 'Asset Performance Report',
+      projects: 'Project Profitability Report',
+      activity_log: 'Activity Log Report'
+    };
+    const statementTitles: Partial<Record<ReportTab, string>> = {
+      pnl: 'Statement of profit or loss',
+      cashflow: 'Statement of cash flows',
+      sales_journal: 'Summary of sales',
+      purchases_cogs: 'Summary of purchases and cost of sales',
+      assets: 'Summary of asset performance',
+      projects: 'Summary of project profitability'
+    };
+    const intro: Record<ReportTab, string[]> = {
+      pnl: [
+        `This report presents the financial performance of ${name} for the period ${periodText}. It sets out the revenue earned, the ${cosLabel.toLowerCase()} and operating expenses incurred, and the resulting profit for the period.`,
+        `Revenue for the period amounted to FRW ${money(totals.revenue)}, giving a gross profit of FRW ${money(totals.grossProfit)} (gross margin ${pctOf(totals.grossProfit, totals.revenue)}) and a net profit of FRW ${money(totals.netProfit)} (net margin ${pctOf(totals.netProfit, totals.revenue)}).`
+      ],
+      cashflow: [
+        `This report presents the cash received and paid by ${name} during the period ${periodText}. Cash movements are classified into operating, investing and financing activities. Sales and purchases that have not yet been paid are excluded until the cash moves.`,
+        `Net cash from operating activities was FRW ${money(totals.operating.net)}, and the overall net change in cash for the period was FRW ${money(totals.netCash)}.`
+      ],
+      sales_journal: [
+        `This report records the sales made by ${name} during the period ${periodText} and shows how much of the amount invoiced has been collected and how much remains owed by customers.`,
+        `${totals.salesCount} sale${totals.salesCount === 1 ? ' was' : 's were'} recorded, with a total value of FRW ${money(totals.revenue)}, of which FRW ${money(totals.receivables)} was still receivable at the date of this report.`
+      ],
+      purchases_cogs: [
+        `This report records the purchases made by ${name} from suppliers during the period ${periodText}, the amounts still owed to suppliers and the ${cosLabel.toLowerCase()} recognised against sales.`,
+        `Purchases for the period totalled FRW ${money(totals.purchasesTotal)}, of which FRW ${money(totals.payables)} remained payable. ${cosLabel} for the period amounted to FRW ${money(totals.cogs)}.`
+      ],
+      assets: [
+        `This report presents the revenue earned and the costs incurred by each registered asset of ${name} during the period ${periodText}, together with how often each asset was in use.`,
+        `Registered assets earned FRW ${money(assetReport.totals.revenue)} in revenue and a net amount of FRW ${money(assetReport.totals.net)} after maintenance and running costs.`
+      ],
+      projects: [
+        `This report presents the profitability of each project undertaken by ${name}. Project figures are cumulative to the date of this report and are not limited to the selected period.`,
+        `Projects have been invoiced FRW ${money(projectTotals.invoiced)} to date, with a combined project profit of FRW ${money(projectTotals.profit)}. Clients still owe FRW ${money(projectTotals.outstanding)}.`
+      ],
+      activity_log: [
+        `This report lists every activity recorded by ${name} during the period ${periodText}, including sales, purchases, expenses, cash received and cash paid, with the classification of each entry in the financial statements.`
+      ]
+    };
+
+    const schedules: ReportTable[] = [];
     if (activeTab === 'purchases_cogs' && productCosts.length) {
-      autoTable(doc, {
-        startY,
-        head: [['Product', 'Qty bought', 'Paid to suppliers', 'Extra costs', 'Total cost', 'Real cost / unit', 'Selling price', 'Margin / unit']],
+      schedules.push({
+        title: 'Cost per product',
+        caption: 'Real cost per unit includes each product\'s share of extra purchase costs such as transport and loading.',
+        head: ['Product', 'Quantity', 'Paid to suppliers', 'Extra costs', 'Total cost', 'Real cost / unit', 'Selling price', 'Margin / unit'],
         body: productCosts.map((r) => [
           r.name,
-          `${r.qty} ${r.unit}`,
-          r.spend.toLocaleString(),
-          r.extra.toLocaleString(),
-          r.total.toLocaleString(),
-          r.realUnit.toLocaleString(),
-          r.sellPrice ? r.sellPrice.toLocaleString() : '—',
-          r.margin !== null ? `${r.margin.toLocaleString()} (${r.marginPct}%)` : '—'
+          `${r.qty.toLocaleString('en-US')} ${r.unit}`,
+          money(r.spend),
+          money(r.extra),
+          money(r.total),
+          money(r.realUnit),
+          r.sellPrice ? money(r.sellPrice) : '-',
+          r.margin !== null ? `${money(r.margin)} (${r.marginPct}%)` : '-'
         ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [24, 111, 159] }
+        numeric: [1, 2, 3, 4, 5, 6, 7],
+        widths: { 1: 18, 2: 20, 3: 17, 4: 19, 5: 18, 6: 17, 7: 22 },
+        foot: ['Total', '', money(productCostTotals.spend), money(productCostTotals.extra), money(productCostTotals.total), '', '', '']
       });
-      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
-    }
-    if (activeTab === 'projects' && projects.length) {
-      autoTable(doc, {
-        startY,
-        head: [['Project', 'Invoiced', 'Materials', 'Other costs', 'Profit', 'Margin', 'Owed', 'Retention', 'Billed', 'Work done']],
-        body: projects.map((p) => [
-          p.name,
-          p.invoiced.toLocaleString(),
-          p.materials.toLocaleString(),
-          p.otherCosts.toLocaleString(),
-          p.profit.toLocaleString(),
-          p.margin === null ? '—' : `${p.margin}%`,
-          p.outstanding.toLocaleString(),
-          p.retentionHeld.toLocaleString(),
-          p.billedPct === null ? '—' : `${p.billedPct}%`,
-          p.percentComplete === null ? '—' : `${p.percentComplete}%`
-        ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [24, 111, 159] }
-      });
-      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
     }
     if (activeTab === 'assets' && assetReport.assets.length) {
-      autoTable(doc, {
-        startY,
-        head: [['Asset', 'Jobs', 'Days used', 'In use', 'Revenue', 'Maintenance', 'Running costs', 'Net']],
+      schedules.push({
+        title: 'Performance by asset',
+        head: ['Asset', 'Jobs', 'Days used', 'In use', 'Revenue', 'Maintenance', 'Running costs', 'Net'],
         body: assetReport.assets.map((a) => [
           a.asset.name,
           String(a.jobs),
           String(a.daysUsed),
           `${a.utilisation}%`,
-          a.revenue.toLocaleString(),
-          a.maintenanceCost.toLocaleString(),
-          a.runningCost.toLocaleString(),
-          a.net.toLocaleString()
+          money(a.revenue),
+          money(-a.maintenanceCost),
+          money(-a.runningCost),
+          money(a.net)
         ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [24, 111, 159] }
+        numeric: [1, 2, 3, 4, 5, 6, 7],
+        widths: { 1: 12, 2: 15, 3: 14, 4: 21, 5: 21, 6: 21, 7: 21 },
+        foot: [
+          'Total',
+          '',
+          '',
+          '',
+          money(assetReport.totals.revenue),
+          money(-assetReport.totals.maintenanceCost),
+          money(-assetReport.totals.runningCost),
+          money(assetReport.totals.net)
+        ]
       });
-      startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || startY) + 8;
     }
-    autoTable(doc, {
-      startY,
-      head: [['Date', 'Type', 'Description', 'Party', 'Ref #', 'Payment', 'Status', 'P&L line', 'Amount (FRW)']],
-      body: exportRows.map((r) => [r.Date, r.Type, r.Description, r.Counterparty, r.Reference, r.Payment_Method, r.Status, r.PnL_Line, r.Amount_RWF.toLocaleString()]),
-      styles: { fontSize: 7 },
-      headStyles: { fillColor: [41, 152, 214] }
+    if (activeTab === 'projects' && projects.length) {
+      schedules.push({
+        title: 'Profitability by project',
+        head: ['Project', 'Invoiced', 'Materials', 'Other costs', 'Profit', 'Margin', 'Owed', 'Retention', 'Billed', 'Work done'],
+        body: projects.map((p) => [
+          p.name,
+          money(p.invoiced),
+          money(-p.materials),
+          money(-p.otherCosts),
+          money(p.profit),
+          p.margin === null ? '-' : `${p.margin}%`,
+          money(p.outstanding),
+          money(p.retentionHeld),
+          p.billedPct === null ? '-' : `${p.billedPct}%`,
+          p.percentComplete === null ? '-' : `${p.percentComplete}%`
+        ]),
+        numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        widths: { 1: 17, 2: 16, 3: 16, 4: 16, 5: 12, 6: 16, 7: 16, 8: 12, 9: 13 },
+        fontSize: 7.2,
+        foot: [
+          'Total',
+          money(projectTotals.invoiced),
+          money(-projectTotals.materials),
+          money(-projectTotals.otherCosts),
+          money(projectTotals.profit),
+          '',
+          money(projectTotals.outstanding),
+          money(projectTotals.retentionHeld),
+          '',
+          ''
+        ]
+      });
+    }
+
+    const entriesTotal = tabFiltered.reduce((sum, row) => sum + signed(row), 0);
+    const entries: ReportTable = {
+      title: activeTab === 'activity_log' ? 'Schedule of activities' : 'Schedule of entries',
+      caption: `${tabFiltered.length} entr${tabFiltered.length === 1 ? 'y' : 'ies'}, listed ${entryOrder === 'oldest' ? 'oldest' : 'newest'} first. Money received is shown as a positive amount and money paid in brackets.`,
+      head: ['Date', 'Type / P&L line', 'Description', 'Counterparty', 'Ref. / Payment', 'Status', 'Amount (FRW)'],
+      body: tabFiltered.map((row) => [
+        row.date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        `${row.type}\n${PNL_LABEL[row.pnl]}`,
+        row.description,
+        row.counterparty || '-',
+        [row.invoiceRef, row.paymentMethod].filter(Boolean).join('\n') || '-',
+        row.status,
+        money(signed(row))
+      ]),
+      numeric: [6],
+      widths: { 0: 21, 1: 27, 3: 22, 4: 22, 5: 18, 6: 22 },
+      foot: ['Net total', '', '', '', '', '', money(entriesTotal)],
+      emptyText: 'No entries were recorded for this period.'
+    };
+
+    const filters = [
+      searchTerm.trim() ? `search "${searchTerm.trim()}"` : '',
+      typeFilter !== 'all' ? `type ${typeFilter}` : '',
+      paymentFilter !== 'all' ? `${paymentFilter} entries only` : ''
+    ].filter(Boolean);
+    const notes = [
+      `Basis of preparation. This report has been prepared from the sales, purchases, expenses and other activities recorded by ${name} on the Elevata platform. It has not been audited or reviewed by an independent accountant.`,
+      'Currency and presentation. All amounts are stated in Rwandan Francs (FRW) and rounded to the nearest franc. Amounts shown in brackets are deductions or outflows; a dash indicates a nil amount.',
+      activeTab === 'projects'
+        ? 'Reporting period. Project figures are cumulative to the date of this report. The schedule of entries covers the selected period only.'
+        : `Reporting period. The report covers transactions dated from ${periodText}, both dates inclusive.`,
+      ...(totals.cogsMissingLines > 0 && (activeTab === 'pnl' || activeTab === 'sales_journal' || activeTab === 'purchases_cogs')
+        ? [`Cost of sales. ${totals.cogsMissingLines} sold item line(s) have no recorded cost price. ${cosLabel} is therefore understated and gross profit overstated by the cost of those items.`]
+        : []),
+      ...(filters.length ? [`Filters applied. The schedule of entries reflects the filters applied at the time of export: ${filters.join('; ')}.`] : [])
+    ];
+
+    const doc = buildFormalReport({
+      title: titles[activeTab],
+      businessName: name,
+      businessType: activeSme.businessType,
+      periodFrom,
+      periodTo,
+      introduction: intro[activeTab],
+      statementTitle: statementTitles[activeTab],
+      statement: statementLines,
+      schedules,
+      entries,
+      notes
     });
     doc.save(`${fileBase}.pdf`);
     setExportOpen(false);
