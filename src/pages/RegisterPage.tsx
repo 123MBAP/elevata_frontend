@@ -250,6 +250,11 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Enter in a field on an earlier step moves on instead of submitting.
+    if (step < totalSteps) {
+      handleNextStep();
+      return;
+    }
     setError(null);
 
     if (!agreedToTerms) {
@@ -472,6 +477,7 @@ export default function RegisterPage() {
                 </div>
                 {!emailVerified && (
                   <Button
+                    type="button"
                     variant="secondary"
                     className="h-11 shrink-0"
                     onClick={handleSendVerificationCode}
@@ -495,7 +501,7 @@ export default function RegisterPage() {
                     autoComplete="one-time-code"
                     className="font-mono tracking-widest"
                   />
-                  <Button className="h-11 shrink-0" onClick={handleVerifyEmail} disabled={verificationCode.length !== 6} loading={verificationLoading}>
+                  <Button type="button" className="h-11 shrink-0" onClick={handleVerifyEmail} disabled={verificationCode.length !== 6} loading={verificationLoading}>
                     Verify
                   </Button>
                 </div>
@@ -624,7 +630,7 @@ export default function RegisterPage() {
               <p className="max-w-sm text-sm text-body">
                 Your location helps credit institutions verify your business and its operating area.
               </p>
-              <Button variant="secondary" size="sm" onClick={handleLocateMe} leftIcon={<MapPin />}>
+              <Button type="button" variant="secondary" size="sm" onClick={handleLocateMe} leftIcon={<MapPin />}>
                 Use my current location
               </Button>
             </div>
@@ -658,12 +664,12 @@ export default function RegisterPage() {
         {/* Actions */}
         <div className="flex gap-3 border-t border-line pt-5">
           {step > 1 && (
-            <Button variant="secondary" size="lg" onClick={handlePrevStep} disabled={loading} leftIcon={<ArrowLeft />}>
+            <Button type="button" variant="secondary" size="lg" onClick={handlePrevStep} disabled={loading} leftIcon={<ArrowLeft />}>
               Back
             </Button>
           )}
           {step < totalSteps ? (
-            <Button size="lg" className="flex-1" onClick={handleNextStep} rightIcon={<ArrowRight />}>
+            <Button type="button" size="lg" className="flex-1" onClick={handleNextStep} rightIcon={<ArrowRight />}>
               Continue
             </Button>
           ) : (
