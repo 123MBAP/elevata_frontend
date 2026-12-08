@@ -115,7 +115,7 @@ export default function CategoryPicker({ categories, value, subTypes: chosen = [
               return (
                 <label
                   key={s.key}
-                  className={`flex w-full cursor-pointer select-none items-center gap-2.5 border px-2.5 py-2 text-sm transition ${
+                  className={`relative flex w-full cursor-pointer select-none items-center gap-2.5 border px-2.5 py-2 text-sm transition ${
                     isOn ? 'border-brand bg-sky-50/60 text-ink' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >

@@ -207,7 +207,7 @@ export function AuthCheckbox({
   className?: string;
 }) {
   return (
-    <label className={cn('flex cursor-pointer select-none items-start gap-2.5 text-sm text-body', className)}>
+    <label className={cn('relative flex cursor-pointer select-none items-start gap-2.5 text-sm text-body', className)}>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span
         className={cn(
