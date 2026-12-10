@@ -1051,8 +1051,8 @@ export default function PublishOpportunityForm({
               type="button"
               onClick={() => setShowDiscardModal(true)}
               className="rounded-lg p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
-              title="Back to dashboard"
-              aria-label="Back to dashboard"
+              title="Back to quick actions"
+              aria-label="Back to quick actions"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>

@@ -3,6 +3,7 @@ import { ArrowRight, Building2, CreditCard, FileSearch, Zap } from 'lucide-react
 import { useAuth } from '../context/AuthContext';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import MatchingInProgress from '../assets/components/MatchingInProgress';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export default function BankOfficerDashboard() {
   const { isLoading: isAuthLoading } = useAuth();
@@ -25,6 +26,7 @@ export default function BankOfficerDashboard() {
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Building2 className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Credit institution panel</h1>

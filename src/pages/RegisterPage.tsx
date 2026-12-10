@@ -322,10 +322,8 @@ export default function RegisterPage() {
       const registeredUser = await register(submitData);
       if (registeredUser?.role === 'ADMIN') {
         navigate('/admin/users');
-      } else if (registeredUser?.role === 'FINANCIAL_INSTITUTION') {
-        navigate('/banker');
       } else {
-        navigate('/');
+        navigate('/quick-actions');
       }
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please check your data.');

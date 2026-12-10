@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { colors } from '../lib/tokens';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export default function SmeAdvisor() {
   const {
@@ -185,7 +186,10 @@ export default function SmeAdvisor() {
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Loan Simulator & Credit Planner</h2>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+            <BackToQuickActions variant="light" />
+            Loan Simulator &amp; Credit Planner
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">Simulate investments, toggle what-if macro events, and evaluate cash runways.</p>
         </div>
       </div>

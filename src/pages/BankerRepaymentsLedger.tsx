@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
 import { StatusBadge } from '../assets/components/ui';
 import { Coins, RefreshCw, Download, BarChart3, ClipboardCheck, Banknote, CheckCircle, Wallet, Layers, Search, X, FileText, Printer, Hourglass, XCircle } from 'lucide-react';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export default function BankerRepaymentsLedger() {
   const {
@@ -286,6 +287,7 @@ export default function BankerRepaymentsLedger() {
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Coins className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">SME repayment ledger</h1>

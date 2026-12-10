@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { Button } from '../assets/components/ui/button';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 interface TechRecommendation {
   id: number;
@@ -306,7 +307,8 @@ export default function TechAdvisor() {
     <div className="space-y-6">
       {/* Title */}
       <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h2 className="text-2xl font-bold text-slate-800 tracking-tight flex items-center justify-center font-heading">
+        <h2 className="text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2 justify-center font-heading">
+          <BackToQuickActions variant="light" />
           <Cpu className="w-6 h-6 text-emerald-600 mr-2" /> AI Tech Recommendation Advisor
         </h2>
         <p className="text-xs text-slate-500">

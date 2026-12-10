@@ -8,6 +8,7 @@ import { StatusBadge } from '../assets/components/ui';
 import { ClipboardCheck, RefreshCw, BarChart3, Megaphone, Coins, Layers, Clock, CheckCircle, XCircle, Search, X, Eye } from 'lucide-react';
 import { apiFile } from '../lib/api';
 import { openBlankViewerTab, writeDocumentViewer } from '../lib/documentViewer';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 interface DocumentDetail {
   id: string;
@@ -425,6 +426,7 @@ export default function BankerApplications() {
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <ClipboardCheck className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Credit applications</h1>
