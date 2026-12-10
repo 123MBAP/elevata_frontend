@@ -28,6 +28,7 @@ import {
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../assets/components/ui';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 interface UserEntity {
   id: string;
@@ -267,6 +268,7 @@ export default function AdminUsersPage() {
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <ShieldCheck className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">User approvals</h1>

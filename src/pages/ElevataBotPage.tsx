@@ -21,6 +21,7 @@ import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import ElevataMarkdown from '../assets/components/AI/ElevataMarkdown';
 import ThreeDotsLoader from '../assets/components/ui/ThreeDotsLoader';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 interface ChatMessage {
   id: string;
@@ -352,6 +353,7 @@ export default function ElevataBotPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-line shrink-0">
         <div>
           <div className="flex items-center gap-2">
+            <BackToQuickActions variant="light" />
             <h1 className="text-xl sm:text-2xl font-normal text-ink font-heading">
               Elevata AI Copilot &amp; Financial Intelligence
             </h1>

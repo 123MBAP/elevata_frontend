@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { StatusBadge } from '../assets/components/ui';
 import { colors } from '../lib/tokens';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export type SmeDashboardTab = 'executive' | 'cashflow' | 'inventory' | 'financing' | 'radar';
 
@@ -172,6 +173,7 @@ export default function SmeDashboard() {
       {/* ===== Title bar + quick actions ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong xl:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Activity className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Business dashboard</h1>

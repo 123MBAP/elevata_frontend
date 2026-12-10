@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   NotebookPen,
   LayoutDashboard,
+  LayoutGrid,
   BookOpen,
   Package,
   Target,
@@ -105,6 +106,13 @@ export default function Sidebar({
   // Navigation Items accurately mapped to page content & purpose
   const smeNavItems = [
     {
+      id: 'quick-actions',
+      path: '/quick-actions',
+      label: 'Quick Actions',
+      tooltip: 'Shortcuts to common tasks',
+      icon: <LayoutGrid className="w-5 h-5" />
+    },
+    {
       id: 'dashboard',
       path: '/',
       label: 'SME Analytics Dashboard',
@@ -171,6 +179,13 @@ export default function Sidebar({
 
   const bankerNavItems = [
     {
+      id: 'banker-quick-actions',
+      path: '/quick-actions',
+      label: 'Quick Actions',
+      tooltip: 'Shortcuts to common tasks',
+      icon: <LayoutGrid className="w-5 h-5" />
+    },
+    {
       id: 'banker-panel',
       path: '/banker',
       label: 'Credit Institution Panel',
@@ -229,6 +244,13 @@ export default function Sidebar({
   ];
 
   const adminNavItems = [
+    {
+      id: 'admin-quick-actions',
+      path: '/quick-actions',
+      label: 'Quick Actions',
+      tooltip: 'Shortcuts to common tasks',
+      icon: <LayoutGrid className="w-5 h-5" />
+    },
     {
       id: 'admin-users',
       path: '/admin/users',

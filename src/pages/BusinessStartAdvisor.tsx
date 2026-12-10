@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../assets/components/u
 import { formatRWF } from '../lib/mockData';
 import { MapPin, Lightbulb, Compass, ArrowRight } from 'lucide-react';
 import { colors } from '../lib/tokens';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 interface TrendData {
   name: string;
@@ -151,7 +152,10 @@ export default function BusinessStartAdvisor() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Business Startup & Location Planner</h2>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+            <BackToQuickActions variant="light" />
+            Business Startup &amp; Location Planner
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Identify profitable industries, analyze rental trends, and estimate startup budget allocations in Kigali.
           </p>

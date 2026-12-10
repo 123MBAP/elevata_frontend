@@ -30,8 +30,7 @@ export default function LoginPage() {
 
   const goHome = (role?: string) => {
     if (role === 'ADMIN') navigate('/admin/users');
-    else if (role === 'FINANCIAL_INSTITUTION') navigate('/banker');
-    else navigate('/');
+    else navigate('/quick-actions');
   };
 
   /** Returns true when the business must pick a category before continuing. */
@@ -61,7 +60,7 @@ export default function LoginPage() {
     try {
       await apiRequest('/business/profile', { method: 'PUT', body: JSON.stringify({ businessType: chosenType, businessSubTypes: chosenSubTypes }) });
       invalidateCategoryCache();
-      navigate('/');
+      navigate('/quick-actions');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your business category.');
     } finally {

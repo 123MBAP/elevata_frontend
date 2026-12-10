@@ -79,6 +79,7 @@ import { StatusBadge } from '../assets/components/ui';
 import { colors } from '../lib/tokens';
 import { CREDIT_HISTORY_OPTIONS } from '../lib/opportunityOptions';
 import MatchingInProgress from '../assets/components/MatchingInProgress';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 type OpportunityType = 'loan' | 'grant' | 'fintech' | 'insurance' | 'training' | 'guarantee' | 'savings' | 'other';
 
@@ -322,6 +323,7 @@ export default function OpportunityPublisher() {
           onCancel={() => {
             setEditingOpportunity(null);
             setViewMode('dashboard');
+            navigate('/quick-actions');
           }}
           onPublish={async (data) => {
             try {
@@ -361,6 +363,7 @@ export default function OpportunityPublisher() {
       {/* ===== Title bar (EBM style) ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Megaphone className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Opportunity Publisher</h1>

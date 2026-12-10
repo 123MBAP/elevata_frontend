@@ -35,6 +35,7 @@ import {
   pendingTotal,
   paymentStatusOf
 } from '../lib/repayments';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 // Keeps the old 5M fallback for loans with no amount on record.
 const getLoanTerms = (app: Application) => {
@@ -214,6 +215,7 @@ export default function SmeRepayments() {
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Coins className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">My loan repayments</h1>

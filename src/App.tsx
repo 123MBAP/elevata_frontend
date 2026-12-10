@@ -28,6 +28,7 @@ import BankerRepaymentsLedger from './pages/BankerRepaymentsLedger';
 import SmeApplications from './pages/SmeApplications';
 import SmeRepayments from './pages/SmeRepayments';
 import Home from './pages/Home';
+import QuickActions from './pages/QuickActions';
 import TermsPage from './pages/TermsPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 
@@ -54,6 +55,7 @@ function App() {
               <Route path="/pilot-restricted" element={<PilotRestrictedPage />} />
               <Route path="/" element={<MainLayout />}>
                 <Route index element={<SmeDashboard />} />
+                <Route path="quick-actions" element={<QuickActions />} />
                 <Route path="profile" element={<BusinessProfilePage />} />
                 <Route path="opportunity-hub" element={<OpportunityHub />} />
                 <Route path="my-applications" element={<SmeApplications />} />

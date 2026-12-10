@@ -71,6 +71,7 @@ import {
 import ProjectsWorkspace from '../assets/components/ProjectsWorkspace';
 import ProjectLinkPicker from '../assets/components/ProjectLinkPicker';
 import { useProjects, type ProjectLink } from '../lib/projectsApi';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export const UNIT_SELECT_OPTIONS = [
   { value: 'pcs', label: 'pcs (Pieces)' },
@@ -221,13 +222,22 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   useEffect(() => {
     if (urlTab) {
       const resolvedTab = urlTab === 'expenses' ? 'cash_out' : (urlTab as ActivityTab);
-      if (['sales', 'purchases', 'cash_in', 'cash_out', 'other'].includes(resolvedTab)) {
+      if (['sales', 'purchases', 'cash_in', 'cash_out', 'projects', 'other'].includes(resolvedTab)) {
         setActiveTab(resolvedTab);
       }
     } else if (defaultTab) {
       setActiveTab(defaultTab === 'expenses' ? 'cash_out' : defaultTab);
     }
   }, [urlTab, defaultTab]);
+
+  // Quick Actions deep link: /activities?action=add-product opens the product modal once.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'add-product') return;
+    setIsCreateModalOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('action');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleSelectTab = (tabId: ActivityTab) => {
     setActiveTab(tabId);
@@ -1561,6 +1571,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 {/* Title bar */}
                 <div className="flex flex-col items-stretch bg-brand-strong text-white lg:flex-row">
                   <div className="flex flex-1 items-center gap-3 px-5 py-4">
+                    <BackToQuickActions />
                     <span className="flex size-10 shrink-0 items-center justify-center bg-white/15 [&_svg]:size-5">{activeTabConfig?.icon}</span>
                     <div className="min-w-0">
                       <h2 className="truncate text-lg font-bold !text-white sm:text-xl">

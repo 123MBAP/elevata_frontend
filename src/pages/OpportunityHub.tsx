@@ -48,6 +48,7 @@ import FormattedText from '../assets/components/ui/FormattedText';
 import VirtualTrainingAttendeeModal from '../assets/components/VirtualTrainingAttendeeModal';
 import { colors } from '../lib/tokens';
 import { CREDIT_HISTORY_OPTIONS } from '../lib/opportunityOptions';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 const getDocIcon = (docName: string, className = "w-4 h-4") => {
   const lower = docName.toLowerCase();
@@ -520,6 +521,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
       {/* ===== Title bar ===== */}
       <div className="cell-panel flex flex-col items-stretch !border-brand-strong sm:flex-row">
         <div className="flex flex-1 items-center gap-3 bg-brand-strong px-5 py-4 text-white">
+          <BackToQuickActions />
           <Target className="h-6 w-6 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl font-bold !text-white">Opportunity hub</h1>

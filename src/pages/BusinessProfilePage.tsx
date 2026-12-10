@@ -45,6 +45,7 @@ import { Input } from '../assets/components/ui/input';
 import { buildBalanceSheet, suggestedLife, valueEquipment } from '../lib/balanceSheet';
 import { toLocalInputDate } from '../lib/ledgerClassification';
 import { maintenanceByEquipment, nextServiceDue } from '../lib/maintenance';
+import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export interface EquipmentItem {
   id: string;
@@ -736,6 +737,7 @@ export default function BusinessProfilePage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
               <div>
                 <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading flex items-center gap-2">
+                  <BackToQuickActions variant="light" />
                   <ShieldCheck className="w-5 h-5 text-brand" />
                   <span>System Administration Credentials & Governance</span>
                 </h2>
@@ -825,6 +827,7 @@ export default function BusinessProfilePage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-line">
               <div>
                 <h2 className="text-xl sm:text-2xl font-normal text-ink font-heading flex items-center gap-2">
+                  <BackToQuickActions variant="light" />
                   <Building2 className="w-5 h-5 text-brand" />
                   <span>Financial Institution Accreditation & Profile</span>
                 </h2>
@@ -1008,6 +1011,7 @@ export default function BusinessProfilePage() {
                 {/* Title bar */}
                 <div className="flex flex-col items-stretch bg-brand-strong text-white lg:flex-row">
                   <div className="flex flex-1 items-center gap-3 px-5 py-4">
+                    <BackToQuickActions />
                     <span className="flex size-10 shrink-0 items-center justify-center bg-white/15 [&_svg]:size-5">
                       {tabsConfig.find((t) => t.id === activeTab)?.icon}
                     </span>
