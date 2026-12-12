@@ -1131,8 +1131,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       status: otherStatus,
       moneyInvolved: amt > 0,
       amount: amt > 0 ? amt : undefined,
-      paymentStatus: amt > 0 ? otherPaymentStatus : 'N/A',
-      paymentMethod: amt > 0 ? otherPaymentMethod : undefined,
+      // Internal projects carry a budget, not a payment.
+      paymentStatus: 'N/A',
+      paymentMethod: undefined,
       category: otherCategory.trim() || 'Milestone'
       });
     } catch (err) {
@@ -1338,8 +1339,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     { id: 'purchases' as ActivityTab, label: template.journals.purchases.label, plain: 'Purchases', icon: <Truck className="w-4 h-4" />, count: purchasesList.length, color: 'text-brand' },
     { id: 'cash_in' as ActivityTab, label: template.journals.cash_in.label, plain: 'Cash in', icon: <ArrowDownLeft className="w-4 h-4" />, count: cashInsList.length, color: 'text-teal-600' },
     { id: 'cash_out' as ActivityTab, label: template.journals.cash_out.label, plain: 'Cash out', icon: <ArrowUpRight className="w-4 h-4" />, count: cashOutsCombined.length, color: 'text-amber-600' },
-    { id: 'projects' as ActivityTab, label: 'Projects & Milestones', plain: 'Projects', icon: <Briefcase className="w-4 h-4" />, count: openProjects.length, color: 'text-indigo-600' },
-    { id: 'other' as ActivityTab, label: template.journals.other.label, plain: 'General journal', icon: <NotebookPen className="w-4 h-4" />, count: otherList.length, color: 'text-purple-600' }
+    { id: 'projects' as ActivityTab, label: 'Client projects', plain: 'Projects', icon: <Briefcase className="w-4 h-4" />, count: openProjects.length, color: 'text-indigo-600' },
+    { id: 'other' as ActivityTab, label: 'Internal projects', plain: 'Internal projects', icon: <NotebookPen className="w-4 h-4" />, count: otherList.length, color: 'text-purple-600' }
   ].filter((tab) => tab.id === 'projects' || template.journals[tab.id as Exclude<ActivityTab, 'projects'>]?.enabled !== false || tab.id === activeTab);
 
   /** The everyday word under a sector-specific journal name, e.g. "Harvest Sales" → "Sales". Hidden when the name already says it. */
@@ -1511,7 +1512,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         {activeTab === 'purchases' && 'Record a purchase or stock intake'}
                         {activeTab === 'cash_in' && 'Record money received or a capital receipt'}
                         {activeTab === 'cash_out' && 'Record money paid out or an expense voucher'}
-                        {activeTab === 'other' && 'Record a milestone or general activity'}
+                        {activeTab === 'other' && 'Record an internal project or milestone'}
                         {activeTab === 'projects' && 'Track client projects, budgets and milestones'}
                       </p>
                     </div>
@@ -2974,7 +2975,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             <div className="border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
               Working on a job for a client? Record it under{' '}
               <button type="button" onClick={() => setActiveTab('projects')} className="font-semibold underline">
-                Projects &amp; Milestones
+                Client projects
               </button>{' '}
               instead: total amount, advance, milestones and each installment until it is fully paid.
             </div>
@@ -3067,8 +3068,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 className="accounting-textarea w-full"
               />
             </div>
-
-            {renderTransactionPanel()}
 
             {/* Bottom Actions Bar */}
             <div className="ebm-totalbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

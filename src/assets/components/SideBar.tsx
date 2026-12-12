@@ -100,7 +100,7 @@ export default function Sidebar({
     { id: 'purchases', label: 'Purchases Book', path: '/activities?tab=purchases', icon: <Truck className="w-3.5 h-3.5" /> },
     { id: 'cash_in', label: 'Cash In Journal', path: '/activities?tab=cash_in', icon: <ArrowDownLeft className="w-3.5 h-3.5" /> },
     { id: 'cash_out', label: 'Cash Out & OPEX', path: '/activities?tab=cash_out', icon: <ArrowUpRight className="w-3.5 h-3.5" /> },
-    { id: 'other', label: 'General Journal', path: '/activities?tab=other', icon: <NotebookPen className="w-3.5 h-3.5" /> }
+    { id: 'other', label: 'Internal projects', path: '/activities?tab=other', icon: <NotebookPen className="w-3.5 h-3.5" /> }
   ];
 
   // Navigation Items accurately mapped to page content & purpose
