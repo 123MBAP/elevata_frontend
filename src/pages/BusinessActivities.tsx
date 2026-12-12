@@ -239,6 +239,18 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  // Keep the selected journal tab in view when the tab row scrolls sideways (phones).
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const tab = document.querySelector<HTMLElement>(`[data-activity-tab="${activeTab}"]`);
+      const row = tab?.parentElement;
+      if (!tab || !row) return;
+      const offset = tab.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      row.scrollTo({ left: row.scrollLeft + offset - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab]);
+
   const handleSelectTab = (tabId: ActivityTab) => {
     setActiveTab(tabId);
     setSearchParams({ tab: tabId }, { replace: true });
@@ -1615,29 +1627,40 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   </div>
                 </div>
 
-                {/* Journal tabs as cells */}
-                <div className="no-scrollbar grid grid-flow-col overflow-x-auto border-b border-slate-400 bg-white">
+                {/* Journal tabs: folder tabs on a grey track; the selected one is white and joins the form below */}
+                <div role="tablist" aria-label="Journals" className="no-scrollbar flex gap-1.5 overflow-x-auto border-b-2 border-brand bg-slate-100 px-2 pt-2 sm:px-3">
                   {tabsConfig.map((tab) => {
                     const isActive = activeTab === tab.id;
                     return (
                       <button
                         key={tab.id}
                         type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        data-activity-tab={tab.id}
                         onClick={() => handleSelectTab(tab.id)}
-                        className={`flex min-h-12 items-center justify-center gap-2 whitespace-nowrap border-r border-slate-300 px-4 text-sm font-semibold transition last:border-r-0 ${
-                          isActive ? 'bg-brand text-white' : 'text-slate-700 hover:bg-brand-soft hover:text-brand-strong'
+                        className={`relative -mb-[2px] flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-2 border-b-0 px-3 text-sm transition sm:px-4 ${
+                          isActive
+                            ? 'z-10 border-brand bg-white font-bold text-brand-strong shadow-[inset_0_4px_0_0_#2998d6]'
+                            : 'border-transparent bg-slate-200/80 font-semibold text-slate-600 hover:bg-white hover:text-brand-strong'
                         }`}
                       >
-                        <span className={isActive ? 'text-white' : 'text-brand'}>{tab.icon}</span>
+                        <span
+                          className={`flex size-7 shrink-0 items-center justify-center rounded-md ${
+                            isActive ? 'bg-brand text-white' : 'text-slate-500'
+                          }`}
+                        >
+                          {tab.icon}
+                        </span>
                         <span className="flex flex-col items-start leading-tight">
                           {tab.label}
                           {plainName(tab) && (
-                            <span className={`text-xs font-medium ${isActive ? 'text-white/80' : 'text-slate-500'}`}>{plainName(tab)}</span>
+                            <span className={`text-xs font-medium ${isActive ? 'text-brand' : 'text-slate-500'}`}>{plainName(tab)}</span>
                           )}
                         </span>
                         <span
-                          className={`min-w-[1.5rem] px-1.5 py-0.5 text-center font-mono text-xs font-bold ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                          className={`min-w-[1.5rem] rounded px-1.5 py-0.5 text-center font-mono text-xs font-bold ${
+                            isActive ? 'bg-brand text-white' : 'bg-white text-slate-600'
                           }`}
                         >
                           {tab.count}
