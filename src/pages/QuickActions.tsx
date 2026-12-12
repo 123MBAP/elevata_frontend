@@ -18,6 +18,8 @@ import {
   Coins,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useApp } from '../context/AppContext';
+import { useBusinessTemplate, type CategoryTemplate } from '../lib/categoryTemplate';
 
 /** Card backgrounds: a coloured gradient per action, white icon and label on top. */
 const tones = {
@@ -40,38 +42,37 @@ type QuickAction = {
 
 type ActionGroup = { title: string; actions: QuickAction[] };
 
-const smeGroups: ActionGroup[] = [
+/**
+ * SME cards follow the business category, like Business Activities does:
+ * journals the category turns off are hidden, and names come from its template
+ * (e.g. "Harvest Sales", "Client Invoices", "Add menu items").
+ */
+const buildSmeGroups = (template: CategoryTemplate): ActionGroup[] => [
   {
     title: 'Record your business activity',
     actions: [
       {
         id: 'add-product',
-        label: 'Add products',
+        label: `Add ${template.terms.products.toLowerCase()}`,
         path: '/activities?tab=sales&action=add-product',
         icon: PackagePlus,
         tone: 'brand',
       },
-      {
-        id: 'sales',
-        label: 'Record sales',
-        path: '/activities?tab=sales',
-        icon: ShoppingBag,
-        tone: 'green',
-      },
-      {
-        id: 'purchases',
-        label: 'Purchases',
-        path: '/activities?tab=purchases',
-        icon: Truck,
-        tone: 'amber',
-      },
-      {
-        id: 'expenses',
-        label: 'Expenses',
-        path: '/activities?tab=cash_out',
-        icon: ArrowUpRight,
-        tone: 'rose',
-      },
+      ...(
+        [
+          { key: 'sales', icon: ShoppingBag, tone: 'green' },
+          { key: 'purchases', icon: Truck, tone: 'amber' },
+          { key: 'cash_out', icon: ArrowUpRight, tone: 'rose' },
+        ] as const
+      )
+        .filter(({ key }) => template.journals[key]?.enabled !== false)
+        .map(({ key, icon, tone }) => ({
+          id: key,
+          label: template.journals[key].label,
+          path: `/activities?tab=${key}`,
+          icon,
+          tone,
+        })),
       {
         id: 'projects',
         label: 'Projects & milestones',
@@ -179,9 +180,11 @@ const institutionGroups: ActionGroup[] = [
 export default function QuickActions() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { activeSme } = useApp();
+  const { template } = useBusinessTemplate(activeSme?.businessType, activeSme?.businessSubType);
 
   const isInstitution = user?.role === 'FINANCIAL_INSTITUTION' || user?.role === 'ADMIN';
-  const groups = isInstitution ? institutionGroups : smeGroups;
+  const groups = isInstitution ? institutionGroups : buildSmeGroups(template);
 
   return (
     <div className="space-y-5 pb-12">
