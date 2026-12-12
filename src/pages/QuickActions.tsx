@@ -75,7 +75,7 @@ const buildSmeGroups = (template: CategoryTemplate): ActionGroup[] => [
         })),
       {
         id: 'projects',
-        label: 'Projects & milestones',
+        label: 'Client projects',
         path: '/activities?tab=projects',
         icon: Briefcase,
         tone: 'indigo',
