@@ -64,8 +64,6 @@ import {
   NotebookPen,
   CheckCircle,
   AlertCircle,
-  Bell,
-  Users,
   Briefcase
 } from 'lucide-react';
 import ProjectsWorkspace from '../assets/components/ProjectsWorkspace';
@@ -150,22 +148,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // Modals & UI View States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
-  const [showAttentionBanner, setShowAttentionBanner] = useState(true);
   const [showLedgerView, setShowLedgerView] = useState(true);
   const [showKeypadModal, setShowKeypadModal] = useState(false);
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>('default');
-
-  // Check notification permission on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setNotificationPermission(Notification.permission);
-      if (Notification.permission === 'granted') {
-        setShowAttentionBanner(false);
-      }
-    } else {
-      setNotificationPermission('unsupported');
-    }
-  }, []);
 
   const sendDesktopNotification = (title: string, body: string) => {
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
@@ -180,30 +164,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     }
   };
 
-  const handleEnableNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      showError('Desktop notifications are not supported by this browser.');
-      return;
-    }
-
-    try {
-      const permission = await Notification.requestPermission();
-      setNotificationPermission(permission);
-
-      if (permission === 'granted') {
-        sendDesktopNotification(
-          'Elevata 360 • Notifications Enabled',
-          'You will now receive instant desktop alerts for sales, restock, and accounting transactions.'
-        );
-        showToast('Desktop notifications enabled successfully!');
-        setShowAttentionBanner(false);
-      } else if (permission === 'denied') {
-        showError('Desktop notifications were blocked in browser settings.');
-      }
-    } catch (err) {
-      console.error('Failed to request notification permission:', err);
-    }
-  };
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -1515,52 +1475,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
           {toastMessage.type === 'error' ? <AlertCircle className="w-4 h-4 text-rose-200" /> : <CheckCircle className="w-4 h-4 text-emerald-200" />}
           <span className="font-medium">{toastMessage.text}</span>
         </motion.div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 1. TOP ATTENTION NOTIFICATION BANNER (Functional Desktop Notifications) */}
-      {/* ========================================================================= */}
-      {showAttentionBanner && notificationPermission !== 'granted' && (
-        <div className="flex items-center justify-between border border-warning bg-warning px-3.5 py-2 text-white sm:px-4">
-          <div
-            onClick={handleEnableNotifications}
-            className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-95 select-none transition-opacity"
-            title="Click to allow desktop notifications"
-          >
-            <Bell className="w-4 h-4 shrink-0 text-white animate-pulse" />
-            <span className="font-bold">Attention!</span>
-            <span>Click to allow displaying of desktop notifications.</span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleEnableNotifications();
-              }}
-              className="ml-1 border border-white/40 bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white transition-colors hover:bg-white/30 sm:ml-2"
-            >
-              Allow Notifications
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAttentionBanner(false)}
-              className="rounded-full p-1 text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
-              aria-label="Dismiss banner"
-              title="Dismiss notification prompt"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowLedgerView(!showLedgerView)}
-              title="Toggle Ledger Journal"
-              className="hidden h-7 w-7 items-center justify-center bg-brand text-white transition-colors hover:bg-brand-hover sm:flex"
-            >
-              <Users className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
       )}
 
       {/* ========================================================================= */}
