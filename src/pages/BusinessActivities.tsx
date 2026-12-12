@@ -1628,7 +1628,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 </div>
 
                 {/* Journal tabs: folder tabs on a grey track; the selected one is white and joins the form below */}
-                <div role="tablist" aria-label="Journals" className="no-scrollbar flex gap-1.5 overflow-x-auto border-b-2 border-brand bg-slate-100 px-2 pt-2 sm:px-3">
+                <div role="tablist" aria-label="Journals" className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-white/15 bg-brand-strong px-2 pt-2 sm:px-3">
                   {tabsConfig.map((tab) => {
                     const isActive = activeTab === tab.id;
                     return (
@@ -1639,15 +1639,15 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         aria-selected={isActive}
                         data-activity-tab={tab.id}
                         onClick={() => handleSelectTab(tab.id)}
-                        className={`relative -mb-[2px] flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-2 border-b-0 px-3 text-sm transition sm:px-4 ${
+                        className={`relative flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-2 border-b-0 px-3 text-sm transition sm:px-4 ${
                           isActive
-                            ? 'z-10 border-brand bg-white font-bold text-brand-strong shadow-[inset_0_4px_0_0_#2998d6]'
-                            : 'border-transparent bg-slate-200/80 font-semibold text-slate-600 hover:bg-white hover:text-brand-strong'
+                            ? 'z-10 border-white bg-white font-bold text-brand-strong shadow-[inset_0_4px_0_0_#2998d6]'
+                            : 'border-transparent bg-white/10 font-semibold text-white/90 hover:bg-white/20 hover:text-white'
                         }`}
                       >
                         <span
                           className={`flex size-7 shrink-0 items-center justify-center rounded-md ${
-                            isActive ? 'bg-brand text-white' : 'text-slate-500'
+                            isActive ? 'bg-brand text-white' : 'text-white/70'
                           }`}
                         >
                           {tab.icon}
@@ -1655,12 +1655,12 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                         <span className="flex flex-col items-start leading-tight">
                           {tab.label}
                           {plainName(tab) && (
-                            <span className={`text-xs font-medium ${isActive ? 'text-brand' : 'text-slate-500'}`}>{plainName(tab)}</span>
+                            <span className={`text-xs font-medium ${isActive ? 'text-brand' : 'text-white/60'}`}>{plainName(tab)}</span>
                           )}
                         </span>
                         <span
                           className={`min-w-[1.5rem] rounded px-1.5 py-0.5 text-center font-mono text-xs font-bold ${
-                            isActive ? 'bg-brand text-white' : 'bg-white text-slate-600'
+                            isActive ? 'bg-brand text-white' : 'bg-white/15 text-white'
                           }`}
                         >
                           {tab.count}
