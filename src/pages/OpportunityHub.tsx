@@ -44,7 +44,7 @@ import {
   History,
   Target
 } from 'lucide-react';
-import FormattedText from '../assets/components/ui/FormattedText';
+import FormattedText, { stripFormattedText } from '../assets/components/ui/FormattedText';
 import VirtualTrainingAttendeeModal from '../assets/components/VirtualTrainingAttendeeModal';
 import { colors } from '../lib/tokens';
 import { CREDIT_HISTORY_OPTIONS } from '../lib/opportunityOptions';
@@ -486,7 +486,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
       const matchSearch =
         opp.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         opp.institution.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        opp.description.toLowerCase().includes(searchTerm.toLowerCase());
+        stripFormattedText(opp.description).toLowerCase().includes(searchTerm.toLowerCase());
       const matchCat = categoryFilter === 'All' || opp.category === categoryFilter;
       const matchSector =
         sectorFilter === 'All' ||
@@ -637,7 +637,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
               <p className="flex items-center gap-1.5 text-sm text-slate-600">
                 <Building2 className="h-4 w-4 text-brand" /> {recommendedOpp.institution} · {recommendedOpp.category}
               </p>
-              <p className="line-clamp-2 text-sm text-body">{recommendedOpp.description}</p>
+              <p className="line-clamp-2 text-sm text-body">{stripFormattedText(recommendedOpp.description)}</p>
               <div className="border-l-4 border-l-success bg-success-soft px-3 py-2 text-sm text-success-ink">
                 <div className="font-semibold">Why you match</div>
                 <ul className="list-disc pl-5">
@@ -775,7 +775,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         <p className="flex items-center gap-1 text-xs font-semibold text-slate-600">
                           <Building2 className="h-3.5 w-3.5 text-brand" /> <span className="truncate">{opp.institution}</span>
                         </p>
-                        <p className="line-clamp-2 text-sm text-slate-600">{opp.description}</p>
+                        <p className="line-clamp-2 text-sm text-slate-600">{stripFormattedText(opp.description)}</p>
                       </div>
 
                       <div className="grid grid-cols-3 border-t border-slate-300 text-sm">
@@ -832,7 +832,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                         <td className="text-center font-mono text-slate-500">{idx + 1}</td>
                         <td className="max-w-sm">
                           <div className="font-semibold">{opp.title}</div>
-                          <div className="line-clamp-1 text-xs text-slate-500">{opp.description}</div>
+                          <div className="line-clamp-1 text-xs text-slate-500">{stripFormattedText(opp.description)}</div>
                         </td>
                         <td className="whitespace-nowrap">
                           <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5 text-brand" /> {opp.institution}</span>
@@ -995,7 +995,7 @@ export default function OpportunityHub({ initialTab }: OpportunityHubProps = {})
                       </div>
                       <div className="flex-1 space-y-1.5 px-4 py-3">
                         <h3 className="font-bold leading-snug text-ink">{tr.title}</h3>
-                        <p className="line-clamp-2 text-sm text-slate-600">{tr.description}</p>
+                        <p className="line-clamp-2 text-sm text-slate-600">{stripFormattedText(tr.description)}</p>
                         {tr.opportunityTitle && (
                           <p className="flex items-center gap-1 text-xs font-semibold text-brand-strong">
                             <ShieldCheck className="h-3.5 w-3.5" /> Helps you qualify for: {tr.opportunityTitle}
