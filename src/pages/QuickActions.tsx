@@ -187,37 +187,37 @@ export default function QuickActions() {
   const groups = isInstitution ? institutionGroups : buildSmeGroups(template);
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="space-y-4 pb-12 sm:space-y-5">
       {/* Title */}
-      <div className="flex items-center gap-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-          <LayoutGrid className="h-6 w-6" />
+      <div className="flex items-center gap-3 sm:gap-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand sm:size-12">
+          <LayoutGrid className="size-5 sm:size-6" />
         </span>
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-ink sm:text-2xl">Quick actions</h1>
-          <p className="mt-1 font-heading text-lg font-semibold tracking-tight text-ink sm:text-xl">What would you like to do today?</p>
+          <p className="mt-0.5 font-heading text-base font-semibold tracking-tight text-ink sm:mt-1 sm:text-xl">What would you like to do today?</p>
         </div>
       </div>
 
       {/* Action cards, grouped */}
       {groups.map((group) => (
-        <section key={group.title} className="space-y-3">
-          <h2 className="text-base font-bold text-ink sm:text-lg">{group.title}</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <section key={group.title} className="space-y-2 sm:space-y-3">
+          <h2 className="text-sm font-bold text-ink sm:text-lg">{group.title}</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {group.actions.map(({ id, label, path, icon: Icon, tone }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => navigate(path)}
-                className={`group relative flex min-h-40 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-br p-5 text-center text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60 ${tones[tone]}`}
+                className={`group relative flex min-h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-br p-3 sm:min-h-40 sm:gap-4 sm:rounded-2xl sm:p-5 text-center text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60 ${tones[tone]}`}
               >
                 {/* Soft light circles for depth */}
                 <span className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-white/10" />
                 <span className="pointer-events-none absolute -bottom-10 -left-6 size-28 rounded-full bg-white/10" />
-                <span className="relative flex size-16 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 transition duration-200 group-hover:scale-110 group-hover:bg-white/25">
-                  <Icon className="size-8" />
+                <span className="relative flex size-11 items-center justify-center rounded-xl bg-white/20 sm:size-16 sm:rounded-2xl ring-1 ring-white/30 transition duration-200 group-hover:scale-110 group-hover:bg-white/25">
+                  <Icon className="size-6 sm:size-8" />
                 </span>
-                <span className="relative text-sm font-semibold !text-white sm:text-base">{label}</span>
+                <span className="relative text-[13px] font-semibold leading-tight !text-white sm:text-base">{label}</span>
               </button>
             ))}
           </div>
