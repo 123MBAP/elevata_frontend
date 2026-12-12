@@ -1592,12 +1592,13 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                           <span className="ml-1.5 text-base font-medium text-white/75">({plainName(activeTabConfig)})</span>
                         )}
                       </h2>
-                      <p className="truncate text-sm text-white/80">
+                      <p className="min-h-5 truncate text-sm text-white/80">
                         {activeTab === 'sales' && 'Record a sale or customer invoice'}
                         {activeTab === 'purchases' && 'Record a purchase or stock intake'}
                         {activeTab === 'cash_in' && 'Record money received or a capital receipt'}
                         {activeTab === 'cash_out' && 'Record money paid out or an expense voucher'}
                         {activeTab === 'other' && 'Record a milestone or general activity'}
+                        {activeTab === 'projects' && 'Track client projects, budgets and milestones'}
                       </p>
                     </div>
                   </div>
