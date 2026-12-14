@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Fragment, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import JobCardForm from '../assets/components/JobCardForm';
 import { formatRWF, ProductItem, Sale, PurchaseTransaction, CashInTransaction, CashOutTransaction, OtherActivity } from '../lib/mockData';
 import { CASH_IN_REASONS, CASH_OUT_CATEGORIES, isCreditPayment, toLocalInputDate } from '../lib/ledgerClassification';
 import { useBusinessTemplate, unitLabel } from '../lib/categoryTemplate';
@@ -33,7 +34,6 @@ import EditProductModal from '../assets/components/EditProductModal';
 import ContactSearch from '../assets/components/ContactSearch';
 import SaleModelFields from '../assets/components/SaleModelFields';
 import {
-  LINE_TYPES,
   buildSaleDetails,
   emptySaleDetails,
   rentalDays,
@@ -300,10 +300,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const saleTotal = saleItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
 
   // ---- Revenue-model helpers for the sale form ----
-  const jobSubtotal = (type: LineType) =>
-    saleItems
-      .filter((item) => (item.lineType || (item.productId ? 'part' : 'labour')) === type)
-      .reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
   const rentDays = revenueModel === 'rental' ? rentalDays(saleDetails.startDate, saleDetails.endDate) : 0;
   const PERIOD_DAYS: Record<string, number> = { day: 1, week: 7, month: 30 };
   const applyRentalDays = () =>
@@ -1599,7 +1595,19 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             ))}
           </datalist>
         )}
-        {activeTab === 'sales' && (
+        {activeTab === 'sales' && revenueModel === 'job_card' && (
+          <JobCardForm
+            formId="activity-form-sales"
+            subType={subTypeKey}
+            onSubmittingChange={setIsSubmittingSale}
+            onSaved={(msg) => {
+              showToast(msg);
+              sendDesktopNotification('Job Recorded', msg);
+            }}
+            onError={showError}
+          />
+        )}
+        {activeTab === 'sales' && revenueModel !== 'job_card' && (
           <form id="activity-form-sales" onSubmit={handleRecordSale} className="space-y-4">
             <ContactSearch noun={T.customer.toLowerCase()} contacts={savedCustomers} onPick={fillCustomer} />
             <div className="ebm-form" data-title="Customer details">
@@ -1764,18 +1772,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                                 className="accounting-input w-full !h-7 !min-h-7 text-xs"
                               />
                             )}
-                            {revenueModel === 'job_card' && (
-                              <select
-                                value={row.lineType || (row.productId ? 'part' : 'labour')}
-                                onChange={(e) => handleSaleItemChange(row.id, 'lineType', e.target.value)}
-                                aria-label="Line type"
-                                className="accounting-select w-full !h-7 !min-h-7 text-xs"
-                              >
-                                {LINE_TYPES.map((t) => (
-                                  <option key={t.value} value={t.value}>{t.label}</option>
-                                ))}
-                              </select>
-                            )}
                             {revenueModel === 'exchange' && row.productId && (() => {
                               const cost = Number(products.find((p) => p.id === row.productId)?.costPrice || 0);
                               if (!cost) return null;
@@ -1843,12 +1839,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                   </tbody>
                 </table>
               </div>
-              {revenueModel === 'job_card' && (
-                <p className="mt-2 text-xs text-slate-600">
-                  Labour {formatRWF(jobSubtotal('labour'))} · Parts {formatRWF(jobSubtotal('part'))}
-                  {jobSubtotal('other') > 0 && <> · Other {formatRWF(jobSubtotal('other'))}</>}
-                </p>
-              )}
             </div>
 
             {/* Description / Ledger Memo Field */}
