@@ -280,7 +280,7 @@ export const saleHeadline = (sale: Pick<Sale, 'product' | 'details' | 'items'>):
     case 'rental':
       return `${d.assetName || fallback}${d.days ? ` · ${d.days} day${Number(d.days) === 1 ? '' : 's'}` : ''}`;
     case 'job_card':
-      return [d.assetRef, d.workDone].filter(Boolean).join(' — ') || fallback;
+      return [d.workType, d.assetRef, d.workDone].filter(Boolean).join(' — ') || fallback;
     case 'trips':
       return d.origin || d.destination
         ? `${d.origin || '?'} → ${d.destination || '?'}${d.assetName ? ` · ${d.assetName}` : ''}`
@@ -304,6 +304,12 @@ export const saleDetailPairs = (details?: SaleDetails | null): { label: string; 
     .filter((f) => details[f.key] !== undefined && details[f.key] !== null && details[f.key] !== '')
     .map((f) => ({ label: f.label, value: f.type === 'number' ? fmt(details[f.key]) : String(details[f.key]) }));
   if (details.days) pairs.push({ label: 'Days', value: String(details.days) });
+  // Simple job form (repair, maintenance, installation): fields outside the job card config.
+  if (details.model === 'job_card') {
+    if (details.workType) pairs.unshift({ label: 'Work type', value: String(details.workType) });
+    if (details.labour) pairs.push({ label: 'Labour', value: String(details.labour) });
+    if (details.transactionRef) pairs.push({ label: 'Transaction ref', value: String(details.transactionRef) });
+  }
   if (details.assetName) pairs.unshift({ label: assetFieldLabel(details.model, typeof details.subType === 'string' ? details.subType : null) || 'Asset', value: String(details.assetName) });
   return pairs;
 };
