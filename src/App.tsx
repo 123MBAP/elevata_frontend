@@ -20,6 +20,7 @@ import BusinessActivities from './pages/BusinessActivities';
 import BankerApplications from './pages/BankerApplications';
 import AdminUsersPage from './pages/AdminUsersPage';
 import AdminCategoriesPage from './pages/AdminCategoriesPage';
+import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import ElevataBotPage from './pages/ElevataBotPage';
 import BusinessProfilePage from './pages/BusinessProfilePage';
 import SmeTrainingManager from './pages/SmeTrainingManager';
@@ -90,6 +91,7 @@ function App() {
                 <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
                   <Route path="admin/users" element={<AdminUsersPage />} />
                   <Route path="admin/categories" element={<AdminCategoriesPage />} />
+                  <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
                 </Route>
               </Route>
             </Route>

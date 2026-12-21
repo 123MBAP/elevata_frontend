@@ -259,6 +259,13 @@ export default function Sidebar({
       icon: <Users className="w-5 h-5" />
     },
     {
+      id: 'admin-analytics',
+      path: '/admin/analytics',
+      label: 'System Usage & Rankings',
+      tooltip: 'SME usage, opportunities, loans & institution rankings',
+      icon: <Activity className="w-5 h-5" />
+    },
+    {
       id: 'admin-categories',
       path: '/admin/categories',
       label: 'Business Sectors & Master Data',
