@@ -17,6 +17,7 @@ import SmeMonitoring from './pages/SmeMonitoring';
 import OpportunityPublisher from './pages/OpportunityPublisher';
 import OpportunityHub from './pages/OpportunityHub';
 import BusinessActivities from './pages/BusinessActivities';
+import BusinessStock from './pages/BusinessStock';
 import BankerApplications from './pages/BankerApplications';
 import AdminUsersPage from './pages/AdminUsersPage';
 import AdminCategoriesPage from './pages/AdminCategoriesPage';
@@ -69,6 +70,7 @@ function App() {
                 <Route path="business-activities" element={<BusinessActivities />} />
                 <Route path="sales" element={<BusinessActivities defaultTab="sales" />} />
                 <Route path="expenses" element={<BusinessActivities defaultTab="cash_out" />} />
+                <Route path="stock" element={<BusinessStock />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="advisor" element={<SmeAdvisor />} />
                 <Route path="tech-advisor" element={<TechAdvisor />} />

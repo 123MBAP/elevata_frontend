@@ -31,7 +31,8 @@ import {
   LogOut,
   MessageSquare,
   Building2,
-  Coins
+  Coins,
+  Warehouse
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -125,6 +126,13 @@ export default function Sidebar({
       label: 'Business Activities & Ledger',
       tooltip: 'Accounting Books & Audit Ledger',
       icon: <BookOpen className="w-5 h-5" />
+    },
+    {
+      id: 'stock',
+      path: '/stock',
+      label: 'Business Stock',
+      tooltip: 'Products & Quantities in Stock',
+      icon: <Warehouse className="w-5 h-5" />
     },
     {
       id: 'opportunities',
