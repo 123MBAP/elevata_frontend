@@ -244,7 +244,7 @@ interface AppContextType {
   loanSimulation: LoanSimulation;
   setLoanSimulation: React.Dispatch<React.SetStateAction<LoanSimulation>>;
   addSale: (smeId: string, product: string, quantity: number, price: number, customer: string) => void;
-  deleteSale: (smeId: string, saleId: number | string) => void;
+  deleteSale: (smeId: string, saleId: number | string) => Promise<void>;
   addInventoryItem: (smeId: string, name: string, category: string, quantity: number, price: number, supplier: string) => void;
   deleteInventoryItem: (smeId: string, itemId: string) => void;
   addExpense: (smeId: string, description: string, category: string, amount: number) => Promise<void>;
@@ -738,6 +738,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (typeof saleId === 'string' && !saleId.startsWith('sale-')) {
       await apiRequest(`/sales/${saleId}`, { method: 'DELETE' });
     }
+    await refreshProducts();
     setSmes(prev => prev.map(sme => {
       if (sme.id === smeId) {
         const saleToDelete = sme.sales.find(s => s.id === saleId);
@@ -1011,8 +1012,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const deletePurchase = async (_smeId: string, purchaseId: string | number) => {
     if (typeof purchaseId === 'string' && !purchaseId.startsWith('purch-')) {
-      await apiRequest(`/inventory/stock-intake/${purchaseId}`, { method: 'DELETE' }).catch(() => {});
+      await apiRequest(`/inventory/stock-intake/${purchaseId}`, { method: 'DELETE' });
     }
+    await refreshProducts();
     await refreshBusinessData();
   };
 

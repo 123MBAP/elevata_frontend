@@ -1345,12 +1345,22 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     return tab.label.toLowerCase().includes(first) ? null : tab.plain;
   };
 
-  const handleDeleteActivity = (item: typeof allActivities[0]) => {
+  const handleDeleteActivity = async (item: typeof allActivities[0]) => {
     if (!window.confirm(`Delete activity record "${item.title}"?`)) return;
     if (item.id.startsWith('sale-')) {
-      deleteSale(activeSme.id, item.originalId);
+      try {
+        await deleteSale(activeSme.id, item.originalId);
+      } catch (err) {
+        showError(errorText(err, 'Could not delete this sale.'));
+        return;
+      }
     } else if (item.id.startsWith('purch-')) {
-      deletePurchase(activeSme.id, item.originalId);
+      try {
+        await deletePurchase(activeSme.id, item.originalId);
+      } catch (err) {
+        showError(errorText(err, 'Could not delete this purchase.'));
+        return;
+      }
     } else if (item.id.startsWith('exp-')) {
       deleteExpense(activeSme.id, item.originalId as number);
     } else if (item.id.startsWith('cashin-')) {
