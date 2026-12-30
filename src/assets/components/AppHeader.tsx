@@ -18,9 +18,9 @@ export default function AppHeader({ showBack }: { showBack: boolean }) {
           to="/quick-actions"
           title="Back to quick actions"
           aria-label="Back to quick actions"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-ink transition hover:bg-surface md:hidden"
+          className="-ml-2 flex h-full w-12 shrink-0 items-center justify-center bg-brand text-white transition hover:bg-brand-strong sm:-ml-4 md:hidden"
         >
-          <ArrowLeft className="size-6" />
+          <ArrowLeft className="size-7" />
         </Link>
       )}
       <Link to="/quick-actions" className="flex shrink-0 items-center gap-2">

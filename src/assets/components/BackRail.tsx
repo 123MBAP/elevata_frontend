@@ -9,9 +9,9 @@ export default function BackRail() {
         to="/quick-actions"
         title="Back to quick actions"
         aria-label="Back to quick actions"
-        className="flex size-10 items-center justify-center rounded-lg text-white transition hover:bg-white hover:text-brand-strong"
+        className="flex h-32 w-11 items-center justify-center rounded-lg bg-brand text-white transition hover:bg-white hover:text-brand-strong"
       >
-        <ArrowLeft className="size-6" />
+        <ArrowLeft className="size-7" />
       </Link>
     </aside>
   );

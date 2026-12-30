@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Edit3 } from 'lucide-react';
 import ProductFormModal from './ProductFormModal';
 import { ProductItem, MeasurementUnit } from '../../lib/mockData';
-import { UNIT_OPTIONS, CATEGORY_OPTIONS, DEFAULT_CATEGORY } from './CreateProductModal';
+import { DEFAULT_CATEGORY } from '../../lib/productOptions';
 
 interface EditProductModalProps {
   isOpen: boolean;
@@ -90,8 +90,6 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit }:
       savingLabel="Saving…"
       values={{ name, description, unit, unitPrice, costPrice, stockQuantity, reorderLevel, category }}
       setters={{ setName, setDescription, setUnit, setUnitPrice, setCostPrice, setStockQuantity, setReorderLevel, setCategory }}
-      unitOptions={UNIT_OPTIONS}
-      categoryOptions={CATEGORY_OPTIONS}
       error={error}
       isSubmitting={isSubmitting}
       onClose={onClose}
