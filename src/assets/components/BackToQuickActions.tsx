@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { SHOW_FULL_SIDEBAR } from '../../lib/navigation';
 
 interface BackToQuickActionsProps {
   /** `dark` sits on the blue title bars, `light` on white headers. */
@@ -9,6 +10,8 @@ interface BackToQuickActionsProps {
 /** Back button placed inside a page's own title bar; always returns to Quick Actions. */
 export default function BackToQuickActions({ variant = 'dark' }: BackToQuickActionsProps) {
   const navigate = useNavigate();
+  // The slim sidebar already has the back button.
+  if (!SHOW_FULL_SIDEBAR) return null;
   const tone =
     variant === 'dark'
       ? 'bg-white/15 text-white hover:bg-white hover:text-brand-strong'

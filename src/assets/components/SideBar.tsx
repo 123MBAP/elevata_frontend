@@ -115,7 +115,7 @@ export default function Sidebar({
     },
     {
       id: 'dashboard',
-      path: '/',
+      path: '/dashboard',
       label: 'SME Analytics Dashboard',
       tooltip: 'Executive Financial Overview',
       icon: <LayoutDashboard className="w-5 h-5" />
@@ -367,9 +367,6 @@ export default function Sidebar({
     if (path === '/activities') {
       return isActivitiesRoute;
     }
-    if (path === '/') {
-      return location.pathname === '/';
-    }
     if (path === '/banker') {
       return location.pathname === '/banker';
     }
@@ -418,7 +415,7 @@ export default function Sidebar({
       .join('')
       .toUpperCase() || 'EL';
 
-  const homePath = user?.role === 'ADMIN' ? '/admin/users' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker' : '/';
+  const homePath = user?.role === 'ADMIN' ? '/admin/users' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker' : '/dashboard';
   const feedbackPath =
     user?.role === 'ADMIN' ? '/admin/feedback' : user?.role === 'FINANCIAL_INSTITUTION' ? '/banker/feedback' : '/feedback';
 
