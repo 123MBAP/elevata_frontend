@@ -66,7 +66,7 @@ const buildSmeGroups = (template: CategoryTemplate): ActionGroup[] => [
       {
         id: 'add-product',
         label: `Add ${template.terms.products.toLowerCase()}`,
-        path: '/activities?tab=sales&action=add-product',
+        path: '/add-product',
         icon: PackagePlus,
         tone: 'brand',
       },

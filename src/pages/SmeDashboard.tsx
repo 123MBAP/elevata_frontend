@@ -335,7 +335,7 @@ export default function SmeDashboard() {
                 ) : filteredInventory.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-slate-500">
-                      No stock items yet. Add products from Business Activities.
+                      No stock items yet. Add products from Quick Actions.
                     </td>
                   </tr>
                 ) : (

@@ -29,7 +29,6 @@ import {
 import { Button } from '../assets/components/ui/button';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { Input } from '../assets/components/ui/input';
-import CreateProductModal from '../assets/components/CreateProductModal';
 import EditProductModal from '../assets/components/EditProductModal';
 import ContactSearch from '../assets/components/ContactSearch';
 import SaleModelFields from '../assets/components/SaleModelFields';
@@ -47,9 +46,6 @@ import {
 import { customerDirectory, supplierDirectory, type Contact } from '../lib/contacts';
 import { cleanProjectName, knownProjects } from '../lib/projects';
 import {
-  ShoppingBag,
-  ArrowDownLeft,
-  ArrowUpRight,
   Plus,
   Trash2,
   Coins,
@@ -60,16 +56,12 @@ import {
   Activity,
   Check,
   X,
-  Truck,
-  NotebookPen,
   CheckCircle,
   AlertCircle,
-  Briefcase
 } from 'lucide-react';
 import ProjectsWorkspace from '../assets/components/ProjectsWorkspace';
 import ProjectLinkPicker from '../assets/components/ProjectLinkPicker';
 import { useProjects, type ProjectLink } from '../lib/projectsApi';
-import BackToQuickActions from '../assets/components/BackToQuickActions';
 
 export const UNIT_SELECT_OPTIONS = [
   { value: 'pcs', label: 'pcs (Pieces)' },
@@ -92,11 +84,19 @@ interface BusinessActivitiesProps {
   defaultTab?: ActivityTab | 'expenses';
 }
 
+const TAB_TITLES: Record<ActivityTab, string> = {
+  sales: 'Record your sales',
+  purchases: 'Record your purchases',
+  cash_in: 'Record your cash in',
+  cash_out: 'Record your cash out',
+  projects: 'Record your client projects',
+  other: 'Record your internal projects'
+};
+
 export default function BusinessActivities({ defaultTab = 'sales' }: BusinessActivitiesProps) {
   const {
     activeSme,
     products,
-    createProduct,
     updateProduct,
     deleteProduct,
     recordSaleTransaction,
@@ -146,9 +146,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const projectNameOptions = Array.from(new Set([...openProjects.map((p) => p.name), ...projectOptions]));
 
   // Modals & UI View States
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
-  const [showLedgerView, setShowLedgerView] = useState(true);
   const [showKeypadModal, setShowKeypadModal] = useState(false);
 
   const sendDesktopNotification = (title: string, body: string) => {
@@ -189,27 +187,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       setActiveTab(defaultTab === 'expenses' ? 'cash_out' : defaultTab);
     }
   }, [urlTab, defaultTab]);
-
-  // Quick Actions deep link: /activities?action=add-product opens the product modal once.
-  useEffect(() => {
-    if (searchParams.get('action') !== 'add-product') return;
-    setIsCreateModalOpen(true);
-    const next = new URLSearchParams(searchParams);
-    next.delete('action');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  // Keep the selected journal tab in view when the tab row scrolls sideways (phones).
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const tab = document.querySelector<HTMLElement>(`[data-activity-tab="${activeTab}"]`);
-      const row = tab?.parentElement;
-      if (!tab || !row) return;
-      const offset = tab.getBoundingClientRect().left - row.getBoundingClientRect().left;
-      row.scrollTo({ left: row.scrollLeft + offset - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [activeTab]);
 
   const handleSelectTab = (tabId: ActivityTab) => {
     setActiveTab(tabId);
@@ -1331,13 +1308,13 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const netOperatingCashflow = totalInflow - totalOutflow;
 
   const tabsConfig = [
-    { id: 'sales' as ActivityTab, label: template.journals.sales.label, plain: 'Sales', icon: <ShoppingBag className="w-4 h-4" />, count: salesList.length, color: 'text-emerald-600' },
-    { id: 'purchases' as ActivityTab, label: template.journals.purchases.label, plain: 'Purchases', icon: <Truck className="w-4 h-4" />, count: purchasesList.length, color: 'text-brand' },
-    { id: 'cash_in' as ActivityTab, label: template.journals.cash_in.label, plain: 'Cash in', icon: <ArrowDownLeft className="w-4 h-4" />, count: cashInsList.length, color: 'text-teal-600' },
-    { id: 'cash_out' as ActivityTab, label: template.journals.cash_out.label, plain: 'Cash out', icon: <ArrowUpRight className="w-4 h-4" />, count: cashOutsCombined.length, color: 'text-amber-600' },
-    { id: 'projects' as ActivityTab, label: 'Client projects', plain: 'Projects', icon: <Briefcase className="w-4 h-4" />, count: openProjects.length, color: 'text-indigo-600' },
-    { id: 'other' as ActivityTab, label: 'Internal projects', plain: 'Internal projects', icon: <NotebookPen className="w-4 h-4" />, count: otherList.length, color: 'text-purple-600' }
-  ].filter((tab) => tab.id === 'projects' || template.journals[tab.id as Exclude<ActivityTab, 'projects'>]?.enabled !== false || tab.id === activeTab);
+    { id: 'sales', label: template.journals.sales.label, plain: 'Sales' },
+    { id: 'purchases', label: template.journals.purchases.label, plain: 'Purchases' },
+    { id: 'cash_in', label: template.journals.cash_in.label, plain: 'Cash in' },
+    { id: 'cash_out', label: template.journals.cash_out.label, plain: 'Cash out' },
+    { id: 'projects', label: 'Client projects', plain: 'Projects' },
+    { id: 'other', label: 'Internal projects', plain: 'Internal projects' }
+  ];
 
   /** The everyday word under a sector-specific journal name, e.g. "Harvest Sales" → "Sales". Hidden when the name already says it. */
   const plainName = (tab: { label: string; plain: string }) => {
@@ -1379,11 +1356,11 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     <div className="ebm-form" data-title="Transaction">
       <div>
         <label className="accounting-label">Activity Journal</label>
-        {/* Read-only: the journal is chosen with the tabs above. */}
+        {/* Read-only: the journal is chosen on Quick Actions. */}
         <div
           className="accounting-input flex w-full items-center !bg-surface font-semibold text-ink"
           aria-readonly="true"
-          title="Change the journal with the tabs above"
+          title="Choose another journal from Quick Actions"
         >
           {tabsConfig.find((tab) => tab.id === activeTab)?.label}
           {(() => {
@@ -1490,110 +1467,10 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       <div className="relative">
         {/* MAIN CARD — cell panel */}
         <div className="cell-panel relative z-0 p-5 sm:p-7">
-          {/* Title bar + journal tab cells */}
-          {(() => {
-            const isSaving =
-              (activeTab === 'sales' && isSubmittingSale) ||
-              (activeTab === 'purchases' && isSubmittingPurchase) ||
-              (activeTab === 'cash_in' && isSubmittingCashIn) ||
-              (activeTab === 'cash_out' && isSubmittingCashOut) ||
-              (activeTab === 'other' && isSubmittingOther);
-            const activeTabConfig = tabsConfig.find((t) => t.id === activeTab);
-            return (
-              <div className="-mx-5 -mt-5 mb-6 sm:-mx-7 sm:-mt-7">
-                {/* Title bar */}
-                <div className="flex flex-col items-stretch bg-brand-strong text-white lg:flex-row">
-                  <div className="flex flex-1 items-center gap-3 px-5 py-4">
-                    <BackToQuickActions />
-                    <span className="flex size-10 shrink-0 items-center justify-center bg-white/15 [&_svg]:size-5">{activeTabConfig?.icon}</span>
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-bold !text-white sm:text-xl">
-                        New {activeTabConfig?.label} entry
-                        {activeTabConfig && plainName(activeTabConfig) && (
-                          <span className="ml-1.5 text-base font-medium text-white/75">({plainName(activeTabConfig)})</span>
-                        )}
-                      </h2>
-                      <p className="min-h-5 truncate text-sm text-white/80">
-                        {activeTab === 'sales' && 'Record a sale or customer invoice'}
-                        {activeTab === 'purchases' && 'Record a purchase or stock intake'}
-                        {activeTab === 'cash_in' && 'Record money received or a capital receipt'}
-                        {activeTab === 'cash_out' && 'Record money paid out or an expense voucher'}
-                        {activeTab === 'other' && 'Record an internal project or milestone'}
-                        {activeTab === 'projects' && 'Track client projects, budgets and milestones'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowLedgerView(!showLedgerView)}
-                      className="cell-btn cell-btn-dark border-l border-white/40"
-                    >
-                      <FileText /> {showLedgerView ? 'Hide ledger' : 'Ledger'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsCreateModalOpen(true)}
-                      className="cell-btn cell-btn-primary border-l border-white/40"
-                    >
-                      <Plus /> Product
-                    </button>
-                    <button
-                      type="submit"
-                      form={`activity-form-${activeTab}`}
-                      disabled={isSaving}
-                      className="cell-btn cell-btn-success border-l border-white/40 disabled:opacity-60"
-                    >
-                      <Check /> {isSaving ? 'Saving…' : 'Save entry'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Journal tabs: folder tabs on a grey track; the selected one is white and joins the form below */}
-                <div role="tablist" aria-label="Journals" className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-white/15 bg-brand-strong px-2 pt-2 sm:px-3">
-                  {tabsConfig.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        data-activity-tab={tab.id}
-                        onClick={() => handleSelectTab(tab.id)}
-                        className={`relative flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-2 border-b-0 px-3 text-sm transition sm:px-4 ${
-                          isActive
-                            ? 'z-10 border-white bg-white font-bold text-brand-strong shadow-[inset_0_4px_0_0_#2998d6]'
-                            : 'border-transparent bg-white/10 font-semibold text-white/90 hover:bg-white/20 hover:text-white'
-                        }`}
-                      >
-                        <span
-                          className={`flex size-7 shrink-0 items-center justify-center rounded-md ${
-                            isActive ? 'bg-brand text-white' : 'text-white/70'
-                          }`}
-                        >
-                          {tab.icon}
-                        </span>
-                        <span className="flex flex-col items-start leading-tight">
-                          {tab.label}
-                          {plainName(tab) && (
-                            <span className={`text-xs font-medium ${isActive ? 'text-brand' : 'text-white/60'}`}>{plainName(tab)}</span>
-                          )}
-                        </span>
-                        <span
-                          className={`min-w-[1.5rem] rounded px-1.5 py-0.5 text-center font-mono text-xs font-bold ${
-                            isActive ? 'bg-brand text-white' : 'bg-white/15 text-white'
-                          }`}
-                        >
-                          {tab.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })()}
+          {/* Title only: journals are opened from Quick Actions, and each form has its own Save button. */}
+          <div className="-mx-5 -mt-5 mb-6 bg-brand-strong px-5 py-4 sm:-mx-7 sm:-mt-7">
+            <h2 className="text-lg font-bold !text-white sm:text-xl">{TAB_TITLES[activeTab]}</h2>
+          </div>
 
         {/* ===================================================================== */}
         {/* TAB 1: SALES FORM (3-Column Accounting Grid) */}
@@ -3105,373 +2982,371 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       {/* ========================================================================= */}
       {/* UNIFIED ACTIVITIES HISTORY LEDGER */}
       {/* ========================================================================= */}
-      {showLedgerView && (
-        <section className="cell-panel">
-          <div className="cell-title">
-            <h2 className="flex items-center gap-2"><FileText className="h-4 w-4" /> Activities ledger</h2>
-            <small>All records for {activeSme.name}</small>
+      <section className="cell-panel">
+        <div className="cell-title">
+          <h2 className="flex items-center gap-2"><FileText className="h-4 w-4" /> Activities ledger</h2>
+          <small>All records for {activeSme.name}</small>
+        </div>
+
+        <div className="cell-toolbar">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search activities or parties…"
+              className="w-full pl-9 pr-3"
+            />
           </div>
+          <select value={ledgerFilter} onChange={(e) => setLedgerFilter(e.target.value as any)} className="w-64 px-3">
+            <option value="all">All activities ({allActivities.length})</option>
+            <option value="unpaid">Unpaid credit sales ({openCreditSales.length})</option>
+            <option value="sales">Sales ({salesList.length})</option>
+            <option value="unpaid_purchases">Unpaid supplier bills ({openCreditPurchases.length})</option>
+            <option value="purchases">Purchases ({purchasesList.length})</option>
+            <option value="cash_in">Cash in ({cashInsList.length})</option>
+            <option value="cash_out">Cash out &amp; expenses ({cashOutsCombined.length})</option>
+            <option value="other">Milestones ({otherList.length})</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setLedgerOrder(ledgerOrder === 'newest' ? 'oldest' : 'newest')}
+            className="cell-btn cell-btn-dark whitespace-nowrap"
+            aria-label={`Sorted ${ledgerOrder} first — click to switch`}
+            title="Click to switch between newest and oldest first"
+          >
+            <ArrowDownUp />
+            {ledgerOrder === 'newest' ? 'Newest first' : 'Oldest first'}
+          </button>
+        </div>
 
-          <div className="cell-toolbar">
-            <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search activities or parties…"
-                className="w-full pl-9 pr-3"
-              />
-            </div>
-            <select value={ledgerFilter} onChange={(e) => setLedgerFilter(e.target.value as any)} className="w-64 px-3">
-              <option value="all">All activities ({allActivities.length})</option>
-              <option value="unpaid">Unpaid credit sales ({openCreditSales.length})</option>
-              <option value="sales">Sales ({salesList.length})</option>
-              <option value="unpaid_purchases">Unpaid supplier bills ({openCreditPurchases.length})</option>
-              <option value="purchases">Purchases ({purchasesList.length})</option>
-              <option value="cash_in">Cash in ({cashInsList.length})</option>
-              <option value="cash_out">Cash out &amp; expenses ({cashOutsCombined.length})</option>
-              <option value="other">Milestones ({otherList.length})</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => setLedgerOrder(ledgerOrder === 'newest' ? 'oldest' : 'newest')}
-              className="cell-btn cell-btn-dark whitespace-nowrap"
-              aria-label={`Sorted ${ledgerOrder} first — click to switch`}
-              title="Click to switch between newest and oldest first"
-            >
-              <ArrowDownUp />
-              {ledgerOrder === 'newest' ? 'Newest first' : 'Oldest first'}
-            </button>
-          </div>
+        {openCreditSales.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setLedgerFilter('unpaid')}
+            className="flex w-full items-center justify-between gap-3 border-b border-warning-line bg-warning-soft px-4 py-2.5 text-left text-sm text-warning-ink hover:bg-warning-soft/70"
+          >
+            <span>
+              <strong>Customers owe you {formatRWF(totalOwedByCustomers)}</strong> on {openCreditSales.length} credit sale
+              {openCreditSales.length === 1 ? '' : 's'}.
+            </span>
+            <span className="font-semibold underline">Show unpaid sales</span>
+          </button>
+        )}
 
-          {openCreditSales.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setLedgerFilter('unpaid')}
-              className="flex w-full items-center justify-between gap-3 border-b border-warning-line bg-warning-soft px-4 py-2.5 text-left text-sm text-warning-ink hover:bg-warning-soft/70"
-            >
-              <span>
-                <strong>Customers owe you {formatRWF(totalOwedByCustomers)}</strong> on {openCreditSales.length} credit sale
-                {openCreditSales.length === 1 ? '' : 's'}.
-              </span>
-              <span className="font-semibold underline">Show unpaid sales</span>
-            </button>
-          )}
+        {openCreditPurchases.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setLedgerFilter('unpaid_purchases')}
+            className="flex w-full items-center justify-between gap-3 border-b border-danger-line bg-danger-soft px-4 py-2.5 text-left text-sm text-danger-ink hover:bg-danger-soft/70"
+          >
+            <span>
+              <strong>You owe suppliers {formatRWF(totalOwedToSuppliers)}</strong> on {openCreditPurchases.length} credit purchase
+              {openCreditPurchases.length === 1 ? '' : 's'}.
+            </span>
+            <span className="font-semibold underline">Show unpaid bills</span>
+          </button>
+        )}
 
-          {openCreditPurchases.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setLedgerFilter('unpaid_purchases')}
-              className="flex w-full items-center justify-between gap-3 border-b border-danger-line bg-danger-soft px-4 py-2.5 text-left text-sm text-danger-ink hover:bg-danger-soft/70"
-            >
-              <span>
-                <strong>You owe suppliers {formatRWF(totalOwedToSuppliers)}</strong> on {openCreditPurchases.length} credit purchase
-                {openCreditPurchases.length === 1 ? '' : 's'}.
-              </span>
-              <span className="font-semibold underline">Show unpaid bills</span>
-            </button>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="cell-table min-w-[960px]">
-              <thead>
+        <div className="overflow-x-auto">
+          <table className="cell-table min-w-[960px]">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Title / description</th>
+                <th>Party</th>
+                <th>Category / payment</th>
+                <th className="text-right">Amount (FRW)</th>
+                <th className="text-right">Total cost (FRW)</th>
+                <th>Status</th>
+                <th className="w-28 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredActivities.length === 0 ? (
                 <tr>
-                  <th>Date</th>
-                  <th>Type</th>
-                  <th>Title / description</th>
-                  <th>Party</th>
-                  <th>Category / payment</th>
-                  <th className="text-right">Amount (FRW)</th>
-                  <th className="text-right">Total cost (FRW)</th>
-                  <th>Status</th>
-                  <th className="w-28 text-center">Actions</th>
+                  <td colSpan={9} className="py-12 text-center">
+                    <Activity className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+                    <p className="font-semibold text-slate-600">No activities match</p>
+                    <p className="text-sm text-slate-500">Use the form above to record sales, purchases, cash flow or milestones.</p>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {filteredActivities.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center">
-                      <Activity className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-                      <p className="font-semibold text-slate-600">No activities match</p>
-                      <p className="text-sm text-slate-500">Use the form above to record sales, purchases, cash flow or milestones.</p>
-                    </td>
-                  </tr>
-                ) : (
-                  sortedActivities.map((act) => {
-                    const badge: Record<string, string> = {
-                      sales: 'bg-success-soft text-success-ink border-success-line',
-                      purchases: 'bg-brand-soft text-brand-strong border-brand-line',
-                      cash_in: 'bg-teal-50 text-teal-700 border-teal-200',
-                      cash_out: 'bg-warning-soft text-warning-ink border-warning-line',
-                      other: 'bg-purple-50 text-purple-700 border-purple-200',
-                    };
-                    const purchaseRaw = act.type === 'purchases' ? (act.raw as PurchaseTransaction) : undefined;
-                    const extra = purchaseRaw ? extraCosts.get(String(act.originalId)) : undefined;
-                    const extraTotal = extra?.total || 0;
-                    const costOpen = openCostId === act.id;
-                    return (
-                      <Fragment key={act.id}>
-                      <tr className={costOpen ? '!bg-brand-soft' : ''}>
-                        <td className="whitespace-nowrap font-mono text-sm">{act.date}</td>
-                        <td className="whitespace-nowrap">
-                          <span className={`border px-2 py-0.5 text-xs font-semibold ${badge[act.type] || ''}`}>{act.typeLabel}</span>
-                        </td>
-                        <td>
-                          <div className="font-semibold">{act.title}</div>
-                          {act.memo && <div className="line-clamp-1 text-xs text-slate-500">{act.memo}</div>}
-                          {extra && (
+              ) : (
+                sortedActivities.map((act) => {
+                  const badge: Record<string, string> = {
+                    sales: 'bg-success-soft text-success-ink border-success-line',
+                    purchases: 'bg-brand-soft text-brand-strong border-brand-line',
+                    cash_in: 'bg-teal-50 text-teal-700 border-teal-200',
+                    cash_out: 'bg-warning-soft text-warning-ink border-warning-line',
+                    other: 'bg-purple-50 text-purple-700 border-purple-200',
+                  };
+                  const purchaseRaw = act.type === 'purchases' ? (act.raw as PurchaseTransaction) : undefined;
+                  const extra = purchaseRaw ? extraCosts.get(String(act.originalId)) : undefined;
+                  const extraTotal = extra?.total || 0;
+                  const costOpen = openCostId === act.id;
+                  return (
+                    <Fragment key={act.id}>
+                    <tr className={costOpen ? '!bg-brand-soft' : ''}>
+                      <td className="whitespace-nowrap font-mono text-sm">{act.date}</td>
+                      <td className="whitespace-nowrap">
+                        <span className={`border px-2 py-0.5 text-xs font-semibold ${badge[act.type] || ''}`}>{act.typeLabel}</span>
+                      </td>
+                      <td>
+                        <div className="font-semibold">{act.title}</div>
+                        {act.memo && <div className="line-clamp-1 text-xs text-slate-500">{act.memo}</div>}
+                        {extra && (
+                          <div className="mt-0.5 text-xs text-brand-strong">
+                            + {extra.items.length} extra cost{extra.items.length === 1 ? '' : 's'} linked
+                          </div>
+                        )}
+                        {act.type === 'cash_out' &&
+                          (act.raw as { category?: string; metadata?: Record<string, unknown> }).category === PURCHASE_EXTRA_COST && (
                             <div className="mt-0.5 text-xs text-brand-strong">
-                              + {extra.items.length} extra cost{extra.items.length === 1 ? '' : 's'} linked
+                              Extra cost on purchase from {String((act.raw as { metadata?: Record<string, unknown> }).metadata?.payee || 'supplier')}
                             </div>
                           )}
-                          {act.type === 'cash_out' &&
-                            (act.raw as { category?: string; metadata?: Record<string, unknown> }).category === PURCHASE_EXTRA_COST && (
-                              <div className="mt-0.5 text-xs text-brand-strong">
-                                Extra cost on purchase from {String((act.raw as { metadata?: Record<string, unknown> }).metadata?.payee || 'supplier')}
-                              </div>
-                            )}
-                        </td>
-                        <td>
-                          <div className="font-medium">{act.party || '—'}</div>
-                          {act.contact && <div className="font-mono text-xs text-slate-500">{act.contact}</div>}
-                          {act.reference && <div className="font-mono text-xs text-slate-500">Ref {act.reference}</div>}
-                        </td>
-                        <td className="text-sm">
-                          <div>{act.category}</div>
-                          {act.paymentMethod && act.paymentMethod !== act.category && (
-                            <div className="text-xs text-slate-500">{act.paymentMethod}</div>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap text-right font-mono font-semibold">
-                          {act.amount > 0 ? (
-                            act.isPositive ? (
-                              <span className="text-success">+{formatRWF(act.amount)}</span>
-                            ) : (
-                              <span className="text-danger">-{formatRWF(act.amount)}</span>
-                            )
+                      </td>
+                      <td>
+                        <div className="font-medium">{act.party || '—'}</div>
+                        {act.contact && <div className="font-mono text-xs text-slate-500">{act.contact}</div>}
+                        {act.reference && <div className="font-mono text-xs text-slate-500">Ref {act.reference}</div>}
+                      </td>
+                      <td className="text-sm">
+                        <div>{act.category}</div>
+                        {act.paymentMethod && act.paymentMethod !== act.category && (
+                          <div className="text-xs text-slate-500">{act.paymentMethod}</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-right font-mono font-semibold">
+                        {act.amount > 0 ? (
+                          act.isPositive ? (
+                            <span className="text-success">+{formatRWF(act.amount)}</span>
                           ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap text-right">
-                          {purchaseRaw ? (
-                            <div className="space-y-1">
-                              <div className="font-mono font-bold text-ink">{formatRWF(act.amount + extraTotal)}</div>
-                              <div className="text-xs text-slate-500">
-                                {extraTotal > 0 ? `incl. ${formatRWF(extraTotal)} extra` : 'no extra costs'}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setOpenCostId(costOpen ? null : act.id)}
-                                className={`cell-btn cell-btn-sm ${costOpen ? 'cell-btn-dark' : 'cell-btn-primary'}`}
-                                aria-expanded={costOpen}
-                              >
-                                <Eye /> {costOpen ? 'Hide' : 'View'}
-                              </button>
+                            <span className="text-danger">-{formatRWF(act.amount)}</span>
+                          )
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-right">
+                        {purchaseRaw ? (
+                          <div className="space-y-1">
+                            <div className="font-mono font-bold text-ink">{formatRWF(act.amount + extraTotal)}</div>
+                            <div className="text-xs text-slate-500">
+                              {extraTotal > 0 ? `incl. ${formatRWF(extraTotal)} extra` : 'no extra costs'}
                             </div>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td>
-                          {(() => {
-                            const bill = act.type === 'purchases' ? purchaseBalances.get(String(act.originalId)) : undefined;
-                            if (bill) {
-                              const billTone =
-                                bill.state === 'paid'
-                                  ? 'bg-success-soft text-success-ink border-success-line'
-                                  : bill.state === 'partial'
-                                  ? 'bg-warning-soft text-warning-ink border-warning-line'
-                                  : 'bg-danger-soft text-danger-ink border-danger-line';
-                              return (
-                                <div className="space-y-1">
-                                  <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${billTone}`}>{CREDIT_STATE_LABEL[bill.state]}</span>
-                                  {bill.state !== 'unpaid' && (
-                                    <div className="text-xs text-slate-500">
-                                      {formatRWF(bill.paid)} of {formatRWF(bill.total)}
-                                    </div>
-                                  )}
-                                  {bill.outstanding > 0 && (
-                                    <button type="button" onClick={() => openPaySupplier(bill.purchaseId)} className="cell-btn cell-btn-warning cell-btn-sm">
-                                      <Coins /> Pay supplier
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            }
-                            const credit = act.type === 'sales' ? creditBalances.get(String(act.originalId)) : undefined;
-                            if (!credit) {
-                              return <span className="bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{act.status || 'Logged'}</span>;
-                            }
-                            const tone =
-                              credit.state === 'paid'
+                            <button
+                              type="button"
+                              onClick={() => setOpenCostId(costOpen ? null : act.id)}
+                              className={`cell-btn cell-btn-sm ${costOpen ? 'cell-btn-dark' : 'cell-btn-primary'}`}
+                              aria-expanded={costOpen}
+                            >
+                              <Eye /> {costOpen ? 'Hide' : 'View'}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {(() => {
+                          const bill = act.type === 'purchases' ? purchaseBalances.get(String(act.originalId)) : undefined;
+                          if (bill) {
+                            const billTone =
+                              bill.state === 'paid'
                                 ? 'bg-success-soft text-success-ink border-success-line'
-                                : credit.state === 'partial'
+                                : bill.state === 'partial'
                                 ? 'bg-warning-soft text-warning-ink border-warning-line'
                                 : 'bg-danger-soft text-danger-ink border-danger-line';
                             return (
                               <div className="space-y-1">
-                                <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${tone}`}>{CREDIT_STATE_LABEL[credit.state]}</span>
-                                {credit.state !== 'unpaid' && (
+                                <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${billTone}`}>{CREDIT_STATE_LABEL[bill.state]}</span>
+                                {bill.state !== 'unpaid' && (
                                   <div className="text-xs text-slate-500">
-                                    {formatRWF(credit.collected)} of {formatRWF(credit.total)}
+                                    {formatRWF(bill.paid)} of {formatRWF(bill.total)}
                                   </div>
                                 )}
-                                {credit.outstanding > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => openReceivePayment(credit.saleId)}
-                                    className="cell-btn cell-btn-success cell-btn-sm"
-                                  >
-                                    <Coins /> Receive payment
+                                {bill.outstanding > 0 && (
+                                  <button type="button" onClick={() => openPaySupplier(bill.purchaseId)} className="cell-btn cell-btn-warning cell-btn-sm">
+                                    <Coins /> Pay supplier
                                   </button>
                                 )}
                               </div>
                             );
-                          })()}
-                        </td>
-                        <td className="text-center">
-                          <div className="inline-flex">
-                          {act.type === 'purchases' && (
-                            <button
-                              type="button"
-                              onClick={() => startExtraCost(String(act.originalId))}
-                              className="cell-btn cell-btn-primary cell-btn-sm"
-                              title="Add transport, security or other cost for this purchase"
-                            >
-                              <Plus /> Add cost
-                            </button>
-                          )}
+                          }
+                          const credit = act.type === 'sales' ? creditBalances.get(String(act.originalId)) : undefined;
+                          if (!credit) {
+                            return <span className="bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{act.status || 'Logged'}</span>;
+                          }
+                          const tone =
+                            credit.state === 'paid'
+                              ? 'bg-success-soft text-success-ink border-success-line'
+                              : credit.state === 'partial'
+                              ? 'bg-warning-soft text-warning-ink border-warning-line'
+                              : 'bg-danger-soft text-danger-ink border-danger-line';
+                          return (
+                            <div className="space-y-1">
+                              <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${tone}`}>{CREDIT_STATE_LABEL[credit.state]}</span>
+                              {credit.state !== 'unpaid' && (
+                                <div className="text-xs text-slate-500">
+                                  {formatRWF(credit.collected)} of {formatRWF(credit.total)}
+                                </div>
+                              )}
+                              {credit.outstanding > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => openReceivePayment(credit.saleId)}
+                                  className="cell-btn cell-btn-success cell-btn-sm"
+                                >
+                                  <Coins /> Receive payment
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      <td className="text-center">
+                        <div className="inline-flex">
+                        {act.type === 'purchases' && (
                           <button
                             type="button"
-                            onClick={() => handleDeleteActivity(act)}
-                            className="cell-btn cell-btn-danger cell-btn-sm"
-                            title="Delete record"
-                            aria-label="Delete record"
+                            onClick={() => startExtraCost(String(act.originalId))}
+                            className="cell-btn cell-btn-primary cell-btn-sm"
+                            title="Add transport, security or other cost for this purchase"
                           >
-                            <Trash2 />
+                            <Plus /> Add cost
                           </button>
-                          </div>
-                        </td>
-                      </tr>
-                      {costOpen && purchaseRaw && (
-                        <tr>
-                          <td colSpan={9} className="!bg-brand-soft/40 !p-0">
-                            <div className="grid grid-cols-1 gap-0 xl:grid-cols-2">
-                              {/* Cost of one unit */}
-                              <div className="border-b border-slate-300 xl:border-b-0 xl:border-r">
-                                <div className="flex items-center justify-between bg-brand-strong px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
-                                  <span>Cost of one unit</span>
-                                  <span className="font-mono normal-case">price + share of extra costs</span>
-                                </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteActivity(act)}
+                          className="cell-btn cell-btn-danger cell-btn-sm"
+                          title="Delete record"
+                          aria-label="Delete record"
+                        >
+                          <Trash2 />
+                        </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {costOpen && purchaseRaw && (
+                      <tr>
+                        <td colSpan={9} className="!bg-brand-soft/40 !p-0">
+                          <div className="grid grid-cols-1 gap-0 xl:grid-cols-2">
+                            {/* Cost of one unit */}
+                            <div className="border-b border-slate-300 xl:border-b-0 xl:border-r">
+                              <div className="flex items-center justify-between bg-brand-strong px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
+                                <span>Cost of one unit</span>
+                                <span className="font-mono normal-case">price + share of extra costs</span>
+                              </div>
+                              <table className="w-full bg-white text-xs">
+                                <thead>
+                                  <tr className="bg-surface text-left text-slate-500">
+                                    <th className="px-3 py-1.5">Item</th>
+                                    <th className="px-3 py-1.5 text-right">Qty</th>
+                                    <th className="px-3 py-1.5 text-right">Unit price</th>
+                                    <th className="px-3 py-1.5 text-right">Extra share</th>
+                                    <th className="px-3 py-1.5 text-right">Real unit cost</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {purchaseUnitCosts(purchaseRaw, extraTotal).map((u, i) => (
+                                    <tr key={`${u.name}-${i}`} className="border-t border-slate-200 text-ink">
+                                      <td className="px-3 py-1.5 font-semibold">{u.name}</td>
+                                      <td className="px-3 py-1.5 text-right font-mono">{u.quantity} {u.unit}</td>
+                                      <td className="px-3 py-1.5 text-right font-mono">{formatRWF(u.unitPrice)}</td>
+                                      <td className="px-3 py-1.5 text-right font-mono text-slate-600">{formatRWF(u.extraShare)}</td>
+                                      <td className="px-3 py-1.5 text-right font-mono font-bold text-brand-strong">
+                                        {formatRWF(u.landedUnitCost)}
+                                        {u.landedUnitCost !== u.unitPrice && u.unitPrice > 0 && (
+                                          <span className="ml-1 font-normal text-warning-ink">
+                                            (+{Math.round(((u.landedUnitCost - u.unitPrice) / u.unitPrice) * 100)}%)
+                                          </span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                  {(purchaseRaw.items || []).length === 0 && (
+                                    <tr><td colSpan={5} className="px-3 py-2 text-slate-500">This purchase has no item lines.</td></tr>
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            {/* Extra costs */}
+                            <div>
+                              <div className="flex items-center justify-between bg-brand-strong px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
+                                <span>Extra costs ({extra?.items.length || 0})</span>
+                                <button
+                                  type="button"
+                                  onClick={() => startExtraCost(String(act.originalId))}
+                                  className="flex items-center gap-1 bg-white/15 px-2 py-0.5 normal-case hover:bg-white/25"
+                                >
+                                  <Plus className="h-3 w-3" /> Add cost
+                                </button>
+                              </div>
+                              {extra && extra.items.length > 0 ? (
                                 <table className="w-full bg-white text-xs">
                                   <thead>
                                     <tr className="bg-surface text-left text-slate-500">
-                                      <th className="px-3 py-1.5">Item</th>
-                                      <th className="px-3 py-1.5 text-right">Qty</th>
-                                      <th className="px-3 py-1.5 text-right">Unit price</th>
-                                      <th className="px-3 py-1.5 text-right">Extra share</th>
-                                      <th className="px-3 py-1.5 text-right">Real unit cost</th>
+                                      <th className="px-3 py-1.5">Date</th>
+                                      <th className="px-3 py-1.5">Type</th>
+                                      <th className="px-3 py-1.5">Treated as</th>
+                                      <th className="px-3 py-1.5 text-right">Amount</th>
                                     </tr>
                                   </thead>
                                   <tbody>
-                                    {purchaseUnitCosts(purchaseRaw, extraTotal).map((u, i) => (
-                                      <tr key={`${u.name}-${i}`} className="border-t border-slate-200 text-ink">
-                                        <td className="px-3 py-1.5 font-semibold">{u.name}</td>
-                                        <td className="px-3 py-1.5 text-right font-mono">{u.quantity} {u.unit}</td>
-                                        <td className="px-3 py-1.5 text-right font-mono">{formatRWF(u.unitPrice)}</td>
-                                        <td className="px-3 py-1.5 text-right font-mono text-slate-600">{formatRWF(u.extraShare)}</td>
-                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-brand-strong">
-                                          {formatRWF(u.landedUnitCost)}
-                                          {u.landedUnitCost !== u.unitPrice && u.unitPrice > 0 && (
-                                            <span className="ml-1 font-normal text-warning-ink">
-                                              (+{Math.round(((u.landedUnitCost - u.unitPrice) / u.unitPrice) * 100)}%)
-                                            </span>
+                                    {extra.items.map((c) => (
+                                      <tr key={String(c.id)} className="border-t border-slate-200 text-ink">
+                                        <td className="whitespace-nowrap px-3 py-1.5 font-mono">{c.date}</td>
+                                        <td className="px-3 py-1.5">
+                                          <div className="font-semibold">{String(c.metadata?.costType || 'Extra cost')}</div>
+                                          <div className="text-slate-500">{c.paymentMethod}</div>
+                                        </td>
+                                        <td className="px-3 py-1.5">
+                                          {c.metadata?.capitalize ? (
+                                            <span className="text-brand-strong">Added to stock cost</span>
+                                          ) : (
+                                            <span className="text-warning-ink">Expense</span>
                                           )}
                                         </td>
+                                        <td className="whitespace-nowrap px-3 py-1.5 text-right font-mono font-semibold">{formatRWF(Number(c.amount) || 0)}</td>
                                       </tr>
                                     ))}
-                                    {(purchaseRaw.items || []).length === 0 && (
-                                      <tr><td colSpan={5} className="px-3 py-2 text-slate-500">This purchase has no item lines.</td></tr>
-                                    )}
                                   </tbody>
                                 </table>
-                              </div>
-
-                              {/* Extra costs */}
-                              <div>
-                                <div className="flex items-center justify-between bg-brand-strong px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
-                                  <span>Extra costs ({extra?.items.length || 0})</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => startExtraCost(String(act.originalId))}
-                                    className="flex items-center gap-1 bg-white/15 px-2 py-0.5 normal-case hover:bg-white/25"
-                                  >
-                                    <Plus className="h-3 w-3" /> Add cost
-                                  </button>
+                              ) : (
+                                <p className="bg-white px-3 py-3 text-xs text-slate-600">No extra costs yet. Use “Add cost” for transport, loading, security…</p>
+                              )}
+                              <div className="grid grid-cols-3 border-t border-slate-300 bg-white text-xs">
+                                <div className="border-r border-slate-200 px-3 py-2">
+                                  <div className="text-slate-500">Paid to supplier</div>
+                                  <div className="font-mono font-semibold">{formatRWF(act.amount)}</div>
                                 </div>
-                                {extra && extra.items.length > 0 ? (
-                                  <table className="w-full bg-white text-xs">
-                                    <thead>
-                                      <tr className="bg-surface text-left text-slate-500">
-                                        <th className="px-3 py-1.5">Date</th>
-                                        <th className="px-3 py-1.5">Type</th>
-                                        <th className="px-3 py-1.5">Treated as</th>
-                                        <th className="px-3 py-1.5 text-right">Amount</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {extra.items.map((c) => (
-                                        <tr key={String(c.id)} className="border-t border-slate-200 text-ink">
-                                          <td className="whitespace-nowrap px-3 py-1.5 font-mono">{c.date}</td>
-                                          <td className="px-3 py-1.5">
-                                            <div className="font-semibold">{String(c.metadata?.costType || 'Extra cost')}</div>
-                                            <div className="text-slate-500">{c.paymentMethod}</div>
-                                          </td>
-                                          <td className="px-3 py-1.5">
-                                            {c.metadata?.capitalize ? (
-                                              <span className="text-brand-strong">Added to stock cost</span>
-                                            ) : (
-                                              <span className="text-warning-ink">Expense</span>
-                                            )}
-                                          </td>
-                                          <td className="whitespace-nowrap px-3 py-1.5 text-right font-mono font-semibold">{formatRWF(Number(c.amount) || 0)}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                ) : (
-                                  <p className="bg-white px-3 py-3 text-xs text-slate-600">No extra costs yet. Use “Add cost” for transport, loading, security…</p>
-                                )}
-                                <div className="grid grid-cols-3 border-t border-slate-300 bg-white text-xs">
-                                  <div className="border-r border-slate-200 px-3 py-2">
-                                    <div className="text-slate-500">Paid to supplier</div>
-                                    <div className="font-mono font-semibold">{formatRWF(act.amount)}</div>
-                                  </div>
-                                  <div className="border-r border-slate-200 px-3 py-2">
-                                    <div className="text-slate-500">Extra costs</div>
-                                    <div className="font-mono font-semibold">{formatRWF(extraTotal)}</div>
-                                  </div>
-                                  <div className="bg-brand-soft px-3 py-2">
-                                    <div className="text-brand-strong">Total cost</div>
-                                    <div className="font-mono font-bold text-brand-strong">{formatRWF(act.amount + extraTotal)}</div>
-                                  </div>
+                                <div className="border-r border-slate-200 px-3 py-2">
+                                  <div className="text-slate-500">Extra costs</div>
+                                  <div className="font-mono font-semibold">{formatRWF(extraTotal)}</div>
+                                </div>
+                                <div className="bg-brand-soft px-3 py-2">
+                                  <div className="text-brand-strong">Total cost</div>
+                                  <div className="font-mono font-bold text-brand-strong">{formatRWF(act.amount + extraTotal)}</div>
                                 </div>
                               </div>
                             </div>
-                          </td>
-                        </tr>
-                      )}
-                      </Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* Receive payment on a credit sale */}
       {receiving && (
@@ -3654,16 +3529,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
           </form>
         </div>
       )}
-
-      {/* Modal for Creating Master Products */}
-      <CreateProductModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={async (data) => {
-          const newProd = await createProduct(data);
-          showToast(`Created new catalog item: "${newProd.name}"`);
-        }}
-      />
 
       {/* Modal for Editing Master Products */}
       {editingProduct && (

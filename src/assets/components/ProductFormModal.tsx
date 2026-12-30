@@ -1,51 +1,31 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, AlertCircle, Check } from 'lucide-react';
-import { formatRWF, MeasurementUnit } from '../../lib/mockData';
+import { X, Check } from 'lucide-react';
+import { formatRWF } from '../../lib/mockData';
+import { toNumberOrEmpty, type ProductFormSetters, type ProductFormValues } from '../../lib/productForm';
+import ProductFormFields from './ProductFormFields';
 
 /**
- * Shared EBM-style layout for creating / editing a master product.
+ * EBM-style dialog for editing a master product.
  * Light header, titled sections with one field per row, valuation bar,
  * sticky footer. State and submit logic stay in the calling modal.
  */
-
-export interface ProductFormValues {
-  name: string;
-  description: string;
-  unit: MeasurementUnit;
-  unitPrice: number | '';
-  costPrice: number | '';
-  stockQuantity: number | '';
-  reorderLevel: number | '';
-  category: string;
-}
-
-type Setters = {
-  [K in keyof ProductFormValues as `set${Capitalize<K & string>}`]: (v: ProductFormValues[K]) => void;
-};
 
 interface ProductFormModalProps {
   title: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
   stockLabel: string;            // "Initial stock" / "Current stock"
-  valuationLabel?: string;       // "Updated inventory value" (only shown with pricing)
-  /** Show the selling / cost price fields and valuation bar. Off when creating: cost comes from purchases. */
-  showPricing?: boolean;
+  valuationLabel?: string;       // "Updated inventory value"
   submitLabel: string;
   savingLabel: string;
   values: ProductFormValues;
-  setters: Setters;
-  unitOptions: { value: MeasurementUnit; label: string; desc?: string }[];
-  categoryOptions: string[];
+  setters: ProductFormSetters;
   error: string | null;
   isSubmitting: boolean;
-  autoFocusName?: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
-
-const toNumberOrEmpty = (v: string): number | '' => (v === '' ? '' : Number(v));
 
 export default function ProductFormModal({
   title,
@@ -53,16 +33,12 @@ export default function ProductFormModal({
   icon: Icon,
   stockLabel,
   valuationLabel = 'Inventory value',
-  showPricing = true,
   submitLabel,
   savingLabel,
   values: v,
   setters: s,
-  unitOptions,
-  categoryOptions,
   error,
   isSubmitting,
-  autoFocusName,
   onClose,
   onSubmit,
 }: ProductFormModalProps) {
@@ -104,97 +80,8 @@ export default function ProductFormModal({
 
           <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-5 overflow-y-auto bg-surface px-6 py-6">
-              {error && (
-                <div className="flex items-center gap-2 rounded-lg border border-danger-line bg-danger-soft p-3 text-sm text-danger-ink">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
+              <ProductFormFields stockLabel={stockLabel} values={v} setters={s} error={error} />
 
-              {/* Product */}
-              <div className="ebm-form" data-title="Product">
-                <div>
-                  <label className="accounting-label">
-                    Product name <span className="text-danger">*</span>
-                  </label>
-                  <input
-                    value={v.name}
-                    onChange={(e) => s.setName(e.target.value)}
-                    placeholder="e.g. Maize Flour Grade 1"
-                    required
-                    autoFocus={autoFocusName}
-                  />
-                </div>
-                <div>
-                  <label className="accounting-label">Category</label>
-                  <select value={v.category} onChange={(e) => s.setCategory(e.target.value)}>
-                    {categoryOptions.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
-                    ))}
-                    {v.category && !categoryOptions.includes(v.category) && (
-                      <option value={v.category}>{v.category}</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="accounting-label">
-                    Unit of measurement <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    value={v.unit}
-                    onChange={(e) => s.setUnit(e.target.value as MeasurementUnit)}
-                    required
-                  >
-                    {unitOptions.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {u.desc ? `${u.label} — ${u.desc}` : u.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="accounting-label">Description</label>
-                  <textarea
-                    value={v.description}
-                    onChange={(e) => s.setDescription(e.target.value)}
-                    placeholder="Grade, packaging, supplier or specifications (optional)"
-                    rows={2}
-                  />
-                </div>
-              </div>
-
-              {/* Stock */}
-              <div className="ebm-form" data-title="Stock">
-                <div>
-                  <label className="accounting-label">
-                    {stockLabel} ({v.unit}) <span className="text-danger">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={v.stockQuantity}
-                    onChange={(e) => s.setStockQuantity(toNumberOrEmpty(e.target.value))}
-                    placeholder={`e.g. 100`}
-                    className="font-mono"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="accounting-label">Low stock alert ({v.unit})</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={v.reorderLevel}
-                    onChange={(e) => s.setReorderLevel(toNumberOrEmpty(e.target.value))}
-                    placeholder="e.g. 10"
-                    className="font-mono"
-                  />
-                </div>
-              </div>
-
-              {showPricing && (<>
               {/* Pricing */}
               <div className="ebm-form" data-title="Pricing (RWF)">
                 <div>
@@ -242,7 +129,6 @@ export default function ProductFormModal({
                 </div>
                 <span className="shrink-0 font-mono font-bold text-brand-strong">{formatRWF(totalValue)}</span>
               </div>
-              </>)}
             </div>
 
             {/* Footer */}
