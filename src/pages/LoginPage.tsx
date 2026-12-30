@@ -28,10 +28,7 @@ export default function LoginPage() {
   const [chosenSubTypes, setChosenSubTypes] = useState<string[]>([]);
   const [savingCategory, setSavingCategory] = useState(false);
 
-  const goHome = (role?: string) => {
-    if (role === 'ADMIN') navigate('/admin/users');
-    else navigate('/quick-actions');
-  };
+  const goHome = () => navigate('/quick-actions');
 
   /** Returns true when the business must pick a category before continuing. */
   const needsCategory = async () => {
@@ -82,7 +79,7 @@ export default function LoginPage() {
     try {
       const loggedUser = await login(email, password);
       if (loggedUser?.role === 'BUSINESS' && (await needsCategory())) return;
-      goHome(loggedUser?.role);
+      goHome();
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Login failed. Please check your credentials.');
     } finally {
@@ -116,7 +113,7 @@ export default function LoginPage() {
             }}
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="ghost" onClick={() => goHome('BUSINESS')}>
+            <Button variant="ghost" onClick={() => goHome()}>
               Decide later
             </Button>
             <Button onClick={handleSaveCategory} loading={savingCategory} disabled={!chosenType} rightIcon={<ArrowRight />}>

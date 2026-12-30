@@ -346,7 +346,7 @@ export default function ElevataBotPage() {
       ];
 
   return (
-    <div className="space-y-4 pb-4 flex flex-col h-[calc(100vh-90px)] min-h-[550px]">
+    <div className="space-y-4 pb-4 flex flex-col h-[calc(100vh-104px)] min-h-[550px]">
       {/* ========================================================================= */}
       {/* 1. TOP HEADER BANNER (Matches SmeDashboard header style) */}
       {/* ========================================================================= */}

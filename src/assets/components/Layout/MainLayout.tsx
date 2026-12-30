@@ -1,17 +1,43 @@
 // components/MainLayout.tsx
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "../SideBar";
+import AppHeader from "../AppHeader";
+import BackRail from "../BackRail";
+import { SHOW_FULL_SIDEBAR } from "../../../lib/navigation";
 import ElevataLogo from "../../images/elevata.png";
 import { useNoIndex } from "../../../lib/seo";
 
+/** App shell: pages open from Quick Actions; every other page gets a back button. */
+export default function MainLayout() {
+  return SHOW_FULL_SIDEBAR ? <SidebarLayout /> : <HomeScreenLayout />;
+}
+
+function HomeScreenLayout() {
+  const { pathname } = useLocation();
+  useNoIndex();
+  const isHome = pathname.replace(/\/+$/, "") === "/quick-actions";
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-slate-100">
+      <AppHeader showBack={!isHome} />
+      <div className="flex min-h-0 flex-1">
+        {!isHome && <BackRail />}
+        <main className="min-w-0 flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 /**
- * App shell: full-height sidebar on the left, scrolling page on the right.
+ * Full sidebar shell (kept, see SHOW_FULL_SIDEBAR): full-height sidebar on the left, scrolling page on the right.
  * There is no top header — logo, organisation, profile and sign-out live in
  * the sidebar. Phones get a slim menu strip to open the drawer.
  */
-export default function MainLayout() {
+function SidebarLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   useNoIndex();

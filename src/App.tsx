@@ -1,4 +1,4 @@
-﻿import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+﻿import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AppContextProvider } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
 import { PrivateRoute, RoleRoute } from './assets/components/RouteGuard';
@@ -30,6 +30,7 @@ import BankerRepaymentsLedger from './pages/BankerRepaymentsLedger';
 import SmeApplications from './pages/SmeApplications';
 import SmeRepayments from './pages/SmeRepayments';
 import Home from './pages/Home';
+import FeedbackPage from './pages/FeedbackPage';
 import QuickActions from './pages/QuickActions';
 import TermsPage from './pages/TermsPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
@@ -56,7 +57,8 @@ function App() {
             <Route element={<PrivateRoute />}>
               <Route path="/pilot-restricted" element={<PilotRestrictedPage />} />
               <Route path="/" element={<MainLayout />}>
-                <Route index element={<SmeDashboard />} />
+                <Route index element={<Navigate to="/quick-actions" replace />} />
+                <Route path="dashboard" element={<SmeDashboard />} />
                 <Route path="quick-actions" element={<QuickActions />} />
                 <Route path="profile" element={<BusinessProfilePage />} />
                 <Route path="opportunity-hub" element={<OpportunityHub />} />
@@ -75,6 +77,7 @@ function App() {
                 <Route path="advisor" element={<SmeAdvisor />} />
                 <Route path="tech-advisor" element={<TechAdvisor />} />
                 <Route path="business-advisor" element={<BusinessStartAdvisor />} />
+                <Route path="feedback" element={<FeedbackPage />} />
                 <Route path="ai-bot" element={<ElevataBotPage />} />
 
                 {/* Restricted banker route - gate to ADMIN/FI users */}
@@ -86,6 +89,7 @@ function App() {
                   <Route path="banker/applications" element={<BankerApplications />} />
                   <Route path="banker/repayments" element={<BankerRepaymentsLedger />} />
                   <Route path="banker/ledger" element={<BankerRepaymentsLedger />} />
+                  <Route path="banker/feedback" element={<FeedbackPage />} />
                   <Route path="banker/monitoring" element={<SmeMonitoring />} />
                 </Route>
 
@@ -93,6 +97,7 @@ function App() {
                 <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
                   <Route path="admin/users" element={<AdminUsersPage />} />
                   <Route path="admin/categories" element={<AdminCategoriesPage />} />
+                  <Route path="admin/feedback" element={<FeedbackPage />} />
                   <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
                 </Route>
               </Route>

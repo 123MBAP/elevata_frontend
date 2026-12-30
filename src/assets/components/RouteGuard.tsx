@@ -84,7 +84,7 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles }) => {
             You do not possess the required credentials to access the banker portal. Please consult your administrator.
           </p>
           <a
-            href="/"
+            href="/dashboard"
             className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-emerald-400 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-500/20 hover:border-emerald-500/30 rounded-xl transition duration-200"
           >
             Return to SME Dashboard
