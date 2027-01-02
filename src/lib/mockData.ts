@@ -137,6 +137,8 @@ export interface CashInTransaction {
   notes?: string;
   status?: string;
   metadata?: Record<string, any>;
+  /** Client project this payment is for (Projects). */
+  projectId?: string;
 }
 
 export interface CashOutTransaction {

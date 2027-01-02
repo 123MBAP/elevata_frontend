@@ -584,7 +584,8 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         category: entry.category || 'Other Inflow',
         paymentMethod: entry.paymentMethod || 'Bank Transfer',
         date: entry.occurredAt ? new Date(entry.occurredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : (entry.date || new Date().toLocaleDateString('en-US')),
-        notes: entry.metadata?.notes || entry.notes
+        notes: entry.metadata?.notes || entry.notes,
+        projectId: entry.projectId || undefined
       })) : [],
       cashOuts: Array.isArray(raw.cashOuts) ? raw.cashOuts.map((entry: any) => ({
         id: entry.id,

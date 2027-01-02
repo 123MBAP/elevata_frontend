@@ -77,6 +77,10 @@ export function buildFormalReport(input: FormalReportInput): jsPDF {
   let y = 0;
   let section = 0;
 
+  // A one-day report names the day once.
+  const oneDay = input.periodFrom.toDateString() === input.periodTo.toDateString();
+  const periodText = oneDay ? formalDate(input.periodFrom) : `${formalDate(input.periodFrom)} to ${formalDate(input.periodTo)}`;
+
   const setText = (font: 'helvetica' | 'times', style: 'normal' | 'bold' | 'italic', size: number, color: RGB) => {
     doc.setFont(font, style);
     doc.setFontSize(size);
@@ -145,7 +149,7 @@ export function buildFormalReport(input: FormalReportInput): jsPDF {
   doc.text(input.businessName, MARGIN_X, y);
   y += 5.5;
   setText('times', 'italic', 10.5, MUTED);
-  doc.text(`For the period ${formalDate(input.periodFrom)} to ${formalDate(input.periodTo)}`, MARGIN_X, y);
+  doc.text(`For ${oneDay ? '' : 'the period '}${periodText}`, MARGIN_X, y);
   y += 8;
 
   autoTable(doc, {
@@ -155,7 +159,7 @@ export function buildFormalReport(input: FormalReportInput): jsPDF {
     body: [
       ['Reporting entity', input.businessName],
       ...(input.businessType ? [['Nature of business', input.businessType]] : []),
-      ['Reporting period', `${formalDate(input.periodFrom)} to ${formalDate(input.periodTo)}`],
+      ['Reporting period', periodText],
       ['Date of issue', formalDate(new Date())],
       ['Reporting currency', 'Rwandan Franc (FRW)'],
       ['Basis of preparation', 'Management accounts prepared from recorded activities (unaudited)']
@@ -249,6 +253,7 @@ export function buildFormalReport(input: FormalReportInput): jsPDF {
       foot: table.foot ? [table.foot] : undefined,
       showHead: 'everyPage',
       showFoot: 'lastPage',
+      rowPageBreak: 'avoid',
       styles: {
         font: 'helvetica',
         fontSize,
