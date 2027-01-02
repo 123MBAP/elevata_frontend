@@ -4,15 +4,18 @@ import { toNumberOrEmpty, type ProductFormSetters, type ProductFormValues } from
 import { CATEGORY_OPTIONS, UNIT_OPTIONS } from '../../lib/productOptions';
 
 interface ProductFormFieldsProps {
-  stockLabel: string; // "Opening stock" / "Current stock"
-  values: Omit<ProductFormValues, 'unitPrice' | 'costPrice'>;
-  setters: Omit<ProductFormSetters, 'setUnitPrice' | 'setCostPrice'>;
+  values: ProductFormValues;
+  setters: ProductFormSetters;
+  /** Cost per unit of the opening stock. */
+  cost: { value: number | ''; onChange: (v: number | '') => void; locked?: boolean };
+  /** The unit stays fixed once the product has purchases or sales. */
+  unitLocked?: boolean;
   error: string | null;
   autoFocusName?: boolean;
 }
 
-/** Product and Stock sections, shared by the Add product page and the edit dialog. */
-export default function ProductFormFields({ stockLabel, values: v, setters: s, error, autoFocusName }: ProductFormFieldsProps) {
+/** Product and Stock sections, shared by the Add product and Edit product pages. */
+export default function ProductFormFields({ values: v, setters: s, cost, unitLocked, error, autoFocusName }: ProductFormFieldsProps) {
   return (
     <>
         {error && (
@@ -54,8 +57,10 @@ export default function ProductFormFields({ stockLabel, values: v, setters: s, e
             <select
               value={v.unit}
               onChange={(e) => s.setUnit(e.target.value as MeasurementUnit)}
+              disabled={unitLocked}
               required
             >
+              {!UNIT_OPTIONS.some((u) => u.value === v.unit) && <option value={v.unit}>{v.unit}</option>}
               {UNIT_OPTIONS.map((u) => (
                 <option key={u.value} value={u.value}>
                   {u.desc ? `${u.label} — ${u.desc}` : u.label}
@@ -78,7 +83,7 @@ export default function ProductFormFields({ stockLabel, values: v, setters: s, e
         <div className="ebm-form" data-title="Stock">
           <div>
             <label className="accounting-label">
-              {stockLabel} ({v.unit}) <span className="text-danger">*</span>
+              Opening stock ({v.unit}) <span className="text-danger">*</span>
             </label>
             <input
               type="number"
@@ -89,6 +94,22 @@ export default function ProductFormFields({ stockLabel, values: v, setters: s, e
               placeholder={`e.g. 100`}
               className="font-mono"
               required
+            />
+          </div>
+          <div>
+            <label className="accounting-label">
+              Purchase cost per {v.unit} (RWF) {Number(v.stockQuantity) > 0 && <span className="text-danger">*</span>}
+            </label>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={cost.value}
+              disabled={cost.locked}
+              onChange={(e) => cost.onChange(toNumberOrEmpty(e.target.value))}
+              placeholder="e.g. 3000"
+              className="font-mono"
+              required={Number(v.stockQuantity) > 0}
             />
           </div>
           <div>

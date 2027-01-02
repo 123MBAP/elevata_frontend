@@ -18,6 +18,7 @@ import OpportunityPublisher from './pages/OpportunityPublisher';
 import OpportunityHub from './pages/OpportunityHub';
 import BusinessActivities from './pages/BusinessActivities';
 import AddProduct from './pages/AddProduct';
+import EditProduct from './pages/EditProduct';
 import BusinessStock from './pages/BusinessStock';
 import BankerApplications from './pages/BankerApplications';
 import AdminUsersPage from './pages/AdminUsersPage';
@@ -75,6 +76,7 @@ function App() {
                 <Route path="expenses" element={<BusinessActivities defaultTab="cash_out" />} />
                 <Route path="add-product" element={<AddProduct />} />
                 <Route path="stock" element={<BusinessStock />} />
+                <Route path="stock/:productId/edit" element={<EditProduct />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="advisor" element={<SmeAdvisor />} />
                 <Route path="tech-advisor" element={<TechAdvisor />} />

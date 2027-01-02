@@ -3,7 +3,7 @@ import { Fragment, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import JobCardForm from '../assets/components/JobCardForm';
-import { formatRWF, ProductItem, Sale, PurchaseTransaction, CashInTransaction, CashOutTransaction, OtherActivity } from '../lib/mockData';
+import { formatRWF, Sale, PurchaseTransaction, CashInTransaction, CashOutTransaction, OtherActivity } from '../lib/mockData';
 import { CASH_IN_REASONS, CASH_OUT_CATEGORIES, isCreditPayment, toLocalInputDate } from '../lib/ledgerClassification';
 import { useBusinessTemplate, unitLabel } from '../lib/categoryTemplate';
 import { DEFAULT_USEFUL_LIFE, suggestedLife } from '../lib/balanceSheet';
@@ -29,7 +29,6 @@ import {
 import { Button } from '../assets/components/ui/button';
 import { Card, CardContent } from '../assets/components/ui/card';
 import { Input } from '../assets/components/ui/input';
-import EditProductModal from '../assets/components/EditProductModal';
 import ContactSearch from '../assets/components/ContactSearch';
 import SaleModelFields from '../assets/components/SaleModelFields';
 import {
@@ -98,7 +97,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     activeSme,
     products,
     updateProduct,
-    deleteProduct,
     recordSaleTransaction,
     deleteSale,
     addExpense,
@@ -146,7 +144,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   const projectNameOptions = Array.from(new Set([...openProjects.map((p) => p.name), ...projectOptions]));
 
   // Modals & UI View States
-  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [showKeypadModal, setShowKeypadModal] = useState(false);
 
   const sendDesktopNotification = (title: string, body: string) => {
@@ -439,7 +436,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               productId: value,
               name: selectedProd.name,
               unit: selectedProd.unit || 'pcs',
-              unitPrice: selectedProd.costPrice || selectedProd.unitPrice || 0
+              unitPrice: Math.round(selectedProd.costPrice || 0) || selectedProd.unitPrice || 0
             };
           }
         }
@@ -985,7 +982,9 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
         const failed: string[] = [];
         for (const line of landedPlan.lines) {
           try {
-            await updateProduct(line.productId, { costPrice: line.newCost });
+            await updateProduct(line.productId, {
+              addedCost: { amount: line.share, purchaseId: String(costPurchase.id) }
+            });
           } catch {
             failed.push(line.name);
           }
@@ -3528,19 +3527,6 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             </div>
           </form>
         </div>
-      )}
-
-      {/* Modal for Editing Master Products */}
-      {editingProduct && (
-        <EditProductModal
-          isOpen={!!editingProduct}
-          product={editingProduct}
-          onClose={() => setEditingProduct(null)}
-          onSubmit={async (id: string, data: any) => {
-            await updateProduct(id, data);
-            showToast(`Product updated successfully.`);
-          }}
-        />
       )}
     </div>
   );

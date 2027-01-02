@@ -22,6 +22,20 @@ export interface ProductItem {
   createdAt?: string;
 }
 
+/** Changes allowed on a product. Purchased quantities and costs are never edited. */
+export interface ProductUpdate extends Partial<Pick<ProductItem, 'name' | 'description' | 'unit' | 'category' | 'reorderLevel'>> {
+  /** Corrects the stock entered when the product was created. */
+  opening?: { quantity?: number; cost?: number };
+  /** Adds a bring-in cost (transport, customs...) to the units left from a purchase. */
+  addedCost?: { amount: number; purchaseId?: string };
+}
+
+/** A product as opened for editing. */
+export interface EditableProduct extends ProductItem {
+  opening: { quantity: number; sold: number; cost: number; costLocked: boolean };
+  hasHistory: boolean;
+}
+
 export interface InventoryItem {
   id: string;
   name: string;
@@ -56,6 +70,8 @@ export interface SaleItemSnapshot {
   total: number;
   /** e.g. { lineType: 'labour' } on a job card. */
   details?: { lineType?: 'labour' | 'part' | 'other' } | null;
+  /** What the units sold cost (oldest stock first), saved with the sale; empty when unknown. */
+  costTotal?: number | null;
 }
 
 export interface Sale {

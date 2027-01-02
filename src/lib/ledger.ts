@@ -101,6 +101,11 @@ export const buildLedger = (sme: SmeProfile, products?: ProductItem[], options: 
     if (!noStock) items.forEach((item) => {
       // Labour on a job card has no stock cost, so it is never "missing" one.
       if ((item as { details?: { lineType?: string } | null }).details?.lineType === 'labour') return;
+      const savedCost = Number((item as { costTotal?: number | null }).costTotal || 0);
+      if (savedCost > 0) {
+        cogs += savedCost;
+        return;
+      }
       const unitCost = costLookup((item as { productId?: string }).productId, item.productName);
       if (unitCost > 0) cogs += unitCost * Number(item.quantity || 0);
       else missing += 1;
