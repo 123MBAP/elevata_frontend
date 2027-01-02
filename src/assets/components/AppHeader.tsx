@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { personNameOf } from '../../lib/navigation';
+import { useBackTarget } from '../../lib/useBackTarget';
 import logo from '../images/elevata.png';
 
 /** App header: logo and title on the left, the user's name (opens Profile) and sign out on the right. */
 export default function AppHeader({ showBack }: { showBack: boolean }) {
   const { user, logout } = useAuth();
+  const back = useBackTarget();
   const name = personNameOf(user);
   const initials = name.split(' ').filter(Boolean).map((n) => n[0]).slice(0, 2).join('').toUpperCase();
 
@@ -15,9 +17,9 @@ export default function AppHeader({ showBack }: { showBack: boolean }) {
       {/* Phones have no side rail, so the back button sits here. */}
       {showBack && (
         <Link
-          to="/quick-actions"
-          title="Back to quick actions"
-          aria-label="Back to quick actions"
+          to={back.to}
+          title={back.label}
+          aria-label={back.label}
           className="-ml-2 flex h-full w-12 shrink-0 items-center justify-center bg-brand text-white transition hover:bg-brand-strong sm:-ml-4 md:hidden"
         >
           <ArrowLeft className="size-7" />

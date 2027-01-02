@@ -8,6 +8,7 @@ import { CASH_IN_REASONS, CASH_OUT_CATEGORIES, isCreditPayment, toLocalInputDate
 import { useBusinessTemplate, unitLabel } from '../lib/categoryTemplate';
 import { DEFAULT_USEFUL_LIFE, suggestedLife } from '../lib/balanceSheet';
 import { apiRequest } from '../lib/api';
+import { daysInMonth, inPeriod, reportYears, type ReportPeriod } from '../lib/reportPeriod';
 import { MAINTENANCE_CATEGORY, registeredEquipment } from '../lib/maintenance';
 import {
   PURCHASE_COST_TYPES,
@@ -49,6 +50,7 @@ import {
   Trash2,
   Coins,
   ArrowDownUp,
+  Download,
   Eye,
   Search,
   FileText,
@@ -92,6 +94,15 @@ const TAB_TITLES: Record<ActivityTab, string> = {
   other: 'Record your internal projects'
 };
 
+const LEDGER_TITLES: Record<ActivityTab, string> = {
+  sales: 'Sales',
+  purchases: 'Purchases',
+  cash_in: 'Cash in',
+  cash_out: 'Cash out',
+  projects: 'Client projects',
+  other: 'Internal projects'
+};
+
 export default function BusinessActivities({ defaultTab = 'sales' }: BusinessActivitiesProps) {
   const {
     activeSme,
@@ -132,6 +143,8 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
+  // ?view=report shows the ledger of the open journal instead of its form.
+  const reportView = searchParams.get('view') === 'report';
 
   // Normalize initial tab (treat legacy 'expenses' as 'cash_out')
   const initialTab: ActivityTab = (urlTab === 'expenses' ? 'cash_out' : (urlTab as ActivityTab)) || (defaultTab === 'expenses' ? 'cash_out' : defaultTab) || 'sales';
@@ -524,13 +537,11 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // Credit sales and what customers still owe on them.
   const creditBalances = creditSaleBalances(activeSme);
   const openCreditSales = Array.from(creditBalances.values()).filter((b) => b.outstanding > 0);
-  const totalOwedByCustomers = openCreditSales.reduce((sum, b) => sum + b.outstanding, 0);
   const [cashInSaleId, setCashInSaleId] = useState('');
 
   // Credit purchases and what is still owed to suppliers.
   const purchaseBalances = creditPurchaseBalances(activeSme);
   const openCreditPurchases = Array.from(purchaseBalances.values()).filter((b) => b.outstanding > 0);
-  const totalOwedToSuppliers = openCreditPurchases.reduce((sum, b) => sum + b.outstanding, 0);
   const [cashOutPurchaseId, setCashOutPurchaseId] = useState('');
   const linkedCashOutPurchase = cashOutPurchaseId ? purchaseBalances.get(cashOutPurchaseId) : undefined;
   const linkedCashInSale = cashInSaleId ? creditBalances.get(cashInSaleId) : undefined;
@@ -1133,7 +1144,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
   // ==========================================
   // UNIFIED ACTIVITIES LEDGER & FILTERING
   // ==========================================
-  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'unpaid' | 'unpaid_purchases' | 'sales' | 'purchases' | 'cash_in' | 'cash_out' | 'other'>('all');
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   // Purchase whose cost breakdown (extra costs + unit cost) is open in the ledger.
   const [openCostId, setOpenCostId] = useState<string | null>(null);
@@ -1266,28 +1277,36 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
     ...otherList
   ];
 
-  const filteredActivities = allActivities.filter(item => {
-    const matchesTab =
-      ledgerFilter === 'all' ||
-      (ledgerFilter === 'unpaid'
-        ? item.type === 'sales' && (creditBalances.get(String(item.originalId))?.outstanding || 0) > 0
-        : ledgerFilter === 'unpaid_purchases'
-        ? item.type === 'purchases' && (purchaseBalances.get(String(item.originalId))?.outstanding || 0) > 0
-        : item.type === ledgerFilter);
-    const matchesSearch =
-      item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.party.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesTab && matchesSearch;
-  });
-
-  // Newest first by default; the user can switch to oldest first.
-  const [ledgerOrder, setLedgerOrder] = useState<'newest' | 'oldest'>('newest');
+  // The ledger follows the open journal; client projects show the payments and costs linked to a project.
   const activityTime = (item: (typeof allActivities)[number]) => {
     const raw = item.raw as { createdAt?: string; date?: string } | undefined;
     const t = new Date(item.date || raw?.date || '').getTime();
     return Number.isNaN(t) ? 0 : t;
   };
+  const [period, setPeriod] = useState<ReportPeriod>(() => ({ year: new Date().getFullYear(), month: 'all', day: 'all' }));
+  const journalActivities = allActivities.filter(
+    (item) =>
+      (activeTab === 'projects' ? Boolean((item.raw as { projectId?: string }).projectId) : item.type === activeTab) &&
+      inPeriod(activityTime(item), period)
+  );
+  const outstandingOf = (item: (typeof allActivities)[number]) =>
+    (item.type === 'sales' ? creditBalances : item.type === 'purchases' ? purchaseBalances : undefined)?.get(String(item.originalId))
+      ?.outstanding || 0;
+  const unpaidActivities = activeTab === 'sales' || activeTab === 'purchases' ? journalActivities.filter((item) => outstandingOf(item) > 0) : [];
+  const unpaidCount = unpaidActivities.length;
+  const unpaidTotal = unpaidActivities.reduce((sum, item) => sum + outstandingOf(item), 0);
+  const showUnpaidOnly = unpaidOnly && unpaidCount > 0;
+  const unpaidLabel = activeTab === 'sales' ? 'Unpaid credit sales' : 'Unpaid supplier bills';
+  const filteredActivities = journalActivities.filter((item) => {
+    const search = searchTerm.toLowerCase();
+    return (
+      (!showUnpaidOnly || outstandingOf(item) > 0) &&
+      (item.title.toLowerCase().includes(search) || item.party.toLowerCase().includes(search) || item.category.toLowerCase().includes(search))
+    );
+  });
+
+  // Newest first by default; the user can switch to oldest first.
+  const [ledgerOrder, setLedgerOrder] = useState<'newest' | 'oldest'>('newest');
   const activityStamp = (item: (typeof allActivities)[number]) => {
     const raw = item.raw as { createdAt?: string } | undefined;
     const t = raw?.createdAt ? new Date(raw.createdAt).getTime() : 0;
@@ -1300,6 +1319,43 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       return ledgerOrder === 'newest' ? diff : -diff;
     })
     .map(({ item }) => item);
+
+  const downloadReport = async () => {
+    try {
+      const { downloadActivityReport } = await import('../lib/activityReport');
+      const signed = activeTab === 'projects';
+      downloadActivityReport({
+        name: LEDGER_TITLES[activeTab],
+        businessName: activeSme.name,
+        businessType: activeSme.businessType,
+        period,
+        order: ledgerOrder,
+        showExtraCosts: activeTab === 'purchases',
+        signed,
+        filters: [searchTerm.trim() ? `Search "${searchTerm.trim()}"` : '', showUnpaidOnly ? unpaidLabel : ''].filter(Boolean),
+        rows: sortedActivities.map((item) => {
+          const credit =
+            item.type === 'sales'
+              ? creditBalances.get(String(item.originalId))
+              : item.type === 'purchases'
+              ? purchaseBalances.get(String(item.originalId))
+              : undefined;
+          return {
+            time: activityTime(item),
+            title: item.title,
+            party: item.party,
+            payment: item.paymentMethod || '',
+            status: credit ? CREDIT_STATE_LABEL[credit.state] : item.status || 'Logged',
+            amount: signed && !item.isPositive ? -item.amount : item.amount,
+            extraCost: item.type === 'purchases' ? extraCosts.get(String(item.originalId))?.total || 0 : 0
+          };
+        })
+      });
+    } catch (err) {
+      console.error('Could not create the PDF:', err);
+      showError('Could not create the PDF. Please try again.');
+    }
+  };
 
   // Calculate totals
   const totalInflow = salesList.reduce((sum, s) => sum + s.amount, 0) + cashInsList.reduce((sum, c) => sum + c.amount, 0);
@@ -1463,12 +1519,18 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       {/* ========================================================================= */}
       {/* 2. MAIN ACCOUNTING BOOKS & JOURNAL ENTRY CARD (Folder Tab Design) */}
       {/* ========================================================================= */}
-      <div className="relative">
+      <div className="relative" hidden={reportView}>
         {/* MAIN CARD — cell panel */}
         <div className="cell-panel relative z-0 p-5 sm:p-7">
           {/* Title only: journals are opened from Quick Actions, and each form has its own Save button. */}
-          <div className="-mx-5 -mt-5 mb-6 bg-brand-strong px-5 py-4 sm:-mx-7 sm:-mt-7">
+          <div className="-mx-5 -mt-5 mb-6 flex flex-wrap items-center justify-between gap-3 bg-brand-strong px-5 py-4 sm:-mx-7 sm:-mt-7">
             <h2 className="text-lg font-bold !text-white sm:text-xl">{TAB_TITLES[activeTab]}</h2>
+            <Link
+              to={`/activities?tab=${activeTab}&view=report`}
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-strong transition hover:bg-brand-soft"
+            >
+              <FileText className="size-4" /> View {LEDGER_TITLES[activeTab].toLowerCase()} report
+            </Link>
           </div>
 
         {/* ===================================================================== */}
@@ -2979,12 +3041,13 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
       </div>
 
       {/* ========================================================================= */}
-      {/* UNIFIED ACTIVITIES HISTORY LEDGER */}
+      {/* LEDGER OF THE OPEN JOURNAL */}
       {/* ========================================================================= */}
+      {reportView && (
       <section className="cell-panel">
         <div className="cell-title">
-          <h2 className="flex items-center gap-2"><FileText className="h-4 w-4" /> Activities ledger</h2>
-          <small>All records for {activeSme.name}</small>
+          <h2 className="flex items-center gap-2"><FileText className="h-4 w-4" /> {LEDGER_TITLES[activeTab]} report</h2>
+          <small>{activeSme.name}</small>
         </div>
 
         <div className="cell-toolbar">
@@ -2998,16 +3061,54 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
               className="w-full pl-9 pr-3"
             />
           </div>
-          <select value={ledgerFilter} onChange={(e) => setLedgerFilter(e.target.value as any)} className="w-64 px-3">
-            <option value="all">All activities ({allActivities.length})</option>
-            <option value="unpaid">Unpaid credit sales ({openCreditSales.length})</option>
-            <option value="sales">Sales ({salesList.length})</option>
-            <option value="unpaid_purchases">Unpaid supplier bills ({openCreditPurchases.length})</option>
-            <option value="purchases">Purchases ({purchasesList.length})</option>
-            <option value="cash_in">Cash in ({cashInsList.length})</option>
-            <option value="cash_out">Cash out &amp; expenses ({cashOutsCombined.length})</option>
-            <option value="other">Milestones ({otherList.length})</option>
+          <select
+            value={period.year}
+            onChange={(e) => setPeriod({ year: e.target.value === 'all' ? 'all' : Number(e.target.value), month: 'all', day: 'all' })}
+            aria-label="Year"
+            className="flex-1 px-3 sm:w-32 sm:flex-none"
+          >
+            <option value="all">All years</option>
+            {reportYears().map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
           </select>
+          <select
+            value={period.month}
+            onChange={(e) => setPeriod({ ...period, month: e.target.value === 'all' ? 'all' : Number(e.target.value), day: 'all' })}
+            disabled={period.year === 'all'}
+            aria-label="Month"
+            className="flex-1 px-3 disabled:text-slate-400 sm:w-36 sm:flex-none"
+          >
+            <option value="all">All months</option>
+            {Array.from({ length: 12 }, (_, m) => (
+              <option key={m} value={m}>{new Date(2026, m, 1).toLocaleDateString('en-US', { month: 'long' })}</option>
+            ))}
+          </select>
+          <select
+            value={period.day}
+            onChange={(e) => setPeriod({ ...period, day: e.target.value === 'all' ? 'all' : Number(e.target.value) })}
+            disabled={period.month === 'all'}
+            aria-label="Day"
+            className="flex-1 px-3 disabled:text-slate-400 sm:w-28 sm:flex-none"
+          >
+            <option value="all">All days</option>
+            {period.year !== 'all' &&
+              period.month !== 'all' &&
+              Array.from({ length: daysInMonth(period.year, period.month) }, (_, d) => (
+                <option key={d + 1} value={d + 1}>{d + 1}</option>
+              ))}
+          </select>
+          {unpaidCount > 0 && (
+            <select
+              value={showUnpaidOnly ? 'unpaid' : 'all'}
+              onChange={(e) => setUnpaidOnly(e.target.value === 'unpaid')}
+              aria-label="Records to show"
+              className="w-64 px-3"
+            >
+              <option value="all">All {LEDGER_TITLES[activeTab].toLowerCase()} ({journalActivities.length})</option>
+              <option value="unpaid">{unpaidLabel} ({unpaidCount})</option>
+            </select>
+          )}
           <button
             type="button"
             onClick={() => setLedgerOrder(ledgerOrder === 'newest' ? 'oldest' : 'newest')}
@@ -3018,31 +3119,35 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
             <ArrowDownUp />
             {ledgerOrder === 'newest' ? 'Newest first' : 'Oldest first'}
           </button>
+          <button type="button" onClick={downloadReport} className="cell-btn cell-btn-primary whitespace-nowrap">
+            <Download />
+            Download PDF
+          </button>
         </div>
 
-        {openCreditSales.length > 0 && (
+        {activeTab === 'sales' && unpaidCount > 0 && (
           <button
             type="button"
-            onClick={() => setLedgerFilter('unpaid')}
+            onClick={() => setUnpaidOnly(true)}
             className="flex w-full items-center justify-between gap-3 border-b border-warning-line bg-warning-soft px-4 py-2.5 text-left text-sm text-warning-ink hover:bg-warning-soft/70"
           >
             <span>
-              <strong>Customers owe you {formatRWF(totalOwedByCustomers)}</strong> on {openCreditSales.length} credit sale
-              {openCreditSales.length === 1 ? '' : 's'}.
+              <strong>Customers owe you {formatRWF(unpaidTotal)}</strong> on {unpaidCount} credit sale
+              {unpaidCount === 1 ? '' : 's'}.
             </span>
             <span className="font-semibold underline">Show unpaid sales</span>
           </button>
         )}
 
-        {openCreditPurchases.length > 0 && (
+        {activeTab === 'purchases' && unpaidCount > 0 && (
           <button
             type="button"
-            onClick={() => setLedgerFilter('unpaid_purchases')}
+            onClick={() => setUnpaidOnly(true)}
             className="flex w-full items-center justify-between gap-3 border-b border-danger-line bg-danger-soft px-4 py-2.5 text-left text-sm text-danger-ink hover:bg-danger-soft/70"
           >
             <span>
-              <strong>You owe suppliers {formatRWF(totalOwedToSuppliers)}</strong> on {openCreditPurchases.length} credit purchase
-              {openCreditPurchases.length === 1 ? '' : 's'}.
+              <strong>You owe suppliers {formatRWF(unpaidTotal)}</strong> on {unpaidCount} credit purchase
+              {unpaidCount === 1 ? '' : 's'}.
             </span>
             <span className="font-semibold underline">Show unpaid bills</span>
           </button>
@@ -3068,8 +3173,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
                 <tr>
                   <td colSpan={9} className="py-12 text-center">
                     <Activity className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-                    <p className="font-semibold text-slate-600">No activities match</p>
-                    <p className="text-sm text-slate-500">Use the form above to record sales, purchases, cash flow or milestones.</p>
+                    <p className="font-semibold text-slate-600">{searchTerm.trim() ? 'No records match' : 'No records for this period'}</p>
                   </td>
                 </tr>
               ) : (
@@ -3346,6 +3450,7 @@ export default function BusinessActivities({ defaultTab = 'sales' }: BusinessAct
           </table>
         </div>
       </section>
+      )}
 
       {/* Receive payment on a credit sale */}
       {receiving && (
