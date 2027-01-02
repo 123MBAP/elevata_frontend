@@ -7,6 +7,7 @@ import {
   Expense,
   formatRWF,
   ProductItem,
+  ProductUpdate,
   CashInTransaction,
   CashOutTransaction,
   OtherActivity
@@ -271,7 +272,7 @@ interface AppContextType {
     reorderLevel?: number;
     category?: string;
   }) => Promise<ProductItem>;
-  updateProduct: (id: string, data: Partial<ProductItem>) => Promise<ProductItem>;
+  updateProduct: (id: string, data: ProductUpdate) => Promise<ProductItem>;
   deleteProduct: (id: string) => Promise<void>;
   recordStockIntake: (supplier: string, items: any[], notes?: string, date?: string, invoiceNumber?: string, link?: ProjectLink) => Promise<any>;
   recordSaleTransaction: (payload: {
@@ -882,7 +883,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return newProd;
   };
 
-  const updateProduct = async (id: string, data: Partial<ProductItem>): Promise<ProductItem> => {
+  const updateProduct = async (id: string, data: ProductUpdate): Promise<ProductItem> => {
     const res = await apiRequest(`/inventory/products/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data)
@@ -905,6 +906,8 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return p;
     }));
 
+    // A corrected opening cost also corrects the saved cost of its sales.
+    if (data.opening) await refreshBusinessData();
     return updatedProd;
   };
 

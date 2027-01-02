@@ -4,8 +4,6 @@ export interface ProductFormValues {
   name: string;
   description: string;
   unit: MeasurementUnit;
-  unitPrice: number | '';
-  costPrice: number | '';
   stockQuantity: number | '';
   reorderLevel: number | '';
   category: string;
