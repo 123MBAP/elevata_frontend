@@ -16,3 +16,9 @@ export const inPeriod = (time: number, { year, month, day }: ReportPeriod) => {
     date.getFullYear() === year && (month === 'all' || date.getMonth() === month) && (day === 'all' || date.getDate() === day)
   );
 };
+
+/** A row of the overall report. */
+export type OverallRow = { key: string; label: string; quantity: number; unit: string; amount: number };
+
+export const formatQuantity = (row: Pick<OverallRow, 'quantity' | 'unit'>) =>
+  `${row.quantity.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${row.quantity === 1 ? row.unit : `${row.unit}s`}`;

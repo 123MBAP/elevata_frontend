@@ -164,6 +164,7 @@ const computeHighlights = (template: CategoryTemplate, t: Totals, operational: R
 
 const signed = (row: LedgerRow) => (row.direction === 'in' ? row.amount : row.direction === 'out' ? -row.amount : 0);
 
+/** Detailed financial reports (profit, cash flow, journals). Not routed: /reports shows OverallReport. */
 export default function ReportsWorkspace() {
   const { activeSme, products } = useApp();
   const { template } = useBusinessTemplate(activeSme.businessType, activeSme.businessSubType);

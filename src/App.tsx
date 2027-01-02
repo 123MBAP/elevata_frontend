@@ -6,7 +6,7 @@ import MainLayout from './assets/components/Layout/MainLayout';
 import SmeDashboard from './pages/SmeDashboard';
 import SmeAdvisor from './pages/SmeAdvisor';
 import BankOfficerDashboard from './pages/BankOfficerDashboard';
-import Reports from './pages/ReportsWorkspace';
+import Reports from './pages/OverallReport';
 import TechAdvisor from './pages/TechAdvisor';
 import BusinessStartAdvisor from './pages/BusinessStartAdvisor';
 import LoginPage from './pages/LoginPage';
