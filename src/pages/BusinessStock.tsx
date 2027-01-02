@@ -62,6 +62,19 @@ export default function BusinessStock() {
     }
   };
 
+  const actions = (row: (typeof rows)[number]) => (
+    <>
+      <Link to={`/stock/${row.id}/edit`} className="accounting-btn-secondary">
+        <Pencil className="h-4 w-4" />
+        <span>Edit</span>
+      </Link>
+      <button type="button" onClick={() => handleDelete(row)} disabled={deletingId === row.id} className="accounting-btn-secondary !text-danger">
+        <Trash2 className="h-4 w-4" />
+        <span>{deletingId === row.id ? 'Deleting...' : 'Delete'}</span>
+      </button>
+    </>
+  );
+
   return (
     <div className="pb-12">
       <section className="cell-panel">
@@ -76,7 +89,31 @@ export default function BusinessStock() {
             <span>{error}</span>
           </div>
         )}
-        <div className="overflow-x-auto">
+        {/* Phones and small tablets: one block per product, so nothing needs sliding sideways. */}
+        <div className="divide-y divide-line lg:hidden">
+          {rows.length === 0 && <p className="py-8 text-center text-muted">No products yet.</p>}
+          {rows.map((row) => (
+            <div key={row.id} className="space-y-3 p-4">
+              <h2 className="break-words text-base font-semibold text-ink">{row.name}</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm [&_dd]:break-words [&_dd]:text-right [&_dd]:font-mono">
+                <dt className="text-muted">Purchased</dt>
+                <dd>{formatQty(row.purchased)} {row.unit}</dd>
+                <dt className="text-muted">In stock</dt>
+                <dd className="font-semibold">{formatQty(row.inStock)} {row.unit}</dd>
+                <dt className="text-muted">Cost amount</dt>
+                <dd>{row.costMissing ? 'No cost' : formatRWF(row.cost)}</dd>
+              </dl>
+              <div className="grid grid-cols-2 gap-2 [&>*]:justify-center">{actions(row)}</div>
+            </div>
+          ))}
+          {rows.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 p-4 font-bold">
+              <span>Total</span>
+              <span className="font-mono">{formatRWF(totalCost)}</span>
+            </div>
+          )}
+        </div>
+        <div className="hidden overflow-x-auto lg:block">
           <table className="cell-table">
             <thead>
               <tr>
@@ -100,16 +137,7 @@ export default function BusinessStock() {
                     <td className="whitespace-nowrap text-right font-mono font-semibold">{formatQty(row.inStock)} {row.unit}</td>
                     <td className="whitespace-nowrap text-right font-mono">{row.costMissing ? 'No cost' : formatRWF(row.cost)}</td>
                     <td className="whitespace-nowrap text-right">
-                      <div className="flex justify-end gap-2">
-                        <Link to={`/stock/${row.id}/edit`} className="accounting-btn-secondary">
-                          <Pencil className="h-4 w-4" />
-                          <span>Edit</span>
-                        </Link>
-                        <button type="button" onClick={() => handleDelete(row)} disabled={deletingId === row.id} className="accounting-btn-secondary !text-danger">
-                          <Trash2 className="h-4 w-4" />
-                          <span>{deletingId === row.id ? 'Deleting...' : 'Delete'}</span>
-                        </button>
-                      </div>
+                      <div className="flex justify-end gap-2">{actions(row)}</div>
                     </td>
                   </tr>
                 ))
